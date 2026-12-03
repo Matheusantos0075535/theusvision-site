@@ -86,11 +86,11 @@ function Cartao({ d, aoMudar }: { d: ItemDespejo; aoMudar: () => Promise<void> }
                 setLevando(false)
                 if (e) return mostrar(e, { comNav: true })
                 tocar('plantar')
-                mostrar('Colocado no A fazer de hoje.', { comNav: true })
+                mostrar('Colocado na lista de hoje.', { comNav: true })
               }}
             >
               <ArrowRightToLine aria-hidden />
-              {levando ? 'Levando…' : 'Colocar no A fazer de hoje'}
+              {levando ? 'Levando…' : 'Colocar na lista de hoje'}
             </button>
           )}
           <button className="btn btn-fantasma dep-apagar" onClick={() => void apagar()}>

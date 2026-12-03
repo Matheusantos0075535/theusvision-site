@@ -136,7 +136,7 @@ export function Hoje() {
     setOcupado(null)
     if (r.error) return mostrar(mensagemDeErroBanco(r.error), { comNav: false })
     tocar('sucesso')
-    mostrar('Levada para o A fazer de hoje.', { comNav: false })
+    mostrar('Levada para a lista de hoje (Caixa de Captura).', { comNav: false })
     void carregar()
   }
 
@@ -226,7 +226,7 @@ export function Hoje() {
 
 type Marca = { n: number; humor: number | null }
 
-/** Calendário do mês: dias escritos marcados, e o que foi escrito (e feito no A fazer) no dia escolhido. */
+/** Calendário do mês: dias escritos marcados, e o que foi escrito (e feito na Caixa de Captura) no dia escolhido. */
 export function Calendario() {
   const hoje = hojeBrasiliaIso()
   const [mes, setMes] = useState(hoje.slice(0, 7))
@@ -370,7 +370,7 @@ export function Calendario() {
           <div className="pt-card di-afazer-dia">
             <div className="pt-card-topo">
               <b>
-                <CalendarCheck aria-hidden /> No A fazer deste dia
+                <CalendarCheck aria-hidden /> Tarefas deste dia (Caixa de Captura)
               </b>
               <span className="pt-tag" data-cor={afazer.every((a) => a.feita) ? 'verde' : undefined}>
                 {afazer.filter((a) => a.feita).length}/{afazer.length}

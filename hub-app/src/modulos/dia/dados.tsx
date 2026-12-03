@@ -64,7 +64,7 @@ type Ctx = {
   deixarPraLa: (p: Atrasada) => Promise<string | null>
   /** Cria uma prioridade hoje (no primeiro número livre). */
   adicionarHoje: (titulo: string, acao: string | null) => Promise<string | null>
-  /** Leva um item do Despejo para o A fazer de hoje e o marca como resolvido. */
+  /** Leva um item do Despejo para a lista de hoje e o marca como resolvido. */
   despejoParaHoje: (d: Despejo) => Promise<string | null>
 }
 

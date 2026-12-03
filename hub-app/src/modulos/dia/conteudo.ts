@@ -1,4 +1,4 @@
-/** Textos do A fazer (antigo Meu dia). A rotina em si fica no banco (editável); aqui só o roteiro dos blocos do dia. */
+/** Textos da Caixa de Captura (antigo A fazer, antes Meu dia). A rotina em si fica no banco (editável); aqui só o roteiro dos blocos do dia. */
 
 export type BlocoDoDia = { id: 'manha' | 'tarde' | 'noite'; nome: string; foco: string; itens: string[] }
 
