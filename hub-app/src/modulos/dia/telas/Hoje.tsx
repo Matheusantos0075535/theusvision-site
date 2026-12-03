@@ -319,7 +319,7 @@ function FicouParaTras() {
   )
 }
 
-/** Folha para escolher itens pendentes do Despejo mental e colocar no A fazer de hoje. */
+/** Folha para escolher itens pendentes do Despejo mental e colocar na lista de hoje. */
 function PuxarDoDespejo({ aoFechar }: { aoFechar: () => void }) {
   const { despejo, despejoParaHoje } = useDia()
   const { mostrar } = useToast()
@@ -332,7 +332,7 @@ function PuxarDoDespejo({ aoFechar }: { aoFechar: () => void }) {
         <h2 id="dia-puxar" className="dia-folha-titulo">
           Puxar do Despejo mental
         </h2>
-        <p className="dia-folha-apoio">O item entra no A fazer de hoje e sai dos pendentes do despejo.</p>
+        <p className="dia-folha-apoio">O item entra na lista de hoje e sai dos pendentes do despejo.</p>
         {abertos.length === 0 ? (
           <p className="vazio">Nada pendente no despejo.</p>
         ) : (

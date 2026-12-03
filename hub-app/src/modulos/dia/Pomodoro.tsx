@@ -227,9 +227,9 @@ function PomodoroFlutuante() {
   if (!comecou || cartaoVisivel) return null
   const voltar = () => {
     const ir = () => document.getElementById('pomodoro')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    if (pathname.replace(/\/$/, '').endsWith('/dia')) ir()
+    if (pathname.replace(/\/$/, '').endsWith('/dia/hoje')) ir()
     else {
-      navegar('/dia')
+      navegar('/dia/hoje')
       window.setTimeout(ir, 120)
     }
   }

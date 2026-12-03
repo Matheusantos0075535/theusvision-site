@@ -257,7 +257,7 @@ function Editor({ inicial, anexosIniciais, existente }: { inicial: Entrada; anex
     if (erro) return mostrar(erro, { comNav: false })
     tocar('sucesso')
     mudar({ tarefas: e.tarefas.map((x) => (x.id === id ? { ...x, levada: true } : x)) })
-    mostrar('Levada para o A fazer de hoje.', { comNav: false })
+    mostrar('Levada para a lista de hoje (Caixa de Captura).', { comNav: false })
   }
 
   async function apagar() {
@@ -440,7 +440,7 @@ function Editor({ inicial, anexosIniciais, existente }: { inicial: Entrada; anex
               <Check aria-hidden /> Para fazer
             </h3>
           </div>
-          <p className="di-vazio">Escreveu algo que precisa virar ação? Anote aqui e leve para o A fazer de hoje.</p>
+          <p className="di-vazio">Escreveu algo que precisa virar ação? Anote aqui e leve para a lista de hoje da Caixa de Captura.</p>
           <ul className="di-tarefas">
             {e.tarefas.map((t) => (
               <li key={t.id} data-feita={t.feita || undefined}>
@@ -456,7 +456,7 @@ function Editor({ inicial, anexosIniciais, existente }: { inicial: Entrada; anex
                 </button>
                 <span className="di-tarefa-texto">{t.texto}</span>
                 {t.levada ? (
-                  <span className="di-levada">No A fazer ✓</span>
+                  <span className="di-levada">Na lista de hoje ✓</span>
                 ) : (
                   !t.feita && (
                     <button className="btn btn-fantasma di-levar" onClick={() => void levar(t.id)}>

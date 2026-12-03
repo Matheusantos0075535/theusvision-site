@@ -131,11 +131,11 @@ export async function apagarEntrada(id: string) {
   return null
 }
 
-/** Cria uma prioridade no A fazer de hoje (primeiro número livre). Devolve a mensagem de erro ou null. */
+/** Cria uma tarefa na lista de hoje da Caixa de Captura (primeiro número livre). Devolve a mensagem de erro ou null. */
 export async function levarParaOAFazer(texto: string): Promise<string | null> {
   const hoje = hojeBrasiliaIso()
   const usadas = await supabase.from('dia_prioridades').select('ordem').eq('dia', hoje)
-  if (usadas.error) return 'Não deu para abrir o A fazer agora.'
+  if (usadas.error) return 'Não deu para abrir a Caixa de Captura agora.'
   const ocupadas = new Set((usadas.data as { ordem: number }[]).map((x) => x.ordem))
   let ordem = 0
   for (let n = 1; n <= 20; n++) {
@@ -144,9 +144,9 @@ export async function levarParaOAFazer(texto: string): Promise<string | null> {
       break
     }
   }
-  if (!ordem) return 'O A fazer de hoje já está com 20 tarefas.'
+  if (!ordem) return 'A lista de hoje já está com 20 tarefas.'
   const r = await supabase.from('dia_prioridades').insert({ dia: hoje, ordem, titulo: texto.trim().slice(0, 160) })
-  return r.error ? 'Não deu para levar para o A fazer. Tente de novo.' : null
+  return r.error ? 'Não deu para levar para a lista de hoje. Tente de novo.' : null
 }
 
 export function paraMarkdown(entradas: Entrada[]) {
