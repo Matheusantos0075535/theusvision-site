@@ -38,3 +38,24 @@ begin
   assert (select count(*) from public.dia_blocos where dia is not null) = 0, 'FALHA: id desconhecido não deveria mexer em nada';
 end $$;
 rollback;
+
+begin;
+select public.teste_logar('11111111-1111-1111-1111-111111111111');
+do $$
+declare e1 uuid := gen_random_uuid(); e2 uuid := gen_random_uuid(); b uuid := gen_random_uuid();
+begin
+  insert into public.dia_etiquetas (id, nome, cor) values (e1, 'Trabalho', 'azul'), (e2, 'Casa', 'verde');
+  begin insert into public.dia_etiquetas (nome, cor) values ('x', 'dourado'); raise exception 'FALHA: aceitou cor inválida';
+  exception when check_violation then null; end;
+  begin insert into public.dia_etiquetas (nome) values ('   '); raise exception 'FALHA: aceitou nome vazio';
+  exception when check_violation then null; end;
+  insert into public.dia_blocos (id, titulo, etiquetas) values (b, 'Relatório', array[e1, e2]);
+  update public.dia_blocos set etiquetas = array[e1] where id = b;
+  begin update public.dia_blocos set etiquetas = array[e1,e1,e1,e1,e1,e1,e1] where id = b; raise exception 'FALHA: aceitou mais de 6 etiquetas';
+  exception when check_violation then null; end;
+  delete from public.dia_etiquetas where id = e1;
+  assert (select etiquetas from public.dia_blocos where id = b) = '{}', 'FALHA: etiqueta apagada deveria sair do bloco';
+end $$;
+select public.teste_logar('22222222-2222-2222-2222-222222222222');
+do $$ begin assert (select count(*) from public.dia_etiquetas) = 0, 'FALHA: vê etiquetas de outro usuário'; end $$;
+rollback;

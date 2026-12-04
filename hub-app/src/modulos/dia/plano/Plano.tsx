@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeftToLine, ArrowRight, ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, GripVertical, ListChecks, NotebookPen, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeftToLine, ArrowRight, ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, GripVertical, ListChecks, NotebookPen, Plus, Tag, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PE } from 'react'
 import { useToast } from '../../../components/ui/Toast'
 import { mensagemDeErroBanco } from '../../../lib/erros'
@@ -6,7 +6,7 @@ import { tocar } from '../../../lib/som'
 import { supabase } from '../../../lib/supabase'
 import { dataPorExtensoDoBanco, diferencaDias, somarDias } from '../../../lib/tempo'
 import { useDia } from '../dados'
-import { CORES, corHex, novoIdItem, useBlocos, type Bloco, type Cor } from './blocos'
+import { CORES, corHex, novoIdItem, useBlocos, type Bloco, type Cor, type Etiqueta } from './blocos'
 import './plano.css'
 
 const CHAVE_FOCO = 'tv-plano-foco'
@@ -32,8 +32,12 @@ type Acoes = {
   devolver: (id: string) => void
 }
 
-function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando }: { b: Bloco; noPlano: boolean; indice: number; total: number; hoje: string; acoes: Acoes; arrastando: boolean }) {
+/** Etiquetas do bloco, na ordem em que foram colocadas (some a que foi apagada). */
+const etiquetasDo = (b: Bloco, todas: Etiqueta[]) => b.etiquetas.map((id) => todas.find((e) => e.id === id)).filter(Boolean) as Etiqueta[]
+
+function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando, todas }: { b: Bloco; noPlano: boolean; indice: number; total: number; hoje: string; acoes: Acoes; arrastando: boolean; todas: Etiqueta[] }) {
   const p = progresso(b)
+  const ets = etiquetasDo(b, todas)
   const atrasado = !noPlano && b.dia && b.dia < hoje
   return (
     <div
@@ -42,7 +46,7 @@ function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando }: { b: Blo
       data-feito={b.feito || undefined}
       data-arrastando={arrastando || undefined}
       data-plano={noPlano || undefined}
-      style={{ ['--cor' as string]: corHex(b.cor) }}
+      style={{ ['--cor' as string]: ets[0] ? corHex(ets[0].cor) : '#5b3d99' }}
       role="button"
       tabIndex={0}
       aria-label={`${b.titulo}. Abrir detalhes`}
@@ -73,6 +77,12 @@ function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando }: { b: Blo
       <div className="pl-bloco-corpo">
         <b>{b.titulo}</b>
         <span className="pl-meta">
+          {ets.slice(0, 3).map((e) => (
+            <i key={e.id} className="pl-etiqueta" style={{ ['--cor' as string]: corHex(e.cor) }}>
+              {e.nome}
+            </i>
+          ))}
+          {ets.length > 3 && <i className="pl-chip">+{ets.length - 3}</i>}
           {b.hora && (
             <i className="pl-chip">
               <Clock aria-hidden /> {b.hora}
@@ -112,8 +122,10 @@ function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando }: { b: Blo
   )
 }
 
-function Detalhe({ b, noPlano, aoFechar, atualizar, apagar, paraPlano, devolver }: { b: Bloco; noPlano: boolean; aoFechar: () => void; atualizar: (id: string, c: Partial<Bloco>) => void; apagar: (id: string) => void; paraPlano: (id: string) => void; devolver: (id: string) => void }) {
+function Detalhe({ b, noPlano, aoFechar, atualizar, apagar, paraPlano, devolver, todas, criarEtiqueta }: { b: Bloco; noPlano: boolean; aoFechar: () => void; atualizar: (id: string, c: Partial<Bloco>) => void; apagar: (id: string) => void; paraPlano: (id: string) => void; devolver: (id: string) => void; todas: Etiqueta[]; criarEtiqueta: (nome: string, cor: Cor) => string | null }) {
   const [titulo, setTitulo] = useState(b.titulo)
+  const [novaEt, setNovaEt] = useState('')
+  const [corEt, setCorEt] = useState<Cor>('azul')
   const [novo, setNovo] = useState('')
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar()
@@ -128,7 +140,7 @@ function Detalhe({ b, noPlano, aoFechar, atualizar, apagar, paraPlano, devolver 
   const p = progresso(b)
   return (
     <div className="folha-fundo" onClick={aoFechar}>
-      <div className="folha pl-folha" role="dialog" aria-modal="true" aria-labelledby="pl-titulo-detalhe" style={{ ['--cor' as string]: corHex(b.cor) }} onClick={(e) => e.stopPropagation()}>
+      <div className="folha pl-folha" role="dialog" aria-modal="true" aria-labelledby="pl-titulo-detalhe" style={{ ['--cor' as string]: etiquetasDo(b, todas)[0] ? corHex(etiquetasDo(b, todas)[0].cor) : '#5b3d99' }} onClick={(e) => e.stopPropagation()}>
         <div className="folha-alca" aria-hidden />
         <input
           id="pl-titulo-detalhe"
@@ -146,12 +158,50 @@ function Detalhe({ b, noPlano, aoFechar, atualizar, apagar, paraPlano, devolver 
             <span className="sr-only">Horário (opcional)</span>
             <input type="time" value={b.hora ?? ''} onChange={(e) => atualizar(b.id, { hora: e.target.value || null })} />
           </label>
-          <div className="pl-cores" role="group" aria-label="Cor">
+        </div>
+
+        <h3 className="pl-sec">
+          <Tag aria-hidden /> Etiquetas
+        </h3>
+        <div className="pl-et-lista" role="group" aria-label="Etiquetas do bloco">
+          {todas.map((e) => {
+            const on = b.etiquetas.includes(e.id)
+            return (
+              <button
+                key={e.id}
+                className="pl-etiqueta pl-etiqueta-botao"
+                aria-pressed={on}
+                style={{ ['--cor' as string]: corHex(e.cor) }}
+                onClick={() => atualizar(b.id, { etiquetas: on ? b.etiquetas.filter((x) => x !== e.id) : [...b.etiquetas, e.id].slice(0, 6) })}
+              >
+                {on && <Check aria-hidden />}
+                {e.nome}
+              </button>
+            )
+          })}
+          {todas.length === 0 && <small className="pl-dica">Crie a primeira etiqueta abaixo.</small>}
+        </div>
+        <form
+          className="pl-nova-et"
+          onSubmit={(ev) => {
+            ev.preventDefault()
+            const id = criarEtiqueta(novaEt, corEt)
+            if (id) {
+              atualizar(b.id, { etiquetas: [...b.etiquetas, id].slice(0, 6) })
+              setNovaEt('')
+            }
+          }}
+        >
+          <input className="entrada" value={novaEt} maxLength={24} onChange={(ev) => setNovaEt(ev.target.value)} placeholder="Nova etiqueta (ex.: Trabalho)" aria-label="Nome da nova etiqueta" />
+          <div className="pl-cores" role="group" aria-label="Cor da nova etiqueta">
             {CORES.map((c) => (
-              <button key={c.id} className="pl-cor" style={{ background: c.hex }} aria-label={c.rotulo} aria-pressed={b.cor === c.id} onClick={() => atualizar(b.id, { cor: c.id as Cor })} />
+              <button type="button" key={c.id} className="pl-cor" style={{ background: c.hex }} aria-label={c.rotulo} aria-pressed={corEt === c.id} onClick={() => setCorEt(c.id)} />
             ))}
           </div>
-        </div>
+          <button className="btn btn-secundario" disabled={!novaEt.trim()}>
+            <Plus aria-hidden /> Criar e colocar
+          </button>
+        </form>
 
         <h3 className="pl-sec">
           Checklist {p.n > 0 && <small>{p.feitos}/{p.n}</small>}
@@ -268,6 +318,66 @@ function DoDespejo({ aoFechar, aoCriar }: { aoFechar: () => void; aoCriar: (text
   )
 }
 
+function GerenciarEtiquetas({ etiquetas, aoFechar, criar, atualizar, apagar }: { etiquetas: Etiqueta[]; aoFechar: () => void; criar: (n: string, c: Cor) => string | null; atualizar: (id: string, c: Partial<Etiqueta>) => void; apagar: (id: string) => void }) {
+  const [nome, setNome] = useState('')
+  const [cor, setCor] = useState<Cor>('azul')
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar()
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [aoFechar])
+  return (
+    <div className="folha-fundo" onClick={aoFechar}>
+      <div className="folha" role="dialog" aria-modal="true" aria-labelledby="pl-et-titulo" onClick={(e) => e.stopPropagation()}>
+        <div className="folha-alca" aria-hidden />
+        <h2 id="pl-et-titulo" className="dia-folha-titulo">
+          Etiquetas
+        </h2>
+        <p className="dia-folha-apoio">Dê um nome e uma cor. Depois é só colocar nos blocos e filtrar o restante por elas.</p>
+        <ul className="pl-et-gerir">
+          {etiquetas.map((e) => (
+            <li key={e.id}>
+              <span className="pl-et-ponto" style={{ background: corHex(e.cor) }} aria-hidden />
+              <input className="entrada" defaultValue={e.nome} maxLength={24} aria-label={`Nome da etiqueta ${e.nome}`} onBlur={(ev) => ev.target.value.trim() && ev.target.value.trim() !== e.nome && atualizar(e.id, { nome: ev.target.value.trim() })} />
+              <div className="pl-cores" role="group" aria-label={`Cor de ${e.nome}`}>
+                {CORES.map((c) => (
+                  <button key={c.id} className="pl-cor pl-cor-p" style={{ background: c.hex }} aria-label={c.rotulo} aria-pressed={e.cor === c.id} onClick={() => atualizar(e.id, { cor: c.id })} />
+                ))}
+              </div>
+              <button className="pl-mini" aria-label={`Apagar etiqueta ${e.nome}`} onClick={() => window.confirm(`Apagar a etiqueta "${e.nome}"? Ela sai de todos os blocos.`) && apagar(e.id)}>
+                <Trash2 aria-hidden />
+              </button>
+            </li>
+          ))}
+          {etiquetas.length === 0 && <li className="pl-dica">Nenhuma etiqueta ainda.</li>}
+        </ul>
+        <form
+          className="pl-nova-et pl-nova-et-folha"
+          onSubmit={(ev) => {
+            ev.preventDefault()
+            if (criar(nome, cor)) setNome('')
+          }}
+        >
+          <input className="entrada" value={nome} maxLength={24} onChange={(ev) => setNome(ev.target.value)} placeholder="Nova etiqueta" aria-label="Nome da nova etiqueta" />
+          <div className="pl-cores" role="group" aria-label="Cor da nova etiqueta">
+            {CORES.map((c) => (
+              <button type="button" key={c.id} className="pl-cor pl-cor-p" style={{ background: c.hex }} aria-label={c.rotulo} aria-pressed={cor === c.id} onClick={() => setCor(c.id)} />
+            ))}
+          </div>
+          <button className="btn btn-primario" disabled={!nome.trim()}>
+            <Plus aria-hidden /> Criar
+          </button>
+        </form>
+        <div className="dia-prio-botoes">
+          <button className="btn btn-fantasma" onClick={aoFechar}>
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function Plano() {
   const { hojeReal, despejo, recarregar } = useDia()
   const { mostrar } = useToast()
@@ -279,7 +389,9 @@ export function Plano() {
   const [rapido, setRapido] = useState('')
   const [rapidoPlano, setRapidoPlano] = useState('')
   const aoErro = useCallback((m: string) => mostrar(m, { comNav: true }), [mostrar])
-  const { blocos, erro, carregar, criar, atualizar, apagar, definirPlano } = useBlocos(dia, hoje, aoErro)
+  const { blocos, etiquetas, criarEtiqueta, atualizarEtiqueta, apagarEtiqueta, erro, carregar, criar, atualizar, apagar, definirPlano } = useBlocos(dia, hoje, aoErro)
+  const [filtro, setFiltro] = useState<string | null>(null)
+  const [etAberto, setEtAberto] = useState(false)
 
   const setFoco = (f: boolean) => {
     setFocoEstado(f)
@@ -296,11 +408,17 @@ export function Plano() {
     () =>
       (blocos ?? [])
         .filter((b) => b.dia === null || (b.dia !== dia && b.dia < hoje && !b.feito))
+        .filter((b) => !filtro || b.etiquetas.includes(filtro))
         .sort((a, b) => Number(b.dia !== null) - Number(a.dia !== null) || (a.dia ?? '').localeCompare(b.dia ?? '') || a.criado_em.localeCompare(b.criado_em)),
-    [blocos, dia, hoje],
+    [blocos, dia, hoje, filtro],
   )
-  const esq = livres.filter((_, i) => i % 2 === 0)
-  const dir = livres.filter((_, i) => i % 2 === 1)
+  useEffect(() => {
+    if (filtro && !etiquetas.some((e) => e.id === filtro)) setFiltro(null)
+  }, [etiquetas, filtro])
+  // Metade em cada lado (de cima para baixo), assim no celular a ordem continua a mesma.
+  const metade = Math.ceil(livres.length / 2)
+  const esq = livres.slice(0, metade)
+  const dir = livres.slice(metade)
   const planoRef = useRef(plano)
   planoRef.current = plano
   const blocosRef = useRef(blocos)
@@ -453,7 +571,7 @@ export function Plano() {
   const bloco = aberto ? (blocos ?? []).find((b) => b.id === aberto) : null
 
   async function doDespejo(texto: string, id: string) {
-    const novo = criar(texto, false)
+    const novo = criar(texto, false, filtro ? [filtro] : [])
     if (!novo) return
     const r = await supabase.from('dia_despejo').update({ resolvido: true }).eq('id', id)
     if (r.error) return mostrar(mensagemDeErroBanco(r.error), { comNav: true })
@@ -465,7 +583,7 @@ export function Plano() {
   const rotuloDia = diff === 0 ? 'Hoje' : diff === 1 ? 'Amanhã' : diff === -1 ? 'Ontem' : dataPorExtensoDoBanco(dia).split(', ')[0]
   const pendentesDespejo = despejo.filter((d) => !d.resolvido).length
 
-  const lista = (blocosLado: Bloco[]) => blocosLado.map((b) => <Cartao key={b.id} b={b} noPlano={false} indice={0} total={0} hoje={hoje} acoes={acoes} arrastando={fantasma?.id === b.id} />)
+  const lista = (blocosLado: Bloco[]) => blocosLado.map((b) => <Cartao key={b.id} b={b} noPlano={false} indice={0} total={0} hoje={hoje} acoes={acoes} arrastando={fantasma?.id === b.id} todas={etiquetas} />)
 
   return (
     <div className="pl">
@@ -516,8 +634,8 @@ export function Plano() {
 
       {blocos && (
         <div className="pl-quadro" data-foco={foco || undefined} data-arrastando={fantasma ? true : undefined}>
-          <aside className="pl-zona pl-zona-esq" aria-label="Restante">
-            <div className="pl-restante-cab">
+          <section className="pl-captura" aria-label="Capturar e filtrar">
+            <div className="pl-captura-topo">
               <h2>
                 Restante <small>{livres.length}</small>
               </h2>
@@ -525,23 +643,48 @@ export function Plano() {
                 className="pl-rapido"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  criar(rapido, false)
+                  criar(rapido, false, filtro ? [filtro] : [])
                   setRapido('')
                 }}
               >
-                <input className="entrada" value={rapido} maxLength={120} onChange={(e) => setRapido(e.target.value)} placeholder="Capturar um bloco" aria-label="Capturar um bloco" enterKeyHint="send" />
+                <input
+                  className="entrada"
+                  value={rapido}
+                  maxLength={120}
+                  onChange={(e) => setRapido(e.target.value)}
+                  placeholder={filtro ? `Capturar em "${etiquetas.find((x) => x.id === filtro)?.nome}"` : 'O que você quer capturar?'}
+                  aria-label="Capturar um bloco"
+                  enterKeyHint="send"
+                />
                 <button className="btn btn-primario" disabled={!rapido.trim()} aria-label="Criar bloco">
                   <Plus aria-hidden />
                 </button>
               </form>
               {pendentesDespejo > 0 && (
                 <button className="btn btn-fantasma pl-despejo" onClick={() => setDespejoAberto(true)}>
-                  <NotebookPen aria-hidden /> Trazer do Despejo ({pendentesDespejo})
+                  <NotebookPen aria-hidden /> Despejo ({pendentesDespejo})
                 </button>
               )}
             </div>
+            <div className="pl-filtros" role="group" aria-label="Filtrar por etiqueta">
+              <button className="pl-filtro" aria-pressed={filtro === null} onClick={() => setFiltro(null)}>
+                Todas
+              </button>
+              {etiquetas.map((e) => (
+                <button key={e.id} className="pl-filtro" aria-pressed={filtro === e.id} style={{ ['--cor' as string]: corHex(e.cor) }} onClick={() => setFiltro(filtro === e.id ? null : e.id)}>
+                  <i aria-hidden />
+                  {e.nome}
+                </button>
+              ))}
+              <button className="pl-filtro pl-filtro-gerir" onClick={() => setEtAberto(true)}>
+                <Tag aria-hidden /> Etiquetas
+              </button>
+            </div>
+          </section>
+
+          <aside className="pl-zona pl-zona-esq" aria-label="Restante">
             <div className="pl-livres">{lista(esq)}</div>
-            {livres.length === 0 && <p className="pl-vazio">Nada solto. Capture o que está na cabeça: cada bloco é uma tarefa ou compromisso.</p>}
+            {livres.length === 0 && <p className="pl-vazio">{filtro ? 'Nenhum bloco com essa etiqueta.' : 'Nada solto. Capture o que está na cabeça: cada bloco é uma tarefa ou compromisso.'}</p>}
           </aside>
 
           <section className="pl-plano" data-alvo={alvo !== null || undefined} aria-label="Plano do dia">
@@ -573,7 +716,7 @@ export function Plano() {
                   return (
                     <div key={b.id} className="pl-slot">
                       {marca && <div className="pl-marca" aria-hidden />}
-                      <Cartao b={b} noPlano indice={i} total={plano.length} hoje={hoje} acoes={acoes} arrastando={fora} />
+                      <Cartao b={b} noPlano indice={i} total={plano.length} hoje={hoje} acoes={acoes} arrastando={fora} todas={etiquetas} />
                     </div>
                   )
                 })
@@ -589,7 +732,7 @@ export function Plano() {
               className="pl-rapido pl-rapido-plano"
               onSubmit={(e) => {
                 e.preventDefault()
-                criar(rapidoPlano, true)
+                criar(rapidoPlano, true, filtro ? [filtro] : [])
                 setRapidoPlano('')
               }}
             >
@@ -617,7 +760,8 @@ export function Plano() {
           )
         })()}
 
-      {bloco && <Detalhe b={bloco} noPlano={bloco.dia === dia} aoFechar={() => setAberto(null)} atualizar={atualizar} apagar={apagar} paraPlano={paraPlano} devolver={devolver} />}
+      {bloco && <Detalhe b={bloco} noPlano={bloco.dia === dia} aoFechar={() => setAberto(null)} atualizar={atualizar} apagar={apagar} paraPlano={paraPlano} devolver={devolver} todas={etiquetas} criarEtiqueta={criarEtiqueta} />}
+      {etAberto && <GerenciarEtiquetas etiquetas={etiquetas} aoFechar={() => setEtAberto(false)} criar={criarEtiqueta} atualizar={atualizarEtiqueta} apagar={apagarEtiqueta} />}
       {despejoAberto && <DoDespejo aoFechar={() => setDespejoAberto(false)} aoCriar={doDespejo} />}
     </div>
   )

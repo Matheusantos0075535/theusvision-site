@@ -3,13 +3,15 @@ import { novoId } from '../../../diario/dados'
 import { mensagemDeErroBanco } from '../../../lib/erros'
 import { supabase } from '../../../lib/supabase'
 
-export type Cor = 'roxo' | 'laranja' | 'verde' | 'azul' | 'rosa'
+export type Cor = 'roxo' | 'laranja' | 'verde' | 'azul' | 'rosa' | 'vermelho' | 'amarelo' | 'cinza'
 export type ItemLista = { id: string; texto: string; feito: boolean }
 export type Bloco = {
   id: string
   titulo: string
   hora: string | null
   cor: Cor
+  /** Ids das etiquetas do bloco. */
+  etiquetas: string[]
   checklist: ItemLista[]
   /** null = solto (no "restante"); data = está no plano daquele dia. */
   dia: string | null
@@ -18,22 +20,30 @@ export type Bloco = {
   criado_em: string
 }
 
+export type Etiqueta = { id: string; nome: string; cor: Cor }
+
 export const CORES: { id: Cor; rotulo: string; hex: string }[] = [
   { id: 'roxo', rotulo: 'Roxo', hex: '#9b7bff' },
   { id: 'laranja', rotulo: 'Laranja', hex: '#ff9f11' },
   { id: 'verde', rotulo: 'Verde', hex: '#3ddc97' },
   { id: 'azul', rotulo: 'Azul', hex: '#6aa8ff' },
   { id: 'rosa', rotulo: 'Rosa', hex: '#ff8fc0' },
+  { id: 'vermelho', rotulo: 'Vermelho', hex: '#ff6b6b' },
+  { id: 'amarelo', rotulo: 'Amarelo', hex: '#ffd84d' },
+  { id: 'cinza', rotulo: 'Cinza', hex: '#a8a3b8' },
 ]
 export { novoId as novoIdItem }
 export const corHex = (c: Cor) => CORES.find((x) => x.id === c)?.hex ?? CORES[0].hex
 
 const COLUNAS = 'id, titulo, hora, cor, checklist, dia, ordem, feito, criado_em'
+const COLUNAS_ET = `${COLUNAS}, etiquetas`
 
 /** Blocos soltos (ou atrasados de dias anteriores) e o plano do dia escolhido. */
 export function useBlocos(dia: string, hoje: string, aoErro: (m: string) => void) {
   const [blocos, setBlocos] = useState<Bloco[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [etiquetas, setEtiquetas] = useState<Etiqueta[]>([])
+  const etRef = useRef<Etiqueta[]>([])
   const ref = useRef<Bloco[]>([])
   const fila = useRef<Promise<void>>(Promise.resolve())
   const diaRef = useRef(dia)
@@ -46,13 +56,15 @@ export function useBlocos(dia: string, hoje: string, aoErro: (m: string) => void
 
   const carregar = useCallback(async () => {
     setErro(null)
-    const r = await supabase
-      .from('dia_blocos')
-      .select(COLUNAS)
-      .or(`dia.is.null,and(feito.eq.false,dia.lt.${hoje}),dia.eq.${diaRef.current}`)
-      .order('criado_em')
+    const filtro = `dia.is.null,and(feito.eq.false,dia.lt.${hoje}),dia.eq.${diaRef.current}`
+    let r = await supabase.from('dia_blocos').select(COLUNAS_ET).or(filtro).order('criado_em')
+    // Sem a migração das etiquetas, lê sem a coluna nova em vez de quebrar a tela.
+    if (r.error) r = (await supabase.from('dia_blocos').select(COLUNAS).or(filtro).order('criado_em')) as typeof r
     if (r.error) return setErro(mensagemDeErroBanco(r.error))
-    aplicar(r.data as Bloco[])
+    aplicar((r.data as unknown as Bloco[]).map((b) => ({ ...b, etiquetas: b.etiquetas ?? [] })))
+    const et = await supabase.from('dia_etiquetas').select('id, nome, cor').order('criado_em')
+    etRef.current = et.error ? [] : (et.data as Etiqueta[])
+    setEtiquetas(etRef.current)
   }, [hoje, aplicar])
 
   useEffect(() => {
@@ -79,22 +91,22 @@ export function useBlocos(dia: string, hoje: string, aoErro: (m: string) => void
   const idsDoPlano = useCallback(() => ref.current.filter((b) => b.dia === diaRef.current).sort((a, b) => a.ordem - b.ordem).map((b) => b.id), [])
 
   const criar = useCallback(
-    (titulo: string, noPlano: boolean) => {
+    (titulo: string, noPlano: boolean, etiquetasNovas: string[] = []) => {
       const t = titulo.trim().slice(0, 120)
       if (!t) return
       const id = novoId()
       const d = diaRef.current
       const ordem = noPlano ? idsDoPlano().length + 1 : 0
-      const novo: Bloco = { id, titulo: t, hora: null, cor: 'roxo', checklist: [], dia: noPlano ? d : null, ordem, feito: false, criado_em: new Date().toISOString() }
+      const novo: Bloco = { id, titulo: t, hora: null, cor: 'roxo', etiquetas: etiquetasNovas, checklist: [], dia: noPlano ? d : null, ordem, feito: false, criado_em: new Date().toISOString() }
       aplicar([...ref.current, novo])
-      gravar(() => supabase.from('dia_blocos').insert({ id, titulo: t, dia: noPlano ? d : null, ordem }))
+      gravar(() => supabase.from('dia_blocos').insert({ id, titulo: t, dia: noPlano ? d : null, ordem, ...(etiquetasNovas.length ? { etiquetas: etiquetasNovas } : {}) }))
       return id
     },
     [aplicar, gravar, idsDoPlano],
   )
 
   const atualizar = useCallback(
-    (id: string, campos: Partial<Pick<Bloco, 'titulo' | 'hora' | 'cor' | 'checklist' | 'feito'>>) => {
+    (id: string, campos: Partial<Pick<Bloco, 'titulo' | 'hora' | 'cor' | 'checklist' | 'feito' | 'etiquetas'>>) => {
       aplicar(ref.current.map((b) => (b.id === id ? { ...b, ...campos } : b)))
       gravar(() => supabase.from('dia_blocos').update({ ...campos, atualizado_em: new Date().toISOString() }).eq('id', id))
     },
@@ -126,5 +138,35 @@ export function useBlocos(dia: string, hoje: string, aoErro: (m: string) => void
     [aplicar, gravar],
   )
 
-  return { blocos, erro, carregar, criar, atualizar, apagar, definirPlano, idsDoPlano }
+  const criarEtiqueta = useCallback(
+    (nome: string, cor: Cor) => {
+      const n = nome.trim().slice(0, 24)
+      if (!n) return null
+      const id = novoId()
+      etRef.current = [...etRef.current, { id, nome: n, cor }]
+      setEtiquetas(etRef.current)
+      gravar(() => supabase.from('dia_etiquetas').insert({ id, nome: n, cor }))
+      return id
+    },
+    [gravar],
+  )
+  const atualizarEtiqueta = useCallback(
+    (id: string, campos: Partial<Pick<Etiqueta, 'nome' | 'cor'>>) => {
+      etRef.current = etRef.current.map((e) => (e.id === id ? { ...e, ...campos } : e))
+      setEtiquetas(etRef.current)
+      gravar(() => supabase.from('dia_etiquetas').update(campos).eq('id', id))
+    },
+    [gravar],
+  )
+  const apagarEtiqueta = useCallback(
+    (id: string) => {
+      etRef.current = etRef.current.filter((e) => e.id !== id)
+      setEtiquetas(etRef.current)
+      aplicar(ref.current.map((b) => (b.etiquetas.includes(id) ? { ...b, etiquetas: b.etiquetas.filter((x) => x !== id) } : b)))
+      gravar(() => supabase.from('dia_etiquetas').delete().eq('id', id))
+    },
+    [aplicar, gravar],
+  )
+
+  return { blocos, etiquetas, criarEtiqueta, atualizarEtiqueta, apagarEtiqueta, erro, carregar, criar, atualizar, apagar, definirPlano, idsDoPlano }
 }
