@@ -35,9 +35,11 @@ type Acoes = {
 /** Etiquetas do bloco, na ordem em que foram colocadas (some a que foi apagada). */
 const etiquetasDo = (b: Bloco, todas: Etiqueta[]) => b.etiquetas.map((id) => todas.find((e) => e.id === id)).filter(Boolean) as Etiqueta[]
 
-function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando, todas }: { b: Bloco; noPlano: boolean; indice: number; total: number; hoje: string; acoes: Acoes; arrastando: boolean; todas: Etiqueta[] }) {
+function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando, todas, naArea }: { b: Bloco; noPlano: boolean; indice: number; total: number; hoje: string; acoes: Acoes; arrastando: boolean; todas: Etiqueta[]; naArea?: boolean }) {
   const p = progresso(b)
   const ets = etiquetasDo(b, todas)
+  // Dentro da área da etiqueta, a primeira etiqueta já está no título da área.
+  const visiveis = naArea ? ets.slice(1) : ets
   const atrasado = !noPlano && b.dia && b.dia < hoje
   return (
     <div
@@ -77,12 +79,12 @@ function Cartao({ b, noPlano, indice, total, hoje, acoes, arrastando, todas }: {
       <div className="pl-bloco-corpo">
         <b>{b.titulo}</b>
         <span className="pl-meta">
-          {ets.slice(0, 3).map((e) => (
+          {visiveis.slice(0, 3).map((e) => (
             <i key={e.id} className="pl-etiqueta" style={{ ['--cor' as string]: corHex(e.cor) }}>
               {e.nome}
             </i>
           ))}
-          {ets.length > 3 && <i className="pl-chip">+{ets.length - 3}</i>}
+          {visiveis.length > 3 && <i className="pl-chip">+{visiveis.length - 3}</i>}
           {b.hora && (
             <i className="pl-chip">
               <Clock aria-hidden /> {b.hora}
@@ -390,7 +392,7 @@ export function Plano() {
   const [rapidoPlano, setRapidoPlano] = useState('')
   const aoErro = useCallback((m: string) => mostrar(m, { comNav: true }), [mostrar])
   const { blocos, etiquetas, criarEtiqueta, atualizarEtiqueta, apagarEtiqueta, erro, carregar, criar, atualizar, apagar, definirPlano } = useBlocos(dia, hoje, aoErro)
-  const [filtro, setFiltro] = useState<string | null>(null)
+  const [destino, setDestino] = useState<string | null>(null)
   const [etAberto, setEtAberto] = useState(false)
 
   const setFoco = (f: boolean) => {
@@ -408,17 +410,37 @@ export function Plano() {
     () =>
       (blocos ?? [])
         .filter((b) => b.dia === null || (b.dia !== dia && b.dia < hoje && !b.feito))
-        .filter((b) => !filtro || b.etiquetas.includes(filtro))
         .sort((a, b) => Number(b.dia !== null) - Number(a.dia !== null) || (a.dia ?? '').localeCompare(b.dia ?? '') || a.criado_em.localeCompare(b.criado_em)),
-    [blocos, dia, hoje, filtro],
+    [blocos, dia, hoje],
   )
   useEffect(() => {
-    if (filtro && !etiquetas.some((e) => e.id === filtro)) setFiltro(null)
-  }, [etiquetas, filtro])
-  // Metade em cada lado (de cima para baixo), assim no celular a ordem continua a mesma.
-  const metade = Math.ceil(livres.length / 2)
-  const esq = livres.slice(0, metade)
-  const dir = livres.slice(metade)
+    if (destino && !etiquetas.some((e) => e.id === destino)) setDestino(null)
+  }, [etiquetas, destino])
+  // Cada etiqueta tem a sua área; o bloco vai para a área da primeira etiqueta dele.
+  const idsEt = new Set(etiquetas.map((e) => e.id))
+  const primeira = (b: Bloco) => b.etiquetas.find((id) => idsEt.has(id)) ?? null
+  const areas = [
+    { id: null as string | null, nome: 'Sem etiqueta', cor: null as Cor | null, blocos: livres.filter((b) => primeira(b) === null) },
+    ...etiquetas.map((e) => ({ id: e.id as string | null, nome: e.nome, cor: e.cor as Cor | null, blocos: livres.filter((b) => primeira(b) === e.id) })),
+  ]
+  const [fechadas, setFechadas] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('tv-plano-areas-fechadas') ?? '{}')
+    } catch {
+      return {}
+    }
+  })
+  const alternarArea = (chave: string) =>
+    setFechadas((f) => {
+      const n = { ...f, [chave]: !f[chave] }
+      try {
+        localStorage.setItem('tv-plano-areas-fechadas', JSON.stringify(n))
+      } catch {
+        /* só nesta sessão */
+      }
+      return n
+    })
+  const [rapidosArea, setRapidosArea] = useState<Record<string, string>>({})
   const planoRef = useRef(plano)
   planoRef.current = plano
   const blocosRef = useRef(blocos)
@@ -571,7 +593,7 @@ export function Plano() {
   const bloco = aberto ? (blocos ?? []).find((b) => b.id === aberto) : null
 
   async function doDespejo(texto: string, id: string) {
-    const novo = criar(texto, false, filtro ? [filtro] : [])
+    const novo = criar(texto, false, destino ? [destino] : [])
     if (!novo) return
     const r = await supabase.from('dia_despejo').update({ resolvido: true }).eq('id', id)
     if (r.error) return mostrar(mensagemDeErroBanco(r.error), { comNav: true })
@@ -583,7 +605,7 @@ export function Plano() {
   const rotuloDia = diff === 0 ? 'Hoje' : diff === 1 ? 'Amanhã' : diff === -1 ? 'Ontem' : dataPorExtensoDoBanco(dia).split(', ')[0]
   const pendentesDespejo = despejo.filter((d) => !d.resolvido).length
 
-  const lista = (blocosLado: Bloco[]) => blocosLado.map((b) => <Cartao key={b.id} b={b} noPlano={false} indice={0} total={0} hoje={hoje} acoes={acoes} arrastando={fantasma?.id === b.id} todas={etiquetas} />)
+  const listaArea = (bl: Bloco[]) => bl.map((b) => <Cartao key={b.id} b={b} noPlano={false} indice={0} total={0} hoje={hoje} acoes={acoes} arrastando={fantasma?.id === b.id} todas={etiquetas} naArea />)
 
   return (
     <div className="pl">
@@ -634,59 +656,6 @@ export function Plano() {
 
       {blocos && (
         <div className="pl-quadro" data-foco={foco || undefined} data-arrastando={fantasma ? true : undefined}>
-          <section className="pl-captura" aria-label="Capturar e filtrar">
-            <div className="pl-captura-topo">
-              <h2>
-                Restante <small>{livres.length}</small>
-              </h2>
-              <form
-                className="pl-rapido"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  criar(rapido, false, filtro ? [filtro] : [])
-                  setRapido('')
-                }}
-              >
-                <input
-                  className="entrada"
-                  value={rapido}
-                  maxLength={120}
-                  onChange={(e) => setRapido(e.target.value)}
-                  placeholder={filtro ? `Capturar em "${etiquetas.find((x) => x.id === filtro)?.nome}"` : 'O que você quer capturar?'}
-                  aria-label="Capturar um bloco"
-                  enterKeyHint="send"
-                />
-                <button className="btn btn-primario" disabled={!rapido.trim()} aria-label="Criar bloco">
-                  <Plus aria-hidden />
-                </button>
-              </form>
-              {pendentesDespejo > 0 && (
-                <button className="btn btn-fantasma pl-despejo" onClick={() => setDespejoAberto(true)}>
-                  <NotebookPen aria-hidden /> Despejo ({pendentesDespejo})
-                </button>
-              )}
-            </div>
-            <div className="pl-filtros" role="group" aria-label="Filtrar por etiqueta">
-              <button className="pl-filtro" aria-pressed={filtro === null} onClick={() => setFiltro(null)}>
-                Todas
-              </button>
-              {etiquetas.map((e) => (
-                <button key={e.id} className="pl-filtro" aria-pressed={filtro === e.id} style={{ ['--cor' as string]: corHex(e.cor) }} onClick={() => setFiltro(filtro === e.id ? null : e.id)}>
-                  <i aria-hidden />
-                  {e.nome}
-                </button>
-              ))}
-              <button className="pl-filtro pl-filtro-gerir" onClick={() => setEtAberto(true)}>
-                <Tag aria-hidden /> Etiquetas
-              </button>
-            </div>
-          </section>
-
-          <aside className="pl-zona pl-zona-esq" aria-label="Restante">
-            <div className="pl-livres">{lista(esq)}</div>
-            {livres.length === 0 && <p className="pl-vazio">{filtro ? 'Nenhum bloco com essa etiqueta.' : 'Nada solto. Capture o que está na cabeça: cada bloco é uma tarefa ou compromisso.'}</p>}
-          </aside>
-
           <section className="pl-plano" data-alvo={alvo !== null || undefined} aria-label="Plano do dia">
             <div className="pl-plano-cab">
               <h2>Plano do dia</h2>
@@ -732,7 +701,7 @@ export function Plano() {
               className="pl-rapido pl-rapido-plano"
               onSubmit={(e) => {
                 e.preventDefault()
-                criar(rapidoPlano, true, filtro ? [filtro] : [])
+                criar(rapidoPlano, true, destino ? [destino] : [])
                 setRapidoPlano('')
               }}
             >
@@ -743,9 +712,91 @@ export function Plano() {
             </form>
           </section>
 
-          <aside className="pl-zona pl-zona-dir" aria-label="Restante (continuação)" data-devolver={fantasma && plano.some((b) => b.id === fantasma.id) ? true : undefined}>
-            <div className="pl-livres">{lista(dir)}</div>
-          </aside>
+
+          <section className="pl-captura" aria-label="Capturar">
+            <div className="pl-captura-topo">
+              <h2>
+                Capturar <small>{livres.length} soltos</small>
+              </h2>
+              <form
+                className="pl-rapido"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  criar(rapido, false, destino ? [destino] : [])
+                  setRapido('')
+                }}
+              >
+                <input
+                  className="entrada"
+                  value={rapido}
+                  maxLength={120}
+                  onChange={(e) => setRapido(e.target.value)}
+                  placeholder={destino ? `Capturar em ${etiquetas.find((x) => x.id === destino)?.nome ?? ''}` : 'O que você quer capturar?'}
+                  aria-label="Capturar um bloco"
+                  enterKeyHint="send"
+                />
+                <button className="btn btn-primario" disabled={!rapido.trim()} aria-label="Criar bloco">
+                  <Plus aria-hidden />
+                </button>
+              </form>
+              {pendentesDespejo > 0 && (
+                <button className="btn btn-fantasma pl-despejo" onClick={() => setDespejoAberto(true)}>
+                  <NotebookPen aria-hidden /> Despejo ({pendentesDespejo})
+                </button>
+              )}
+            </div>
+            <div className="pl-filtros" role="group" aria-label="Etiqueta da captura">
+              <span className="pl-filtros-rotulo">Vai para:</span>
+              <button className="pl-filtro" aria-pressed={destino === null} onClick={() => setDestino(null)}>
+                Sem etiqueta
+              </button>
+              {etiquetas.map((e) => (
+                <button key={e.id} className="pl-filtro" aria-pressed={destino === e.id} style={{ ['--cor' as string]: corHex(e.cor) }} onClick={() => setDestino(destino === e.id ? null : e.id)}>
+                  <i aria-hidden />
+                  {e.nome}
+                </button>
+              ))}
+              <button className="pl-filtro pl-filtro-gerir" onClick={() => setEtAberto(true)}>
+                <Tag aria-hidden /> Etiquetas
+              </button>
+            </div>
+          </section>
+
+          <div className="pl-areas" data-devolver={fantasma && plano.some((b) => b.id === fantasma.id) ? true : undefined}>
+            {areas.map((a) => {
+              const chave = a.id ?? 'sem'
+              const fechada = !!fechadas[chave]
+              return (
+                <section key={chave} className="pl-area" data-fechada={fechada || undefined} style={{ ['--cor' as string]: a.cor ? corHex(a.cor) : '#5b3d99' }} aria-label={`Área ${a.nome}`}>
+                  <button className="pl-area-cab" aria-expanded={!fechada} onClick={() => alternarArea(chave)}>
+                    <span className="pl-area-ponto" aria-hidden />
+                    <b>{a.nome}</b>
+                    <small>{a.blocos.length}</small>
+                    <ChevronRight className="pl-area-seta" aria-hidden />
+                  </button>
+                  {!fechada && (
+                    <>
+                      <div className="pl-livres">{listaArea(a.blocos)}</div>
+                      {a.blocos.length === 0 && <p className="pl-vazio">{a.id ? 'Nada aqui. Capture abaixo ou arraste um bloco de volta.' : 'Nada solto. Capture o que está na cabeça.'}</p>}
+                      <form
+                        className="pl-area-novo"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          criar(rapidosArea[chave] ?? '', false, a.id ? [a.id] : [])
+                          setRapidosArea((r) => ({ ...r, [chave]: '' }))
+                        }}
+                      >
+                        <input className="entrada" value={rapidosArea[chave] ?? ''} maxLength={120} onChange={(e) => setRapidosArea((r) => ({ ...r, [chave]: e.target.value }))} placeholder={`Adicionar em ${a.nome}`} aria-label={`Adicionar bloco em ${a.nome}`} enterKeyHint="send" />
+                        <button className="pl-mini pl-mini-ir" disabled={!(rapidosArea[chave] ?? '').trim()} aria-label={`Adicionar em ${a.nome}`}>
+                          <Plus aria-hidden />
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </section>
+              )
+            })}
+          </div>
         </div>
       )}
 
