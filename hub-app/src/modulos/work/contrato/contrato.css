@@ -284,3 +284,232 @@
 .cv-ideia-texto {
   overflow-wrap: anywhere;
 }
+
+/* Calendário editorial primeiro, cores por unidade. */
+.cv-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5a3d93;
+}
+.cv-legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cv-legenda i,
+.cv-ponto {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.cv-ponto {
+  margin-right: 2px;
+}
+.cv-cal-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-height: 58px;
+}
+.cv-cal-numero {
+  font-weight: 800;
+  line-height: 1;
+}
+.cv-etiqueta {
+  display: block;
+  padding: 2px 5px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.cv-etiqueta[data-feito] {
+  opacity: 0.55;
+}
+.cv-editor-dia {
+  scroll-margin-top: 12px;
+}
+.cv-itens-dia {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cv-item-dia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 1px solid #e7def7;
+  background: #faf7ff;
+  color: #3d1773;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cv-item-dia[data-ativo] {
+  border-color: #ffb547;
+  background: #fff7e8;
+  box-shadow: inset 0 0 0 1px #ffb547;
+}
+.cv-item-dia .cv-etiqueta {
+  flex: none;
+  font-size: 10.5px;
+  padding: 3px 8px;
+}
+.cv-item-dia-texto {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cv-item-dia small {
+  color: #7a5fb0;
+  flex: none;
+}
+.cv-planejamento {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f6f2fc;
+}
+.cv-adicionar {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #f1ebfb;
+}
+.cv-adicionar > span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #7a5fb0;
+}
+.cv-adicionar-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cv-botao-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--cor-item);
+  background: #fff;
+  color: #3d1773;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cv-botao-tipo svg {
+  width: 15px;
+  height: 15px;
+  color: var(--cor-item);
+  stroke-width: 3;
+}
+.cv-botao-tipo:active {
+  background: var(--cor-item);
+  color: #fff;
+}
+.cv-botao-tipo:active svg {
+  color: #fff;
+}
+.cv-aviso-limite {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff1d9;
+  color: #8a4b00;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.cv-bolinha-item {
+  border-color: #e7def7;
+  background: #fff;
+  color: #b9a8d9;
+}
+.cv-bolinha-item[data-agendado] {
+  border-color: var(--cor-item);
+  color: var(--cor-item);
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 5px var(--cor-item);
+  background: #fff;
+}
+.cv-bolinha-item[data-feito] {
+  background: var(--cor-item);
+  border-color: var(--cor-item);
+  color: #fff;
+}
+
+/* Resumo de rotina no topo do Conteúdo. */
+.cv-resumo {
+  border-top: 6px solid #3d1773;
+}
+.cv-resumo-proximo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #e7def7;
+  background: #faf7ff;
+  color: #3d1773;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cv-resumo-proximo .cv-etiqueta {
+  flex: none;
+  font-size: 10.5px;
+  padding: 3px 8px;
+}
+.cv-resumo-proximo > span:last-child {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.cv-resumo-proximo small {
+  color: #7a5fb0;
+  overflow-wrap: anywhere;
+}
+.cv-resumo-pendencias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.cv-resumo-pendencias button {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px dashed #ffb547;
+  background: #fff7e8;
+  color: #8a4b00;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}

@@ -1,8 +1,8 @@
 import { Check, Clapperboard, FileText, Lightbulb, ListChecks, Megaphone, Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
-import { INICIAIS, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type VideoContrato } from './dados'
+import { COR_ARTE, COR_BONUS, CORES_UNIDADES, ETIQUETAS, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type VideoContrato } from './dados'
 import './contrato.css'
 
 type Aba = 'contrato' | 'conteudo' | 'ideias' | 'trafego' | 'tarefas'
@@ -18,44 +18,6 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof FileText }[] = [
 function mesInicial() {
   const atual = hojeBrasiliaIso().slice(0, 7)
   return MESES.some((m) => m.chave === atual) ? atual : '2026-12'
-}
-
-function BolinhasLimite({
-  titulo,
-  apoio,
-  valor,
-  maximo,
-  aoMudar,
-}: {
-  titulo: string
-  apoio: string
-  valor: number
-  maximo: number
-  aoMudar: (v: number) => void
-}) {
-  return (
-    <div className="cv-linha">
-      <div>
-        <b>{titulo}</b>
-        <small>{apoio}</small>
-      </div>
-      <div className="cv-bolinhas cv-bolinhas-menores" role="group" aria-label={titulo}>
-        {Array.from({ length: maximo }, (_, i) => i + 1).map((n) => (
-          <button
-            key={n}
-            type="button"
-            className="cv-bolinha"
-            data-acesa={valor >= n || undefined}
-            aria-pressed={valor >= n}
-            aria-label={`${titulo}: ${n} de ${maximo}`}
-            onClick={() => aoMudar(valor === n ? n - 1 : n)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
 }
 
 function AbaContrato() {
@@ -88,62 +50,29 @@ function AbaContrato() {
   )
 }
 
-function CalendarioMes({
-  chave,
-  mes,
-  selecionado,
-  aoSelecionar,
-  aoMarcarDia,
-}: {
-  chave: string
-  mes: MesContrato
-  selecionado: number
-  aoSelecionar: (i: number) => void
-  aoMarcarDia: (iso: string) => void
-}) {
-  const info = MESES.find((m) => m.chave === chave) ?? MESES[0]
-  const primeiroDiaSemana = new Date(info.ano, info.mes, 1).getDay()
-  const totalDias = new Date(info.ano, info.mes + 1, 0).getDate()
-  const hoje = hojeBrasiliaIso()
-  return (
-    <div>
-      <div className="cv-calendario" role="grid" aria-label={`Calendário de ${info.rotulo}`}>
-        {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => (
-          <span key={i} className="cv-cal-cabeca" aria-hidden>
-            {d}
-          </span>
-        ))}
-        {Array.from({ length: primeiroDiaSemana }, (_, i) => (
-          <span key={`vazio-${i}`} />
-        ))}
-        {Array.from({ length: totalDias }, (_, i) => i + 1).map((dia) => {
-          const iso = `${info.ano}-${String(info.mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
-          const marcados = mes.videos
-            .map((v, indice) => (v.data === iso ? { indice, rotulo: `${INICIAIS[Math.floor(indice / 4)]}${v.feito ? '✓' : ''}` } : null))
-            .filter((x): x is { indice: number; rotulo: string } => x !== null)
-          return (
-            <button
-              key={iso}
-              type="button"
-              className="cv-cal-dia"
-              data-hoje={iso === hoje || undefined}
-              data-selecionado={mes.videos[selecionado]?.data === iso || undefined}
-              aria-label={`${dia} de ${info.rotulo}${marcados.length ? `, gravação marcada: ${marcados.map((m) => m.rotulo).join(', ')}` : ''}`}
-              onClick={() => {
-                if (marcados.length) aoSelecionar(marcados[0].indice)
-                else aoMarcarDia(iso)
-              }}
-            >
-              <span>{dia}</span>
-              {marcados.length > 0 && <small>{marcados.map((m) => m.rotulo).join(' ')}</small>}
-            </button>
-          )
-        })}
-      </div>
-      <p className="cv-apoio">Toca num dia para marcar a gravação do vídeo selecionado. T = Tereza, C = Casa Branca, M = Macedônia; ✓ = postado.</p>
-    </div>
-  )
-}
+type ItemRef = { tipo: 'video' | 'bonus' | 'arte'; indice: number }
+
+const itemDe = (mes: MesContrato, ref: ItemRef): VideoContrato =>
+  ref.tipo === 'video' ? mes.videos[ref.indice] : ref.tipo === 'bonus' ? mes.bonusItens[ref.indice] : mes.artesItens[ref.indice]
+
+const rotuloItem = (ref: ItemRef) =>
+  ref.tipo === 'video' ? ETIQUETAS[Math.floor(ref.indice / 4)] : ref.tipo === 'bonus' ? 'Bônus' : 'Arte'
+
+const tituloItem = (ref: ItemRef) =>
+  ref.tipo === 'video'
+    ? `Vídeo ${UNIDADES[Math.floor(ref.indice / 4)]}`
+    : ref.tipo === 'bonus'
+      ? `Bônus ${ref.indice + 1} de 2`
+      : `Arte de cortesia ${ref.indice + 1} de 4`
+
+const corItem = (ref: ItemRef) =>
+  ref.tipo === 'video' ? CORES_UNIDADES[Math.floor(ref.indice / 4)] : ref.tipo === 'bonus' ? COR_BONUS : COR_ARTE
+
+const todosItens = (): ItemRef[] => [
+  ...Array.from({ length: 12 }, (_, indice) => ({ tipo: 'video' as const, indice })),
+  ...Array.from({ length: 2 }, (_, indice) => ({ tipo: 'bonus' as const, indice })),
+  ...Array.from({ length: 4 }, (_, indice) => ({ tipo: 'arte' as const, indice })),
+]
 
 function AbaConteudo({
   chave,
@@ -154,20 +83,381 @@ function AbaConteudo({
   mes: MesContrato
   atualizar: (mudar: (m: MesContrato) => MesContrato) => void
 }) {
-  const [selecionado, setSelecionado] = useState(0)
-  const video = mes.videos[selecionado]
+  const info = MESES.find((m) => m.chave === chave) ?? MESES[0]
+  const hoje = hojeBrasiliaIso()
+  const [diaSel, setDiaSel] = useState(() => (hoje.startsWith(chave) ? hoje : `${chave}-01`))
+  const [itemSel, setItemSel] = useState<ItemRef | null>(null)
+  const [aviso, setAviso] = useState('')
+  const editorRef = useRef<HTMLDivElement>(null)
+
+  // Ao trocar de mês, o dia selecionado acompanha.
+  const [chaveAnterior, setChaveAnterior] = useState(chave)
+  if (chave !== chaveAnterior) {
+    setChaveAnterior(chave)
+    setDiaSel(hoje.startsWith(chave) ? hoje : `${chave}-01`)
+    setItemSel(null)
+    setAviso('')
+  }
+
+  const mudarItem = (ref: ItemRef, campos: Partial<VideoContrato>) =>
+    atualizar((m) => {
+      const aplicar = (lista: VideoContrato[]) => lista.map((v, i) => (i === ref.indice ? { ...v, ...campos } : v))
+      if (ref.tipo === 'video') return { ...m, videos: aplicar(m.videos) }
+      const bonusItens = ref.tipo === 'bonus' ? aplicar(m.bonusItens) : m.bonusItens
+      const artesItens = ref.tipo === 'arte' ? aplicar(m.artesItens) : m.artesItens
+      const usados = (itens: VideoContrato[]) => itens.filter((v) => v.feito || v.data || v.ideia).length
+      return { ...m, bonusItens, artesItens, bonus: usados(bonusItens), artes: usados(artesItens) }
+    })
+
+  /** Próximo slot livre do tipo/unidade: reaproveita planejado sem dia antes de abrir um novo. */
+  const slotLivre = (candidatos: ItemRef[]): ItemRef | null => {
+    const livres = candidatos.filter((ref) => {
+      const v = itemDe(mes, ref)
+      return !v.data && !v.feito
+    })
+    return livres.find((ref) => itemDe(mes, ref).ideia) ?? livres[0] ?? null
+  }
+
+  const adicionar = (rotulo: string, candidatos: ItemRef[]) => {
+    const ref = slotLivre(candidatos)
+    if (!ref) {
+      setAviso(`Limite do mês atingido para ${rotulo}. Para colocar mais, é extra — ou tira um já marcado.`)
+      return
+    }
+    setAviso('')
+    mudarItem(ref, { data: diaSel })
+    setItemSel(ref)
+  }
+
+  const abrirItem = (ref: ItemRef) => {
+    const v = itemDe(mes, ref)
+    if (!v.data) {
+      setItemSel(null)
+      setAviso(
+        v.feito
+          ? `${tituloItem(ref)} já foi usado neste mês.`
+          : `${tituloItem(ref)} ainda está livre. Escolhe o dia no calendário e usa o botão de adicionar.`,
+      )
+      requestAnimationFrame(() => editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      return
+    }
+    setDiaSel(v.data)
+    setItemSel(ref)
+    setAviso('')
+    requestAnimationFrame(() => editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  const itensDoDia = todosItens().filter((ref) => itemDe(mes, ref).data === diaSel)
+  const item = itemSel ? itemDe(mes, itemSel) : null
   const postados = mes.videos.filter((v) => v.feito).length
-  const mudarVideo = (campos: Partial<VideoContrato>) =>
-    atualizar((m) => ({ ...m, videos: m.videos.map((v, i) => (i === selecionado ? { ...v, ...campos } : v)) }))
+  const diaNumero = Number(diaSel.slice(8, 10))
+  const primeiroDiaSemana = new Date(info.ano, info.mes, 1).getDay()
+  const totalDias = new Date(info.ano, info.mes + 1, 0).getDate()
+
+
+  // Resumo de rotina: o que fazer agora, só a partir do que está marcado.
+  const agendados = todosItens()
+    .map((ref) => ({ ref, v: itemDe(mes, ref) }))
+    .filter((x) => x.v.data && !x.v.feito)
+    .sort((a, b) => a.v.data.localeCompare(b.v.data))
+  const proximo = agendados.find((x) => x.v.data >= hoje)
+  const emDias = (iso: string) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 86400000)
+  const daSemana = agendados.filter((x) => emDias(x.v.data) >= 0 && emDias(x.v.data) <= 6)
+  const pendencias: { ref: ItemRef; texto: string }[] = []
+  for (const { ref, v } of agendados) {
+    const d = emDias(v.data)
+    if (d < 0) pendencias.push({ ref, texto: `${rotuloItem(ref)} de ${v.data.slice(8, 10)}/${v.data.slice(5, 7)} passou e não foi postado` })
+    else if (d <= 1 && ref.tipo !== 'arte' && !v.mensagemEnviada)
+      pendencias.push({ ref, texto: `${rotuloItem(ref)} ${d === 0 ? 'hoje' : 'amanhã'} e a mensagem ainda não foi enviada` })
+    else if (d === 0) pendencias.push({ ref, texto: `${rotuloItem(ref)} é hoje e ainda não foi postado` })
+  }
+  const rotuloDia = (iso: string) => {
+    const d = emDias(iso)
+    if (d === 0) return 'hoje'
+    if (d === 1) return 'amanhã'
+    return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+  }
+
+  const bolinha = (ref: ItemRef, numero: number) => {
+    const v = itemDe(mes, ref)
+    const estado = v.feito ? 'postado' : v.data ? `agendado para ${v.data.slice(8, 10)}/${v.data.slice(5, 7)}` : 'livre'
+    return (
+      <button
+        key={`${ref.tipo}-${ref.indice}`}
+        type="button"
+        className="cv-bolinha cv-bolinha-item"
+        style={{ ['--cor-item' as string]: corItem(ref) }}
+        data-feito={v.feito || undefined}
+        data-agendado={(!v.feito && Boolean(v.data)) || undefined}
+        aria-label={`${tituloItem(ref)}, ${estado}`}
+        onClick={() => abrirItem(ref)}
+      >
+        {v.feito ? <Check aria-hidden /> : numero}
+      </button>
+    )
+  }
 
   return (
     <div className="cv-pilha">
+      <div className="pt-card cv-resumo">
+        <b>O que eu tenho que fazer</b>
+        {agendados.length === 0 ? (
+          <p className="cv-apoio">Nada agendado neste mês ainda. Toca num dia do calendário abaixo e monta a semana: vídeo de cada unidade, com quem gravar e mensagem enviada.</p>
+        ) : (
+          <>
+            {proximo && (
+              <button type="button" className="cv-resumo-proximo" onClick={() => abrirItem(proximo.ref)}>
+                <span className="cv-etiqueta" style={{ background: corItem(proximo.ref) }}>
+                  {rotuloItem(proximo.ref)}
+                </span>
+                <span>
+                  <b>
+                    Próximo: {rotuloDia(proximo.v.data)} · {tituloItem(proximo.ref)}
+                  </b>
+                  <small>
+                    {proximo.v.ideia || 'sem ideia escrita ainda'}
+                    {proximo.v.comQuem ? ` · com ${proximo.v.comQuem}` : ''}
+                  </small>
+                </span>
+              </button>
+            )}
+            <p className="cv-apoio">
+              {daSemana.length === 0
+                ? 'Nada agendado para os próximos 7 dias.'
+                : `Próximos 7 dias: ${daSemana.length} ${daSemana.length === 1 ? 'item' : 'itens'} — ${daSemana
+                    .map((x) => `${rotuloItem(x.ref)} ${rotuloDia(x.v.data)}`)
+                    .join(' · ')}`}
+            </p>
+            {pendencias.length > 0 && (
+              <ul className="cv-resumo-pendencias">
+                {pendencias.slice(0, 4).map((p, i) => (
+                  <li key={i}>
+                    <button type="button" onClick={() => abrirItem(p.ref)}>
+                      {p.texto}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="pt-card">
+        <div className="cv-progresso-topo">
+          <b>Calendário editorial</b>
+          <span>{postados}/12 vídeos postados</span>
+        </div>
+        <div className="cv-legenda" aria-label="Cores das unidades">
+          {UNIDADES.map((unidade, ui) => (
+            <span key={unidade}>
+              <i style={{ background: CORES_UNIDADES[ui] }} aria-hidden /> {unidade}
+            </span>
+          ))}
+          <span>
+            <i style={{ background: COR_BONUS }} aria-hidden /> Bônus
+          </span>
+          <span>
+            <i style={{ background: COR_ARTE }} aria-hidden /> Arte
+          </span>
+        </div>
+
+        <div className="cv-calendario" role="grid" aria-label={`Calendário de ${info.rotulo}`}>
+          {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => (
+            <span key={i} className="cv-cal-cabeca" aria-hidden>
+              {d}
+            </span>
+          ))}
+          {Array.from({ length: primeiroDiaSemana }, (_, i) => (
+            <span key={`vazio-${i}`} />
+          ))}
+          {Array.from({ length: totalDias }, (_, i) => i + 1).map((dia) => {
+            const iso = `${info.ano}-${String(info.mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
+            const marcados = todosItens().filter((ref) => itemDe(mes, ref).data === iso)
+            return (
+              <button
+                key={iso}
+                type="button"
+                className="cv-cal-dia"
+                data-hoje={iso === hoje || undefined}
+                data-selecionado={iso === diaSel || undefined}
+                aria-pressed={iso === diaSel}
+                aria-label={`${dia} de ${info.rotulo}${marcados.length ? `: ${marcados.map(rotuloItem).join(', ')}` : ', nada marcado'}`}
+                onClick={() => {
+                  setDiaSel(iso)
+                  setItemSel(null)
+                  setAviso('')
+                }}
+              >
+                <span className="cv-cal-numero">{dia}</span>
+                {marcados.map((ref) => (
+                  <span
+                    key={`${ref.tipo}-${ref.indice}`}
+                    className="cv-etiqueta"
+                    style={{ background: corItem(ref) }}
+                    data-feito={itemDe(mes, ref).feito || undefined}
+                  >
+                    {rotuloItem(ref)}
+                    {itemDe(mes, ref).feito ? ' ✓' : ''}
+                  </span>
+                ))}
+              </button>
+            )
+          })}
+        </div>
+        <p className="cv-apoio">Toca num dia para montar o que acontece nele. ✓ = já postado.</p>
+      </div>
+
+      <div className="pt-card cv-editor-dia" ref={editorRef}>
+        <b>
+          Dia {diaNumero} de {info.rotulo.split(' ')[0].toLowerCase()}
+        </b>
+        {itensDoDia.length === 0 ? (
+          <p className="cv-apoio">Nada marcado neste dia ainda. Adiciona abaixo o que vai gravar ou postar.</p>
+        ) : (
+          <ul className="cv-itens-dia">
+            {itensDoDia.map((ref) => {
+              const v = itemDe(mes, ref)
+              const ativo = itemSel?.tipo === ref.tipo && itemSel?.indice === ref.indice
+              return (
+                <li key={`${ref.tipo}-${ref.indice}`}>
+                  <button
+                    type="button"
+                    className="cv-item-dia"
+                    data-ativo={ativo || undefined}
+                    aria-pressed={ativo}
+                    onClick={() => setItemSel(ativo ? null : ref)}
+                  >
+                    <span className="cv-etiqueta" style={{ background: corItem(ref) }} data-feito={v.feito || undefined}>
+                      {rotuloItem(ref)}
+                      {v.feito ? ' ✓' : ''}
+                    </span>
+                    <span className="cv-item-dia-texto">{v.ideia || tituloItem(ref)}</span>
+                    {v.comQuem && <small>com {v.comQuem}</small>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {itemSel && item && item.data === diaSel && (
+          <div className="cv-planejamento">
+            <b>{tituloItem(itemSel)}</b>
+            <div className="cv-campos">
+              <label className="cv-campo cv-campo-largo">
+                <span>{itemSel.tipo === 'arte' ? 'Arte de quê' : 'Ideia'}</span>
+                <input
+                  className="entrada"
+                  value={item.ideia}
+                  onChange={(e) => mudarItem(itemSel, { ideia: e.target.value })}
+                  placeholder={itemSel.tipo === 'arte' ? 'Ex.: Feliz Natal' : 'O que vai gravar'}
+                />
+              </label>
+              {itemSel.tipo !== 'arte' && (
+                <label className="cv-campo">
+                  <span>Gravar com quem</span>
+                  <input
+                    className="entrada"
+                    value={item.comQuem}
+                    onChange={(e) => mudarItem(itemSel, { comQuem: e.target.value })}
+                    placeholder="Nome da pessoa"
+                  />
+                </label>
+              )}
+              <label className="cv-campo">
+                <span>Link postado</span>
+                <input
+                  className="entrada"
+                  value={item.link}
+                  onChange={(e) => mudarItem(itemSel, { link: e.target.value })}
+                  placeholder="Cola o link do Instagram"
+                  inputMode="url"
+                />
+              </label>
+            </div>
+            <div className="cv-acoes">
+              {itemSel.tipo !== 'arte' && (
+                <button
+                  type="button"
+                  className="btn btn-secundario"
+                  aria-pressed={item.mensagemEnviada}
+                  data-ativo={item.mensagemEnviada || undefined}
+                  onClick={() => mudarItem(itemSel, { mensagemEnviada: !item.mensagemEnviada })}
+                >
+                  {item.mensagemEnviada ? 'Mensagem enviada' : 'Já mandei mensagem?'}
+                </button>
+              )}
+              <button type="button" className="btn btn-primario" aria-pressed={item.feito} onClick={() => mudarItem(itemSel, { feito: !item.feito })}>
+                {item.feito ? 'Postado ✓' : 'Marcar postado'}
+              </button>
+              {item.link.trim() && (
+                <a className="btn btn-fantasma" href={item.link.trim()} target="_blank" rel="noreferrer">
+                  Abrir
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn btn-fantasma"
+                onClick={() => {
+                  mudarItem(itemSel, { data: '', feito: false })
+                  setItemSel(null)
+                }}
+              >
+                <Trash2 aria-hidden /> Tirar do dia
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="cv-adicionar">
+          <span>Adicionar neste dia</span>
+          <div className="cv-adicionar-botoes">
+            {UNIDADES.map((unidade, ui) => (
+              <button
+                key={unidade}
+                type="button"
+                className="cv-botao-tipo"
+                style={{ ['--cor-item' as string]: CORES_UNIDADES[ui] }}
+                onClick={() =>
+                  adicionar(
+                    `vídeo da ${unidade}`,
+                    [0, 1, 2, 3].map((semana) => ({ tipo: 'video' as const, indice: ui * 4 + semana })),
+                  )
+                }
+              >
+                <Plus aria-hidden /> Vídeo {ETIQUETAS[ui]}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="cv-botao-tipo"
+              style={{ ['--cor-item' as string]: COR_BONUS }}
+              onClick={() => adicionar('bônus', [0, 1].map((indice) => ({ tipo: 'bonus' as const, indice })))}
+            >
+              <Plus aria-hidden /> Bônus
+            </button>
+            <button
+              type="button"
+              className="cv-botao-tipo"
+              style={{ ['--cor-item' as string]: COR_ARTE }}
+              onClick={() => adicionar('arte de cortesia', [0, 1, 2, 3].map((indice) => ({ tipo: 'arte' as const, indice })))}
+            >
+              <Plus aria-hidden /> Arte
+            </button>
+          </div>
+          {aviso && (
+            <p className="cv-aviso-limite" role="alert">
+              {aviso}
+            </p>
+          )}
+        </div>
+      </div>
+
       <div className="pt-card">
         <div className="cv-progresso-topo">
           <b>Fluxo do mês</b>
-          <span>
-            {postados}/12 vídeos postados
-          </span>
+          <span>preenchida = postado · anel = agendado</span>
         </div>
         <span className="pt-barra cv-barra" aria-hidden>
           <i style={{ width: `${Math.round((postados / 12) * 100)}%` }} />
@@ -175,104 +465,38 @@ function AbaConteudo({
         {UNIDADES.map((unidade, ui) => (
           <div key={unidade} className="cv-unidade">
             <div>
-              <b>{unidade}</b>
+              <b>
+                <i className="cv-ponto" style={{ background: CORES_UNIDADES[ui] }} aria-hidden /> {unidade}
+              </b>
               <small>1 vídeo por semana</small>
             </div>
             <div className="cv-bolinhas" role="group" aria-label={`Vídeos de ${unidade}`}>
-              {[0, 1, 2, 3].map((semana) => {
-                const indice = ui * 4 + semana
-                const v = mes.videos[indice]
-                return (
-                  <button
-                    key={indice}
-                    type="button"
-                    className="cv-bolinha cv-bolinha-video"
-                    data-feito={v.feito || undefined}
-                    data-planejado={(!v.feito && Boolean(v.ideia || v.data)) || undefined}
-                    data-selecionado={selecionado === indice || undefined}
-                    aria-pressed={selecionado === indice}
-                    aria-label={`${unidade}, semana ${semana + 1}${v.feito ? ', postado' : v.ideia || v.data ? ', planejado' : ''}`}
-                    onClick={() => setSelecionado(indice)}
-                  >
-                    {v.feito ? <Check aria-hidden /> : semana + 1}
-                  </button>
-                )
-              })}
+              {[0, 1, 2, 3].map((semana) => bolinha({ tipo: 'video', indice: ui * 4 + semana }, semana + 1))}
             </div>
           </div>
         ))}
-        <CalendarioMes
-          chave={chave}
-          mes={mes}
-          selecionado={selecionado}
-          aoSelecionar={setSelecionado}
-          aoMarcarDia={(iso) => mudarVideo({ data: iso })}
-        />
-      </div>
-
-      <div className="pt-card cv-planejamento">
-        <b>
-          {UNIDADES[Math.floor(selecionado / 4)]} · semana {(selecionado % 4) + 1}
-        </b>
-        <div className="cv-campos">
-          <label className="cv-campo cv-campo-largo">
-            <span>Ideia do vídeo</span>
-            <input className="entrada" value={video.ideia} onChange={(e) => mudarVideo({ ideia: e.target.value })} placeholder="O que vai gravar" />
-          </label>
-          <label className="cv-campo">
-            <span>Dia de gravar</span>
-            <input className="entrada" type="date" value={video.data} onChange={(e) => mudarVideo({ data: e.target.value })} />
-          </label>
-          <label className="cv-campo">
-            <span>Gravar com quem</span>
-            <input className="entrada" value={video.comQuem} onChange={(e) => mudarVideo({ comQuem: e.target.value })} placeholder="Nome da pessoa" />
-          </label>
-          <label className="cv-campo cv-campo-largo">
-            <span>Link do vídeo postado</span>
-            <input className="entrada" value={video.link} onChange={(e) => mudarVideo({ link: e.target.value })} placeholder="Cola o link do Instagram" inputMode="url" />
-          </label>
+        <div className="cv-unidade">
+          <div>
+            <b>
+              <i className="cv-ponto" style={{ background: COR_BONUS }} aria-hidden /> Bônus
+            </b>
+            <small>limite de 2 · decisão minha</small>
+          </div>
+          <div className="cv-bolinhas" role="group" aria-label="Bônus do mês">
+            {[0, 1].map((i) => bolinha({ tipo: 'bonus', indice: i }, i + 1))}
+          </div>
         </div>
-        <div className="cv-acoes">
-          <button
-            type="button"
-            className="btn btn-secundario"
-            aria-pressed={video.mensagemEnviada}
-            data-ativo={video.mensagemEnviada || undefined}
-            onClick={() => mudarVideo({ mensagemEnviada: !video.mensagemEnviada })}
-          >
-            {video.mensagemEnviada ? 'Mensagem enviada' : 'Já mandei mensagem?'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primario"
-            aria-pressed={video.feito}
-            onClick={() => mudarVideo({ feito: !video.feito })}
-          >
-            {video.feito ? 'Postado' : 'Marcar postado'}
-          </button>
-          {video.link.trim() && (
-            <a className="btn btn-fantasma" href={video.link.trim()} target="_blank" rel="noreferrer">
-              Abrir vídeo
-            </a>
-          )}
+        <div className="cv-unidade">
+          <div>
+            <b>
+              <i className="cv-ponto" style={{ background: COR_ARTE }} aria-hidden /> Artes de cortesia
+            </b>
+            <small>limite de 4 · passou, é extra</small>
+          </div>
+          <div className="cv-bolinhas" role="group" aria-label="Artes de cortesia do mês">
+            {[0, 1, 2, 3].map((i) => bolinha({ tipo: 'arte', indice: i }, i + 1))}
+          </div>
         </div>
-      </div>
-
-      <div className="pt-card">
-        <BolinhasLimite
-          titulo="Bônus do Matheus"
-          apoio="Limite de 2 por mês · decisão dele"
-          valor={mes.bonus}
-          maximo={2}
-          aoMudar={(bonus) => atualizar((m) => ({ ...m, bonus }))}
-        />
-        <BolinhasLimite
-          titulo="Artes de cortesia"
-          apoio="Limite de 4 por mês · passou disso, é extra"
-          valor={mes.artes}
-          maximo={4}
-          aoMudar={(artes) => atualizar((m) => ({ ...m, artes }))}
-        />
       </div>
 
       {chave === '2026-12' && (
@@ -395,7 +619,9 @@ function AbaTrafego({ mes, atualizar }: { mes: MesContrato; atualizar: (mudar: (
         return (
           <div key={unidade} className="pt-card">
             <div className="pt-card-topo">
-              <b>{unidade}</b>
+              <b>
+                <i className="cv-ponto" style={{ background: CORES_UNIDADES[ui] }} aria-hidden /> {unidade}
+              </b>
               <span className="pt-tag" data-cor={t.rodando ? 'verde' : undefined}>
                 {t.rodando ? 'Rodando' : 'Parada'}
               </span>

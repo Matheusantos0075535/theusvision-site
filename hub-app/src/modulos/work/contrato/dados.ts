@@ -3,6 +3,11 @@ import { uid, usePersistido } from '../../prototipo/estado'
 
 export const UNIDADES = ['Santa Tereza', 'Casa Branca', 'Macedônia'] as const
 export const INICIAIS = ['T', 'C', 'M'] as const
+/** Etiqueta curta e cor fixa de cada unidade, usadas em legenda, calendário e bolinhas. */
+export const ETIQUETAS = ['Tereza', 'Casa Branca', 'Macedônia'] as const
+export const CORES_UNIDADES = ['#ff9f11', '#0e9594', '#e84393'] as const
+export const COR_BONUS = '#7c3aed'
+export const COR_ARTE = '#3b82f6'
 
 /** Dez/2026 até dez/2027, como combinado com o Matheus. */
 export const MESES: { chave: string; rotulo: string; ano: number; mes: number }[] = [
@@ -43,6 +48,9 @@ export type MesContrato = {
   videos: VideoContrato[]
   bonus: number
   artes: number
+  /** Slots editáveis de bônus (2) e artes (4), mesmos campos dos vídeos. */
+  bonusItens: VideoContrato[]
+  artesItens: VideoContrato[]
   trafego: TrafegoUnidade[]
   tarefas: TarefasMes
 }
@@ -67,6 +75,8 @@ export const mesVazio = (): MesContrato => ({
   videos: Array.from({ length: 12 }, videoVazio),
   bonus: 0,
   artes: 0,
+  bonusItens: Array.from({ length: 2 }, videoVazio),
+  artesItens: Array.from({ length: 4 }, videoVazio),
   trafego: UNIDADES.map(() => ({ campanha: '', orcamento: '', criativo: '', rodando: false })),
   tarefas: { calendarioEditorial: false, reuniaoMensal: false, recargaContas: false },
 })
@@ -79,10 +89,18 @@ function inicial(): ContratoBoha {
 export function normalizarMes(m?: Partial<MesContrato> | null): MesContrato {
   const base = mesVazio()
   if (!m) return base
+  // Formato antigo só tinha a contagem de bônus/artes: vira slots já marcados como feitos.
+  const slots = (itens: VideoContrato[] | undefined, contagem: number | undefined, total: number) =>
+    Array.from({ length: total }, (_, i) => ({ ...videoVazio(), ...(itens?.[i] ?? (i < (contagem ?? 0) ? { feito: true } : {})) }))
+  const bonusItens = slots(m.bonusItens, m.bonus, 2)
+  const artesItens = slots(m.artesItens, m.artes, 4)
+  const usados = (itens: VideoContrato[]) => itens.filter((v) => v.feito || v.data || v.ideia).length
   return {
     videos: base.videos.map((v, i) => ({ ...v, ...(m.videos?.[i] ?? {}) })),
-    bonus: Math.min(2, Math.max(0, m.bonus ?? 0)),
-    artes: Math.min(4, Math.max(0, m.artes ?? 0)),
+    bonus: usados(bonusItens),
+    artes: usados(artesItens),
+    bonusItens,
+    artesItens,
     trafego: base.trafego.map((t, i) => ({ ...t, ...(m.trafego?.[i] ?? {}) })),
     tarefas: { ...base.tarefas, ...(m.tarefas ?? {}) },
   }
