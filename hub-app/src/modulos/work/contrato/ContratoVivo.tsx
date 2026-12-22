@@ -2,7 +2,7 @@ import { Check, Clapperboard, FileText, Lightbulb, ListChecks, Megaphone, Plus, 
 import { useMemo, useRef, useState } from 'react'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
-import { COR_ARTE, COR_BONUS, CORES_UNIDADES, ETIQUETAS, IDENTIDADE_BOHA, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type VideoContrato } from './dados'
+import { COLABORADORES, COLABORADORES_TODAS, COR_ARTE, COR_BONUS, CORES_UNIDADES, ETIQUETAS, IDENTIDADE_BOHA, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type Pessoa, type VideoContrato } from './dados'
 import './contrato.css'
 
 type Aba = 'contrato' | 'conteudo' | 'ideias' | 'trafego' | 'tarefas'
@@ -61,6 +61,116 @@ function AbaContrato() {
   )
 }
 
+
+const iniciaisDe = (nome: string) =>
+  nome
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase())
+    .join('') || '?'
+
+/**
+ * "Com quem gravar": colaboradores reais da unidade + os de todas as unidades,
+ * com nome e função. Dá para adicionar parceiro novo, que fica salvo na lista.
+ */
+function SeletorPessoa({
+  unidade,
+  valor,
+  aoMudar,
+  extras,
+  aoAdicionarExtra,
+}: {
+  /** Índice da unidade do item; null = bônus/ideia geral, mostra todas. */
+  unidade: number | null
+  valor: string
+  aoMudar: (nome: string) => void
+  extras: Record<string, string[]>
+  aoAdicionarExtra: (unidade: string, nome: string) => void
+}) {
+  const [adicionando, setAdicionando] = useState(false)
+  const [novoNome, setNovoNome] = useState('')
+  const chaveExtra = unidade === null ? 'Todas' : UNIDADES[unidade]
+  const grupos: { rotulo: string; pessoas: Pessoa[] }[] = [
+    ...(unidade === null
+      ? UNIDADES.map((nome, ui) => ({ rotulo: nome, pessoas: COLABORADORES[ui] }))
+      : [{ rotulo: UNIDADES[unidade], pessoas: COLABORADORES[unidade] }]),
+    { rotulo: 'Todas as unidades', pessoas: COLABORADORES_TODAS },
+  ]
+  const extrasVisiveis = [...new Set([...(extras[chaveExtra] ?? []), ...(extras['Todas'] ?? [])])]
+  const conhecidos = new Set([...grupos.flatMap((g) => g.pessoas.map((pessoa) => pessoa.nome)), ...extrasVisiveis])
+  const cor = unidade === null ? '#5a3d93' : CORES_UNIDADES[unidade]
+  return (
+    <span className="cv-seletor-pessoa">
+      <span className="cv-avatar" style={{ background: valor ? cor : '#d9cdef' }} aria-hidden>
+        {valor ? iniciaisDe(valor) : '?'}
+      </span>
+      <select
+        className="entrada"
+        value={valor}
+        aria-label="Gravar com quem"
+        onChange={(e) => {
+          if (e.target.value === '__nova__') setAdicionando(true)
+          else aoMudar(e.target.value)
+        }}
+      >
+        <option value="">Escolher pessoa…</option>
+        {valor && !conhecidos.has(valor) && <option value={valor}>{valor} (já estava marcado)</option>}
+        {grupos.map((grupo) => (
+          <optgroup key={grupo.rotulo} label={grupo.rotulo}>
+            {grupo.pessoas.map((pessoa) => (
+              <option key={`${grupo.rotulo}-${pessoa.nome}`} value={pessoa.nome}>
+                {pessoa.nome}
+                {pessoa.funcao ? ` — ${pessoa.funcao}` : ''}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+        {extrasVisiveis.length > 0 && (
+          <optgroup label="Parceiros adicionados">
+            {extrasVisiveis.map((nome) => (
+              <option key={nome} value={nome}>
+                {nome} — parceiro
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <option value="__nova__">+ Adicionar pessoa / parceiro…</option>
+      </select>
+      {adicionando && (
+        <span className="cv-nova-pessoa">
+          <input
+            className="entrada"
+            value={novoNome}
+            onChange={(e) => setNovoNome(e.target.value)}
+            placeholder="Nome do parceiro"
+            aria-label="Nome da pessoa nova"
+            autoFocus
+          />
+          <button
+            type="button"
+            className="btn btn-primario"
+            disabled={!novoNome.trim()}
+            onClick={() => {
+              const nome = novoNome.trim()
+              aoAdicionarExtra(chaveExtra, nome)
+              aoMudar(nome)
+              setNovoNome('')
+              setAdicionando(false)
+            }}
+          >
+            Adicionar
+          </button>
+          <button type="button" className="btn btn-fantasma" onClick={() => setAdicionando(false)}>
+            Cancelar
+          </button>
+        </span>
+      )}
+    </span>
+  )
+}
+
 type ItemRef = { tipo: 'video' | 'bonus' | 'arte'; indice: number }
 
 const itemDe = (mes: MesContrato, ref: ItemRef): VideoContrato =>
@@ -89,10 +199,14 @@ function AbaConteudo({
   chave,
   mes,
   atualizar,
+  extras,
+  aoAdicionarExtra,
 }: {
   chave: string
   mes: MesContrato
   atualizar: (mudar: (m: MesContrato) => MesContrato) => void
+  extras: Record<string, string[]>
+  aoAdicionarExtra: (unidade: string, nome: string) => void
 }) {
   const info = MESES.find((m) => m.chave === chave) ?? MESES[0]
   const hoje = hojeBrasiliaIso()
@@ -423,11 +537,12 @@ function AbaConteudo({
               {itemSel.tipo !== 'arte' && (
                 <label className="cv-campo">
                   <span>Gravar com quem</span>
-                  <input
-                    className="entrada"
-                    value={item.comQuem}
-                    onChange={(e) => mudarItem(itemSel, { comQuem: e.target.value })}
-                    placeholder="Nome da pessoa"
+                  <SeletorPessoa
+                    unidade={itemSel.tipo === 'video' ? Math.floor(itemSel.indice / 4) : null}
+                    valor={item.comQuem}
+                    aoMudar={(nome) => mudarItem(itemSel, { comQuem: nome })}
+                    extras={extras}
+                    aoAdicionarExtra={aoAdicionarExtra}
                   />
                 </label>
               )}
@@ -585,10 +700,14 @@ function AbaIdeias({
   ideias,
   atualizarIdeias,
   novaIdeiaId,
+  extras,
+  aoAdicionarExtra,
 }: {
   ideias: ReturnType<typeof useContratoBoha>['contrato']['ideias']
   atualizarIdeias: ReturnType<typeof useContratoBoha>['atualizarIdeias']
   novaIdeiaId: () => string
+  extras: Record<string, string[]>
+  aoAdicionarExtra: (unidade: string, nome: string) => void
 }) {
   const [form, setForm] = useState({ texto: '', unidade: 'Todas', dia: '', comQuem: '' })
   return (
@@ -621,7 +740,13 @@ function AbaIdeias({
           </label>
           <label className="cv-campo cv-campo-largo">
             <span>Gravar com quem</span>
-            <input className="entrada" value={form.comQuem} onChange={(e) => setForm({ ...form, comQuem: e.target.value })} placeholder="Nome da pessoa" />
+            <SeletorPessoa
+              unidade={form.unidade === 'Todas' ? null : UNIDADES.indexOf(form.unidade as (typeof UNIDADES)[number])}
+              valor={form.comQuem}
+              aoMudar={(nome) => setForm({ ...form, comQuem: nome })}
+              extras={extras}
+              aoAdicionarExtra={aoAdicionarExtra}
+            />
           </label>
         </div>
         <button
@@ -758,7 +883,7 @@ function AbaTarefas({ mes, atualizar }: { mes: MesContrato; atualizar: (mudar: (
 }
 
 export default function ContratoVivo() {
-  const { contrato, atualizarMes, atualizarIdeias, novaIdeiaId } = useContratoBoha()
+  const { contrato, atualizarMes, atualizarIdeias, adicionarPessoaExtra, novaIdeiaId } = useContratoBoha()
   const [aba, setAba] = useState<Aba>('conteudo')
   const [chaveMes, setChaveMes] = useState(mesInicial)
   const mes = useMemo(() => normalizarMes(contrato.meses[chaveMes]), [contrato.meses, chaveMes])
@@ -806,8 +931,8 @@ export default function ContratoVivo() {
 
       <Secao>
         {aba === 'contrato' && <AbaContrato />}
-        {aba === 'conteudo' && <AbaConteudo chave={chaveMes} mes={mes} atualizar={atualizar} />}
-        {aba === 'ideias' && <AbaIdeias ideias={contrato.ideias} atualizarIdeias={atualizarIdeias} novaIdeiaId={novaIdeiaId} />}
+        {aba === 'conteudo' && <AbaConteudo chave={chaveMes} mes={mes} atualizar={atualizar} extras={contrato.pessoasExtras} aoAdicionarExtra={adicionarPessoaExtra} />}
+        {aba === 'ideias' && <AbaIdeias ideias={contrato.ideias} atualizarIdeias={atualizarIdeias} novaIdeiaId={novaIdeiaId} extras={contrato.pessoasExtras} aoAdicionarExtra={adicionarPessoaExtra} />}
         {aba === 'trafego' && <AbaTrafego mes={mes} atualizar={atualizar} />}
         {aba === 'tarefas' && <AbaTarefas mes={mes} atualizar={atualizar} />}
       </Secao>

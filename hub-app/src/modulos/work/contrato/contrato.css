@@ -627,3 +627,80 @@
 .cv-unidade[data-esmaecido] {
   opacity: 0.35;
 }
+
+/* Seletor "com quem gravar": avatar de iniciais + caixa de rolagem */
+.cv-seletor-pessoa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cv-seletor-pessoa select {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.cv-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.cv-nova-pessoa {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cv-nova-pessoa .entrada {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* Dra. Hosana Moura: bege + off-white + preto, monograma HM */
+.cv-card-hosana,
+.cv-cabecalho-hosana {
+  background: #faf6ef;
+  color: #191410;
+  border-top: 4px solid #cfbda4;
+}
+.cv-card-hosana small,
+.cv-cabecalho-hosana small {
+  color: #6d5c48;
+}
+.cv-card-hosana .cv-kicker,
+.cv-cabecalho-hosana .cv-kicker {
+  color: #8a6d4f;
+}
+.cv-card-hosana .cv-valor,
+.cv-cabecalho-hosana .cv-valor {
+  color: #191410;
+}
+.cv-card-hosana .pt-tag {
+  background: #efe6d8;
+  color: #5c4a35;
+}
+.cv-monograma {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #cfbda4;
+  color: #191410;
+  font-weight: 900;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  border: 2px solid #191410;
+}
+.cv-monograma-card {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
+}

@@ -15,6 +15,90 @@ export const IDENTIDADE_BOHA = {
   fundo: '#111318',
 } as const
 
+
+export type Pessoa = { nome: string; funcao: string }
+/** Colaboradores reais por unidade (sistema da equipe, leitura 22/12/2026), na ordem de UNIDADES. */
+export const COLABORADORES: Pessoa[][] = [
+  [
+      { nome: "Alana Araujo", funcao: "Recepcionista" },
+      { nome: "Bianca Vitoria", funcao: "Recepcionista" },
+      { nome: "Caio Castro", funcao: "Gerente" },
+      { nome: "Carolyne Freita Vieira", funcao: "Pilates" },
+      { nome: "Debora Karine Camargo", funcao: "Auxiliar de Limpeza" },
+      { nome: "Elisangela Cristiele", funcao: "Sertanejo" },
+      { nome: "Erica Nascimento", funcao: "G.A.P/Estagiário" },
+      { nome: "Esther Lara Muniz Brunorio Sattler", funcao: "Estagiário" },
+      { nome: "Fabiana Nascimento", funcao: "Zumba" },
+      { nome: "Fernanda Assis", funcao: "Fit Dance" },
+      { nome: "Guilherme Barros", funcao: "Estagiário" },
+      { nome: "Guilherme Santos", funcao: "Sertanejo" },
+      { nome: "Karina Keller", funcao: "Cross/Estagiário" },
+      { nome: "Maria Clara", funcao: "Recepcionista" },
+      { nome: "Maria de Fatima", funcao: "Auxiliar de Limpeza" },
+      { nome: "Paulo Eduardo", funcao: "Estagiário" },
+      { nome: "Paulo Nicolas", funcao: "Estagiário" },
+      { nome: "Paulo Roberto Cruz da Silva", funcao: "Jump" },
+      { nome: "Rebeca Barboza Gama", funcao: "Recepcionista" },
+      { nome: "Renato Gomes Pereira", funcao: "Estagiário" },
+      { nome: "Ruan Alves", funcao: "Boxe" },
+      { nome: "Sheldon França", funcao: "Estagiário" },
+      { nome: "Vilmar Souza", funcao: "Professor" },
+    ],
+  [
+      { nome: "Aline Oliveira", funcao: "Estagiário" },
+      { nome: "Carolyne Freita Vieira", funcao: "Pilates" },
+      { nome: "Elisangela Cristiele", funcao: "Sertanejo" },
+      { nome: "Elton dos Santos", funcao: "Estagiário" },
+      { nome: "Erika Silva Arruda", funcao: "Fit Dance" },
+      { nome: "Fabiana Nascimento", funcao: "Zumba" },
+      { nome: "Fernanda de Assis", funcao: "Fit Dance" },
+      { nome: "Francyneide de Souza", funcao: "Auxiliar de Limpeza" },
+      { nome: "Gabriel Cirino", funcao: "Estagiário" },
+      { nome: "Gildo Pereira", funcao: "Professor de Sala" },
+      { nome: "Guilherme dos Santos", funcao: "Sertanejo" },
+      { nome: "Gustavo Rodrigues", funcao: "Estagiário" },
+      { nome: "Gustavo Silva", funcao: "Estagiário" },
+      { nome: "Henrique de Jesus", funcao: "Estagiário" },
+      { nome: "Iago Pereira Sacramento", funcao: "Jiu-Jitsu" },
+      { nome: "Joao Henrique", funcao: "Estagiário" },
+      { nome: "Lara Leticia", funcao: "Recepcionista" },
+      { nome: "Maria Eduarda", funcao: "Recepcionista" },
+      { nome: "Matheus Alves", funcao: "Estagiário" },
+      { nome: "Michael David", funcao: "Estagiário" },
+      { nome: "Miguel Cruz", funcao: "Recepcionista" },
+      { nome: "Paloma Viana", funcao: "Auxiliar de Limpeza" },
+      { nome: "Paulo Roberto Cruz da Silva", funcao: "Jump" },
+      { nome: "Raele Bernardo", funcao: "Professor de Sala" },
+      { nome: "Sarah de Jesus", funcao: "Recepcionista" },
+      { nome: "Thiago Henrique", funcao: "Estagiário" },
+      { nome: "Wellington Cecilio", funcao: "Muay-Thai/Estagiário" },
+    ],
+  [
+      { nome: "Abraão Monteiro", funcao: "Professor de Sala" },
+      { nome: "Ana Carollina", funcao: "Recepcionista" },
+      { nome: "Celso dos Santos", funcao: "Professor de Sala" },
+      { nome: "Deivid Diniz", funcao: "Estagiário" },
+      { nome: "Edinalva Tokoro", funcao: "Auxiliar de Limpeza" },
+      { nome: "Erique Silva", funcao: "Estagiário" },
+      { nome: "Evelyn Vitoria", funcao: "Auxiliar de Limpeza" },
+      { nome: "Giovanni Vitoriano", funcao: "Estagiário" },
+      { nome: "Guilherme Leal", funcao: "" },
+      { nome: "Gustavo Andrade", funcao: "Recepcionista/Estagiário" },
+      { nome: "Lorrana Rodrigues", funcao: "Estagiário" },
+      { nome: "Rafael Rios", funcao: "Estagiário" },
+      { nome: "Sheldon França", funcao: "Estagiário" },
+      { nome: "Sophia Viana", funcao: "Recepcionista" },
+    ],
+]
+export const COLABORADORES_TODAS: Pessoa[] = [
+    { nome: "Antonio Daladie", funcao: "Gerente" },
+    { nome: "Antonio Gomes", funcao: "Manutenção" },
+    { nome: "Jorge Fernandes", funcao: "Manutenção" },
+    { nome: "Matheus do Nascimento Santos", funcao: "Marketing" },
+    { nome: "Vanessa Barbosa", funcao: "Gerente" },
+    { nome: "Victória Antunes", funcao: "Marketing" },
+  ]
+
 export const COR_BONUS = '#7c3aed'
 export const COR_ARTE = '#3b82f6'
 
@@ -76,6 +160,8 @@ export type IdeiaContrato = {
 export type ContratoBoha = {
   meses: Record<string, MesContrato>
   ideias: IdeiaContrato[]
+  /** Parceiros adicionados por ele, por unidade (ou 'Todas'). */
+  pessoasExtras: Record<string, string[]>
 }
 
 const videoVazio = (): VideoContrato => ({ feito: false, link: '', comQuem: '', ideia: '', data: '', mensagemEnviada: false })
@@ -91,7 +177,7 @@ export const mesVazio = (): MesContrato => ({
 })
 
 function inicial(): ContratoBoha {
-  return { meses: {}, ideias: [] }
+  return { meses: {}, ideias: [], pessoasExtras: {} }
 }
 
 /** Completa meses antigos/parciais vindos do localStorage sem apagar o que já existe. */
@@ -118,20 +204,34 @@ export function normalizarMes(m?: Partial<MesContrato> | null): MesContrato {
 export function useContratoBoha() {
   const [contrato, setContrato] = usePersistido<ContratoBoha>('tv-contrato-boha-v1', inicial)
   return useMemo(() => {
+    const extrasSeguros = contrato?.pessoasExtras && typeof contrato.pessoasExtras === 'object' ? contrato.pessoasExtras : {}
     const seguro: ContratoBoha = {
       meses: contrato?.meses ?? {},
       ideias: Array.isArray(contrato?.ideias) ? contrato.ideias : [],
+      pessoasExtras: extrasSeguros,
     }
     const atualizarMes = (chave: string, mudar: (mes: MesContrato) => MesContrato) =>
       setContrato((atual) => ({
         meses: { ...(atual?.meses ?? {}), [chave]: mudar(normalizarMes(atual?.meses?.[chave])) },
         ideias: Array.isArray(atual?.ideias) ? atual.ideias : [],
+        pessoasExtras: atual?.pessoasExtras ?? {},
       }))
     const atualizarIdeias = (mudar: (ideias: IdeiaContrato[]) => IdeiaContrato[]) =>
       setContrato((atual) => ({
         meses: atual?.meses ?? {},
         ideias: mudar(Array.isArray(atual?.ideias) ? atual.ideias : []),
+        pessoasExtras: atual?.pessoasExtras ?? {},
       }))
-    return { contrato: seguro, atualizarMes, atualizarIdeias, novaIdeiaId: uid }
+    const adicionarPessoaExtra = (unidade: string, nome: string) =>
+      setContrato((atual) => {
+        const extras = atual?.pessoasExtras ?? {}
+        const lista = extras[unidade] ?? []
+        return {
+          meses: atual?.meses ?? {},
+          ideias: Array.isArray(atual?.ideias) ? atual.ideias : [],
+          pessoasExtras: lista.includes(nome) ? extras : { ...extras, [unidade]: [...lista, nome] },
+        }
+      })
+    return { contrato: seguro, atualizarMes, atualizarIdeias, adicionarPessoaExtra, novaIdeiaId: uid }
   }, [contrato, setContrato])
 }

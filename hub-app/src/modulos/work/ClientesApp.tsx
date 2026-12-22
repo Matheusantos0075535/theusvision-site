@@ -6,6 +6,8 @@ import '../dia/dia.css'
 import { AvisoPrototipo } from '../prototipo/Aviso'
 import '../prototipo/prototipo.css'
 import ContratoVivo, { LogoCliente } from './contrato/ContratoVivo'
+import Hosana, { MonogramaHosana } from './contrato/Hosana'
+import { IDENTIDADE_HOSANA } from './contrato/hosana-dados'
 import { IDENTIDADE_BOHA } from './contrato/dados'
 import './contrato/contrato.css'
 import { STATUS_ENTREGA, useWork } from './dados'
@@ -21,7 +23,7 @@ function prazoTexto(p?: string) {
   return d < 7 ? `em ${d} dias` : formatarDataCurta(p)
 }
 
-/** Só clientes fixos. Por ora, só a Boha — os dados antigos continuam salvos, só não aparecem. */
+/** Só clientes fixos, cada um com seu Contrato vivo e sua identidade. Dados antigos continuam salvos, só não aparecem. */
 function Clientes() {
   return (
     <div className="pt-tela">
@@ -42,6 +44,24 @@ function Clientes() {
             <span className="pt-tag">1 vídeo/semana/unidade</span>
             <span className="pt-tag">Campanhas rodando</span>
             <span className="pt-tag">Fora do escopo visível</span>
+          </span>
+        </Link>
+        <Link
+          to="/clientes/hosana"
+          className="pt-card wk-cliente cv-card-cliente cv-card-hosana"
+          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor, marginTop: 12 }}
+        >
+          <div className="cv-cabecalho-topo">
+            <MonogramaHosana className="cv-monograma-card" />
+            <b className="cv-card-nome">{IDENTIDADE_HOSANA.nome}</b>
+            <span className="cv-valor">R$ 600/mês</span>
+          </div>
+          <small>Odontologia estética e harmonização facial</small>
+          <small>Contrato vivo: escopo por escrito, calendário editorial e tarefas mensais.</small>
+          <span className="wk-mini">
+            <span className="pt-tag">4 reels + 4 carrosséis/mês</span>
+            <span className="pt-tag">6 carrosséis na estreia</span>
+            <span className="pt-tag">1 dia de gravação</span>
           </span>
         </Link>
       </Secao>
@@ -132,6 +152,7 @@ export default function ClientesApp() {
       <Routes>
         <Route index element={<Clientes />} />
         <Route path="contrato-vivo" element={<ContratoVivo />} />
+        <Route path="hosana" element={<Hosana />} />
         <Route path="entregas" element={<Semana ctx={ctx} />} />
         <Route path="mensagens" element={<Mensagens />} />
         <Route path="*" element={<Clientes />} />
