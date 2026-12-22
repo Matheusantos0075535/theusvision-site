@@ -5,7 +5,9 @@ import { diferencaDias, formatarDataCurta, hojeBrasiliaIso } from '../../lib/tem
 import '../dia/dia.css'
 import { AvisoPrototipo } from '../prototipo/Aviso'
 import '../prototipo/prototipo.css'
-import ContratoVivo from './contrato/ContratoVivo'
+import ContratoVivo, { LogoCliente } from './contrato/ContratoVivo'
+import { IDENTIDADE_BOHA } from './contrato/dados'
+import './contrato/contrato.css'
 import { STATUS_ENTREGA, useWork } from './dados'
 
 type Ctx = ReturnType<typeof useWork>
@@ -24,12 +26,15 @@ function Clientes() {
   return (
     <div className="pt-tela">
       <Secao titulo="Clientes fixos">
-        <Link to="/clientes/contrato-vivo" className="pt-card wk-cliente" style={{ textDecoration: 'none' }}>
-          <div className="pt-card-topo">
-            <b>Boha Fitness</b>
-            <span className="pt-tag" data-cor="laranja">
-              R$ 1.500/mês
-            </span>
+        <Link
+          to="/clientes/contrato-vivo"
+          className="pt-card wk-cliente cv-card-cliente"
+          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_BOHA.cor, background: IDENTIDADE_BOHA.fundo }}
+        >
+          <div className="cv-cabecalho-topo">
+            <LogoCliente className="cv-logo-card" />
+            <b className="cv-card-nome">{IDENTIDADE_BOHA.nome}</b>
+            <span className="cv-valor">R$ 1.500/mês</span>
           </div>
           <small>3 unidades · Santa Tereza, Casa Branca e Macedônia</small>
           <small>Contrato vivo: escopo por escrito, calendário editorial, tráfego e tarefas mensais.</small>

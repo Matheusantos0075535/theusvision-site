@@ -6,6 +6,15 @@ export const INICIAIS = ['T', 'C', 'M'] as const
 /** Etiqueta curta e cor fixa de cada unidade, usadas em legenda, calendário e bolinhas. */
 export const ETIQUETAS = ['Tereza', 'Casa Branca', 'Macedônia'] as const
 export const CORES_UNIDADES = ['#ff9f11', '#0e9594', '#e84393'] as const
+/** Identidade visual do cliente fixo: logo oficial do site + cor da marca.
+ *  Próximos clientes fixos entram com um objeto igual a este. */
+export const IDENTIDADE_BOHA = {
+  nome: 'Boha Fitness',
+  logo: '/midia/logo-clientes/logo-boha.png',
+  cor: '#fff000',
+  fundo: '#111318',
+} as const
+
 export const COR_BONUS = '#7c3aed'
 export const COR_ARTE = '#3b82f6'
 

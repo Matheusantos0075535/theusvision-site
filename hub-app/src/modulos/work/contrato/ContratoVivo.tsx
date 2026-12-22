@@ -2,7 +2,7 @@ import { Check, Clapperboard, FileText, Lightbulb, ListChecks, Megaphone, Plus, 
 import { useMemo, useRef, useState } from 'react'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
-import { COR_ARTE, COR_BONUS, CORES_UNIDADES, ETIQUETAS, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type VideoContrato } from './dados'
+import { COR_ARTE, COR_BONUS, CORES_UNIDADES, ETIQUETAS, IDENTIDADE_BOHA, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type VideoContrato } from './dados'
 import './contrato.css'
 
 type Aba = 'contrato' | 'conteudo' | 'ideias' | 'trafego' | 'tarefas'
@@ -14,6 +14,17 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof FileText }[] = [
   { id: 'trafego', rotulo: 'Tráfego', icone: Megaphone },
   { id: 'tarefas', rotulo: 'Tarefas mensais', icone: ListChecks },
 ]
+
+/** Logo oficial do cliente sobre o fundo da marca; se a imagem falhar, some e o nome ao lado segura. */
+export function LogoCliente({ className = '' }: { className?: string }) {
+  const [falhou, setFalhou] = useState(false)
+  if (falhou) return null
+  return (
+    <span className={`cv-logo ${className}`} style={{ background: IDENTIDADE_BOHA.fundo }} aria-hidden>
+      <img src={IDENTIDADE_BOHA.logo} alt="" onError={() => setFalhou(true)} />
+    </span>
+  )
+}
 
 function mesInicial() {
   const atual = hojeBrasiliaIso().slice(0, 7)
@@ -87,6 +98,8 @@ function AbaConteudo({
   const hoje = hojeBrasiliaIso()
   const [diaSel, setDiaSel] = useState(() => (hoje.startsWith(chave) ? hoje : `${chave}-01`))
   const [itemSel, setItemSel] = useState<ItemRef | null>(null)
+  /** Visão separada: null = todas as unidades; número = só aquela unidade. */
+  const [filtroUnidade, setFiltroUnidade] = useState<number | null>(null)
   const [aviso, setAviso] = useState('')
   const editorRef = useRef<HTMLDivElement>(null)
 
@@ -147,9 +160,14 @@ function AbaConteudo({
     requestAnimationFrame(() => editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
-  const itensDoDia = todosItens().filter((ref) => itemDe(mes, ref).data === diaSel)
+  const noFiltro = (ref: ItemRef) => filtroUnidade === null || (ref.tipo === 'video' && Math.floor(ref.indice / 4) === filtroUnidade)
+  const itensDoDiaTodos = todosItens().filter((ref) => itemDe(mes, ref).data === diaSel)
+  const itensDoDia = itensDoDiaTodos.filter(noFiltro)
+  const ocultosNoDia = itensDoDiaTodos.length - itensDoDia.length
   const item = itemSel ? itemDe(mes, itemSel) : null
-  const postados = mes.videos.filter((v) => v.feito).length
+  const videosDoFiltro = filtroUnidade === null ? mes.videos : mes.videos.slice(filtroUnidade * 4, filtroUnidade * 4 + 4)
+  const postados = videosDoFiltro.filter((v) => v.feito).length
+  const totalVideos = videosDoFiltro.length
   const diaNumero = Number(diaSel.slice(8, 10))
   const primeiroDiaSemana = new Date(info.ano, info.mes, 1).getDay()
   const totalDias = new Date(info.ano, info.mes + 1, 0).getDate()
@@ -157,6 +175,7 @@ function AbaConteudo({
 
   // Resumo de rotina: o que fazer agora, só a partir do que está marcado.
   const agendados = todosItens()
+    .filter(noFiltro)
     .map((ref) => ({ ref, v: itemDe(mes, ref) }))
     .filter((x) => x.v.data && !x.v.feito)
     .sort((a, b) => a.v.data.localeCompare(b.v.data))
@@ -199,10 +218,46 @@ function AbaConteudo({
 
   return (
     <div className="cv-pilha">
+      <div className="cv-filtro" role="group" aria-label="Visão por unidade">
+        <button
+          type="button"
+          className="cv-filtro-chip"
+          data-ativo={filtroUnidade === null || undefined}
+          aria-pressed={filtroUnidade === null}
+          onClick={() => {
+            setFiltroUnidade(null)
+            setAviso('')
+          }}
+        >
+          Todas
+        </button>
+        {UNIDADES.map((unidade, ui) => (
+          <button
+            key={unidade}
+            type="button"
+            className="cv-filtro-chip"
+            style={{ ['--cor-item' as string]: CORES_UNIDADES[ui] }}
+            data-ativo={filtroUnidade === ui || undefined}
+            aria-pressed={filtroUnidade === ui}
+            onClick={() => {
+              setFiltroUnidade(ui)
+              setItemSel((atual) => (atual && atual.tipo === 'video' && Math.floor(atual.indice / 4) === ui ? atual : null))
+              setAviso('')
+            }}
+          >
+            <i style={{ background: CORES_UNIDADES[ui] }} aria-hidden /> {ETIQUETAS[ui]}
+          </button>
+        ))}
+      </div>
+
       <div className="pt-card cv-resumo">
-        <b>O que eu tenho que fazer</b>
+        <b>O que eu tenho que fazer{filtroUnidade !== null ? ` · ${UNIDADES[filtroUnidade]}` : ''}</b>
         {agendados.length === 0 ? (
-          <p className="cv-apoio">Nada agendado neste mês ainda. Toca num dia do calendário abaixo e monta a semana: vídeo de cada unidade, com quem gravar e mensagem enviada.</p>
+          <p className="cv-apoio">
+            {filtroUnidade !== null
+              ? `Nada agendado para ${UNIDADES[filtroUnidade]} neste mês ainda. Toca num dia do calendário abaixo e marca o vídeo dela.`
+              : 'Nada agendado neste mês ainda. Toca num dia do calendário abaixo e monta a semana: vídeo de cada unidade, com quem gravar e mensagem enviada.'}
+          </p>
         ) : (
           <>
             {proximo && (
@@ -246,18 +301,20 @@ function AbaConteudo({
       <div className="pt-card">
         <div className="cv-progresso-topo">
           <b>Calendário editorial</b>
-          <span>{postados}/12 vídeos postados</span>
+          <span>
+            {postados}/{totalVideos} vídeos postados{filtroUnidade !== null ? ` · ${ETIQUETAS[filtroUnidade]}` : ''}
+          </span>
         </div>
         <div className="cv-legenda" aria-label="Cores das unidades">
           {UNIDADES.map((unidade, ui) => (
-            <span key={unidade}>
+            <span key={unidade} data-esmaecido={(filtroUnidade !== null && filtroUnidade !== ui) || undefined}>
               <i style={{ background: CORES_UNIDADES[ui] }} aria-hidden /> {unidade}
             </span>
           ))}
-          <span>
+          <span data-esmaecido={filtroUnidade !== null || undefined}>
             <i style={{ background: COR_BONUS }} aria-hidden /> Bônus
           </span>
-          <span>
+          <span data-esmaecido={filtroUnidade !== null || undefined}>
             <i style={{ background: COR_ARTE }} aria-hidden /> Arte
           </span>
         </div>
@@ -273,7 +330,7 @@ function AbaConteudo({
           ))}
           {Array.from({ length: totalDias }, (_, i) => i + 1).map((dia) => {
             const iso = `${info.ano}-${String(info.mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
-            const marcados = todosItens().filter((ref) => itemDe(mes, ref).data === iso)
+            const marcados = todosItens().filter((ref) => noFiltro(ref) && itemDe(mes, ref).data === iso)
             return (
               <button
                 key={iso}
@@ -312,8 +369,17 @@ function AbaConteudo({
         <b>
           Dia {diaNumero} de {info.rotulo.split(' ')[0].toLowerCase()}
         </b>
+        {ocultosNoDia > 0 && (
+          <p className="cv-apoio">
+            Visão só de {UNIDADES[filtroUnidade ?? 0]}: {ocultosNoDia} {ocultosNoDia === 1 ? 'item deste dia fica' : 'itens deste dia ficam'} na visão Todas.
+          </p>
+        )}
         {itensDoDia.length === 0 ? (
-          <p className="cv-apoio">Nada marcado neste dia ainda. Adiciona abaixo o que vai gravar ou postar.</p>
+          <p className="cv-apoio">
+            {filtroUnidade !== null
+              ? `Nada de ${UNIDADES[filtroUnidade]} neste dia ainda. Adiciona abaixo o vídeo dela.`
+              : 'Nada marcado neste dia ainda. Adiciona abaixo o que vai gravar ou postar.'}
+          </p>
         ) : (
           <ul className="cv-itens-dia">
             {itensDoDia.map((ref) => {
@@ -413,7 +479,8 @@ function AbaConteudo({
         <div className="cv-adicionar">
           <span>Adicionar neste dia</span>
           <div className="cv-adicionar-botoes">
-            {UNIDADES.map((unidade, ui) => (
+            {UNIDADES.map((unidade, ui) =>
+              filtroUnidade !== null && filtroUnidade !== ui ? null : (
               <button
                 key={unidade}
                 type="button"
@@ -428,7 +495,10 @@ function AbaConteudo({
               >
                 <Plus aria-hidden /> Vídeo {ETIQUETAS[ui]}
               </button>
-            ))}
+              ),
+            )}
+            {filtroUnidade === null && (
+              <>
             <button
               type="button"
               className="cv-botao-tipo"
@@ -445,6 +515,8 @@ function AbaConteudo({
             >
               <Plus aria-hidden /> Arte
             </button>
+              </>
+            )}
           </div>
           {aviso && (
             <p className="cv-aviso-limite" role="alert">
@@ -460,10 +532,10 @@ function AbaConteudo({
           <span>preenchida = postado · anel = agendado</span>
         </div>
         <span className="pt-barra cv-barra" aria-hidden>
-          <i style={{ width: `${Math.round((postados / 12) * 100)}%` }} />
+          <i style={{ width: `${Math.round((postados / totalVideos) * 100)}%` }} />
         </span>
         {UNIDADES.map((unidade, ui) => (
-          <div key={unidade} className="cv-unidade">
+          <div key={unidade} className="cv-unidade" data-esmaecido={(filtroUnidade !== null && filtroUnidade !== ui) || undefined}>
             <div>
               <b>
                 <i className="cv-ponto" style={{ background: CORES_UNIDADES[ui] }} aria-hidden /> {unidade}
@@ -475,7 +547,7 @@ function AbaConteudo({
             </div>
           </div>
         ))}
-        <div className="cv-unidade">
+        <div className="cv-unidade" data-esmaecido={filtroUnidade !== null || undefined}>
           <div>
             <b>
               <i className="cv-ponto" style={{ background: COR_BONUS }} aria-hidden /> Bônus
@@ -486,7 +558,7 @@ function AbaConteudo({
             {[0, 1].map((i) => bolinha({ tipo: 'bonus', indice: i }, i + 1))}
           </div>
         </div>
-        <div className="cv-unidade">
+        <div className="cv-unidade" data-esmaecido={filtroUnidade !== null || undefined}>
           <div>
             <b>
               <i className="cv-ponto" style={{ background: COR_ARTE }} aria-hidden /> Artes de cortesia
@@ -695,11 +767,12 @@ export default function ContratoVivo() {
 
   return (
     <div className="pt-tela cv-tela">
-      <div className="pt-card cv-cabecalho">
-        <div className="pt-card-topo">
-          <div>
+      <div className="pt-card cv-cabecalho" style={{ ['--cor-cliente' as string]: IDENTIDADE_BOHA.cor, background: IDENTIDADE_BOHA.fundo }}>
+        <div className="cv-cabecalho-topo">
+          <LogoCliente className="cv-logo-cabecalho" />
+          <div className="cv-cabecalho-nome">
             <span className="cv-kicker">Contrato vivo</span>
-            <b className="cv-cliente">Boha Fitness</b>
+            <b className="cv-cliente">{IDENTIDADE_BOHA.nome}</b>
           </div>
           <span className="cv-valor">R$ 1.500/mês</span>
         </div>

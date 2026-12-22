@@ -513,3 +513,117 @@
   text-align: left;
   cursor: pointer;
 }
+
+/* Identidade do cliente: logo oficial + cor da marca sobre fundo grafite. */
+.cv-cabecalho,
+.cv-card-cliente {
+  border-top: 6px solid var(--cor-cliente, #fff000);
+  color: #fff;
+}
+.cv-cabecalho small,
+.cv-card-cliente small {
+  color: #cfd2d8;
+}
+.cv-cabecalho .cv-kicker {
+  color: var(--cor-cliente, #fff000);
+}
+.cv-cabecalho .cv-valor,
+.cv-card-cliente .cv-valor {
+  color: var(--cor-cliente, #fff000);
+}
+.cv-cabecalho-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.cv-cabecalho-nome {
+  flex: 1;
+  min-width: 0;
+}
+.cv-card-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  color: #fff;
+}
+.cv-card-cliente .pt-tag {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+/* A logo oficial é quadrada com respiro: recorta o miolo via CSS, sem mexer no arquivo. */
+.cv-logo {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 10px;
+  aspect-ratio: 366 / 125;
+}
+.cv-logo img {
+  display: block;
+  width: 175%;
+  max-width: none;
+  transform: translate(-21.4%, -43.1%);
+}
+.cv-logo-cabecalho {
+  width: 118px;
+}
+.cv-logo-card {
+  width: 104px;
+}
+@media (max-width: 380px) {
+  .cv-logo-cabecalho {
+    width: 92px;
+  }
+  .cv-logo-card {
+    width: 84px;
+  }
+  .cv-cabecalho .cv-valor,
+  .cv-card-cliente .cv-valor {
+    font-size: 15px;
+  }
+}
+
+/* Visão separada por unidade. */
+.cv-filtro {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.cv-filtro::-webkit-scrollbar {
+  display: none;
+}
+.cv-filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 40px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 2px solid var(--cor-item, rgba(255, 255, 255, 0.35));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--texto, #fff);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cv-filtro-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.cv-filtro-chip[data-ativo] {
+  background: var(--cor-item, #3d1773);
+  border-color: var(--cor-item, #7c3aed);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.cv-legenda span[data-esmaecido],
+.cv-unidade[data-esmaecido] {
+  opacity: 0.35;
+}
