@@ -1,12 +1,13 @@
-import { Check, ClipboardList, MessageSquareText, Plus, Trash2, Users, X } from 'lucide-react'
+import { Check, ClipboardList, FileText, MessageSquareText, Plus, Trash2, Users, X } from 'lucide-react'
 import { useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
 import { diferencaDias, formatarDataCurta, hojeBrasiliaIso } from '../../lib/tempo'
 import '../dia/dia.css'
 import { AvisoPrototipo } from '../prototipo/Aviso'
 import { uid } from '../prototipo/estado'
 import '../prototipo/prototipo.css'
+import ContratoVivo from './contrato/ContratoVivo'
 import { STATUS_ENTREGA, useWork, type Cliente, type Entrega, type Status, type Work } from './dados'
 import { PROCESSO, PROCESSOS } from './processos'
 
@@ -196,6 +197,20 @@ function Clientes({ ctx }: { ctx: Ctx }) {
   const espor = w.clientes.filter((c) => !c.fixo)
   return (
     <div className="pt-tela">
+      <Link to="/clientes/contrato-vivo" className="pt-card wk-cliente" style={{ textDecoration: 'none' }}>
+        <div className="pt-card-topo">
+          <b>Contrato vivo · Boha Fitness</b>
+          <span className="pt-tag" data-cor="laranja">
+            R$ 1.500/mês
+          </span>
+        </div>
+        <small>Escopo por escrito, conteúdo em bolinhas com calendário, tráfego e tarefas mensais das 3 unidades.</small>
+        <span className="wk-mini">
+          <span className="pt-tag">1 vídeo/semana/unidade</span>
+          <span className="pt-tag">Campanhas rodando</span>
+          <span className="pt-tag">Fora do escopo visível</span>
+        </span>
+      </Link>
       <Secao titulo="Clientes fixos">
         <ul className="pt-cards pt-cards-2">
           {fixos.map((c) => (
@@ -306,6 +321,7 @@ function Mensagens() {
 
 const ABAS = [
   { para: '/clientes', rotulo: 'Clientes', icone: Users, fim: true },
+  { para: '/clientes/contrato-vivo', rotulo: 'Contrato vivo', icone: FileText },
   { para: '/clientes/entregas', rotulo: 'Entregas', icone: ClipboardList },
   { para: '/clientes/mensagens', rotulo: 'Mensagens', icone: MessageSquareText },
 ]
@@ -318,6 +334,7 @@ export default function ClientesApp() {
       <div style={{ height: 12 }} />
       <Routes>
         <Route index element={<Clientes ctx={ctx} />} />
+        <Route path="contrato-vivo" element={<ContratoVivo />} />
         <Route path="entregas" element={<Semana ctx={ctx} />} />
         <Route path="mensagens" element={<Mensagens />} />
         <Route path="*" element={<Clientes ctx={ctx} />} />

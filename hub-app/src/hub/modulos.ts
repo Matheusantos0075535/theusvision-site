@@ -1,4 +1,4 @@
-import { Apple, BookOpen, Lightbulb, Briefcase, CalendarCheck, Dumbbell, GraduationCap, HandCoins, House, Palette, Rocket, Sprout, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Apple, BookOpen, Lightbulb, CalendarCheck, Dumbbell, GraduationCap, HandCoins, House, Palette, Rocket, Sprout, Users, Wallet, type LucideIcon } from 'lucide-react'
 
 export type Modo = 'pessoal' | 'work' | 'creative'
 
@@ -247,21 +247,6 @@ export const MODULOS: Modulo[] = [
       itens: ['5 processos com regra fixa', 'Executar para um cliente e marcar os passos', 'O que a TheusVision faz', 'Bloco semanal de construção'],
     },
   },
-  {
-    id: 'negocios',
-    modo: 'work',
-    grupo: 'w-operacao',
-    nome: 'Visão do trabalho',
-    categoria: 'Panorama',
-    descricao: 'Tudo o que está rodando, numa tela.',
-    icone: Briefcase,
-    status: 'disponivel',
-    rota: '/visao',
-    previa: {
-      resumo: 'Um painel único do modo work: entregas da semana, receita do mês, o que está travado e os processos rodando.',
-      itens: ['Entregas da semana e atrasadas', 'Receita do mês contra o previsto', 'O que está travado e por quê', 'Processos em andamento'],
-    },
-  },
 ]
 
 export const ROTULO_STATUS: Record<StatusModulo, string> = {
@@ -279,7 +264,7 @@ export const GRUPOS: Record<Modo, Grupo[]> = {
   pessoal: [{ id: 'pilares', nome: 'Pilares', apoio: 'O que sustenta o seu dia a dia', semCabeca: true }],
   creative: [{ id: 'creative', nome: 'Creative', apoio: 'Ler, estudar e criar', semCabeca: true }],
   work: [
-    { id: 'w-operacao', nome: 'Operação', apoio: 'Clientes, entregas e visão geral' },
+    { id: 'w-operacao', nome: 'Operação', apoio: 'Clientes e entregas' },
     { id: 'w-crescimento', nome: 'Crescimento', apoio: 'Receita e estrutura do negócio' },
   ],
 }

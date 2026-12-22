@@ -9,7 +9,6 @@ const EstudosApp = lazy(() => import('./estudos/EstudosApp'))
 const ClientesApp = lazy(() => import('./work/ClientesApp'))
 const ReceitaApp = lazy(() => import('./work/ReceitaApp'))
 const ProcessosApp = lazy(() => import('./work/ProcessosApp'))
-const VisaoApp = lazy(() => import('./work/VisaoApp'))
 const DnsmkApp = lazy(() => import('./dnsmk/DnsmkApp'))
 const LeituraApp = lazy(() => import('./leitura/LeituraApp'))
 const StudioApp = lazy(() => import('./studio/StudioApp'))
@@ -39,7 +38,6 @@ export const ROTAS_MODULOS: { caminho: string; elemento: ReactNode }[] = [
   { caminho: '/clientes/*', elemento: <Lento><ClientesApp /></Lento> },
   { caminho: '/receita/*', elemento: <Lento><ReceitaApp /></Lento> },
   { caminho: '/construcao/*', elemento: <Lento><ProcessosApp /></Lento> },
-  { caminho: '/visao/*', elemento: <Lento><VisaoApp /></Lento> },
   { caminho: '/dnsmk/*', elemento: <Lento><DnsmkApp /></Lento> },
   { caminho: '/leitura/*', elemento: <Lento><LeituraApp /></Lento> },
   { caminho: '/studio/*', elemento: <Lento><StudioApp /></Lento> },
