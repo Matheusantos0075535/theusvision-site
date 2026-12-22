@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
 import { COLABORADORES, COLABORADORES_TODAS, COR_ARTE, COR_BONUS, CORES_UNIDADES, ETIQUETAS, IDENTIDADE_BOHA, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type Pessoa, type VideoContrato } from './dados'
+import { SeloSincronizacao } from './remoto'
 import './contrato.css'
 
 type Aba = 'contrato' | 'conteudo' | 'ideias' | 'trafego' | 'tarefas'
@@ -883,7 +884,7 @@ function AbaTarefas({ mes, atualizar }: { mes: MesContrato; atualizar: (mudar: (
 }
 
 export default function ContratoVivo() {
-  const { contrato, atualizarMes, atualizarIdeias, adicionarPessoaExtra, novaIdeiaId } = useContratoBoha()
+  const { contrato, atualizarMes, atualizarIdeias, adicionarPessoaExtra, novaIdeiaId, sincronizacao } = useContratoBoha()
   const [aba, setAba] = useState<Aba>('conteudo')
   const [chaveMes, setChaveMes] = useState(mesInicial)
   const mes = useMemo(() => normalizarMes(contrato.meses[chaveMes]), [contrato.meses, chaveMes])
@@ -900,6 +901,7 @@ export default function ContratoVivo() {
             <b className="cv-cliente">{IDENTIDADE_BOHA.nome}</b>
           </div>
           <span className="cv-valor">R$ 1.500/mês</span>
+          <SeloSincronizacao estado={sincronizacao} />
         </div>
         <small>3 unidades · Santa Tereza, Casa Branca e Macedônia</small>
         <small>

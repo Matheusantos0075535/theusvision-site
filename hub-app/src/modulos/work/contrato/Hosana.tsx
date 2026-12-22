@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
 import { MESES } from './dados'
+import { SeloSincronizacao } from './remoto'
 import {
   COR_CARROSSEL,
   COR_REEL,
@@ -544,7 +545,7 @@ function AbaTarefas({ mes, atualizar }: { mes: MesHosana; atualizar: (mudar: (m:
 }
 
 export default function Hosana() {
-  const { contrato, atualizarMes, atualizarIdeias, novaIdeiaId } = useContratoHosana()
+  const { contrato, atualizarMes, atualizarIdeias, novaIdeiaId, sincronizacao } = useContratoHosana()
   const [aba, setAba] = useState<Aba>('conteudo')
   const [chaveMes, setChaveMes] = useState(mesInicial)
   const mes = useMemo(() => normalizarMesHosana(contrato.meses[chaveMes]), [contrato.meses, chaveMes])
@@ -561,6 +562,7 @@ export default function Hosana() {
             <b className="cv-cliente">{IDENTIDADE_HOSANA.nome}</b>
           </div>
           <span className="cv-valor">R$ 600/mês</span>
+          <SeloSincronizacao estado={sincronizacao} />
         </div>
         <small>Odontologia estética e harmonização facial · São Paulo</small>
         <small>

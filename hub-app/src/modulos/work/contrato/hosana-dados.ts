@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { uid, usePersistido } from '../../prototipo/estado'
+import { uid } from '../../prototipo/estado'
+import { useContratoSincronizado } from './remoto'
 
 export const IDENTIDADE_HOSANA = {
   nome: 'Dra. Hosana Moura',
@@ -55,8 +56,21 @@ export function normalizarMesHosana(m?: Partial<MesHosana> | null): MesHosana {
   }
 }
 
+export function normalizarContratoHosana(bruto: unknown): ContratoHosana {
+  const c = (bruto && typeof bruto === 'object' ? bruto : {}) as Partial<ContratoHosana>
+  const meses: Record<string, MesHosana> = {}
+  if (c.meses && typeof c.meses === 'object')
+    for (const [chave, mes] of Object.entries(c.meses)) meses[chave] = normalizarMesHosana(mes)
+  return { meses, ideias: Array.isArray(c.ideias) ? c.ideias : [] }
+}
+
 export function useContratoHosana() {
-  const [contrato, setContrato] = usePersistido<ContratoHosana>('tv-contrato-hosana-v1', () => ({ meses: {}, ideias: [] }))
+  const [contrato, setContrato, sincronizacao] = useContratoSincronizado<ContratoHosana>(
+    'hosana',
+    'tv-contrato-hosana-v1',
+    () => ({ meses: {}, ideias: [] }),
+    normalizarContratoHosana,
+  )
   return useMemo(() => {
     const seguro: ContratoHosana = {
       meses: contrato?.meses ?? {},
@@ -72,6 +86,6 @@ export function useContratoHosana() {
         meses: atual?.meses ?? {},
         ideias: mudar(Array.isArray(atual?.ideias) ? atual.ideias : []),
       }))
-    return { contrato: seguro, atualizarMes, atualizarIdeias, novaIdeiaId: uid }
-  }, [contrato, setContrato])
+    return { contrato: seguro, atualizarMes, atualizarIdeias, novaIdeiaId: uid, sincronizacao }
+  }, [contrato, setContrato, sincronizacao])
 }

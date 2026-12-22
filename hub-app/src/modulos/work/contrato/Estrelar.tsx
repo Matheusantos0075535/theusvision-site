@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
 import { MESES } from './dados'
+import { SeloSincronizacao } from './remoto'
 import {
   COR_ARTE,
   COR_VIDEO,
@@ -582,7 +583,7 @@ function AbaTarefas({ mes, atualizar }: { mes: MesEstrelar; atualizar: (mudar: (
 }
 
 export default function Estrelar() {
-  const { contrato, atualizarMes, atualizarIdeias, novaIdeiaId } = useContratoEstrelar()
+  const { contrato, atualizarMes, atualizarIdeias, novaIdeiaId, sincronizacao } = useContratoEstrelar()
   const [aba, setAba] = useState<Aba>('conteudo')
   const [chaveMes, setChaveMes] = useState(mesInicial)
   const mes = useMemo(() => normalizarMesEstrelar(contrato.meses[chaveMes]), [contrato.meses, chaveMes])
@@ -599,6 +600,7 @@ export default function Estrelar() {
             <b className="cv-cliente">{IDENTIDADE_ESTRELAR.nome}</b>
           </div>
           <span className="cv-valor">R$ 700/mês</span>
+          <SeloSincronizacao estado={sincronizacao} />
         </div>
         <small>Perfumaria e cosméticos · Jardim Santa Tereza, Embu das Artes</small>
         <small>

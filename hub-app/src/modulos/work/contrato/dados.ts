@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { uid, usePersistido } from '../../prototipo/estado'
+import { uid } from '../../prototipo/estado'
+import { useContratoSincronizado } from './remoto'
 
 export const UNIDADES = ['Santa Tereza', 'Casa Branca', 'Macedônia'] as const
 export const INICIAIS = ['T', 'C', 'M'] as const
@@ -201,8 +202,25 @@ export function normalizarMes(m?: Partial<MesContrato> | null): MesContrato {
   }
 }
 
+export function normalizarContratoBoha(bruto: unknown): ContratoBoha {
+  const c = (bruto && typeof bruto === 'object' ? bruto : {}) as Partial<ContratoBoha>
+  const meses: Record<string, MesContrato> = {}
+  if (c.meses && typeof c.meses === 'object')
+    for (const [chave, mes] of Object.entries(c.meses)) meses[chave] = normalizarMes(mes)
+  return {
+    meses,
+    ideias: Array.isArray(c.ideias) ? c.ideias : [],
+    pessoasExtras: c.pessoasExtras && typeof c.pessoasExtras === 'object' ? c.pessoasExtras : {},
+  }
+}
+
 export function useContratoBoha() {
-  const [contrato, setContrato] = usePersistido<ContratoBoha>('tv-contrato-boha-v1', inicial)
+  const [contrato, setContrato, sincronizacao] = useContratoSincronizado<ContratoBoha>(
+    'boha',
+    'tv-contrato-boha-v1',
+    inicial,
+    normalizarContratoBoha,
+  )
   return useMemo(() => {
     const extrasSeguros = contrato?.pessoasExtras && typeof contrato.pessoasExtras === 'object' ? contrato.pessoasExtras : {}
     const seguro: ContratoBoha = {
@@ -232,6 +250,6 @@ export function useContratoBoha() {
           pessoasExtras: lista.includes(nome) ? extras : { ...extras, [unidade]: [...lista, nome] },
         }
       })
-    return { contrato: seguro, atualizarMes, atualizarIdeias, adicionarPessoaExtra, novaIdeiaId: uid }
-  }, [contrato, setContrato])
+    return { contrato: seguro, atualizarMes, atualizarIdeias, adicionarPessoaExtra, novaIdeiaId: uid, sincronizacao }
+  }, [contrato, setContrato, sincronizacao])
 }
