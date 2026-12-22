@@ -7,6 +7,8 @@ import { AvisoPrototipo } from '../prototipo/Aviso'
 import '../prototipo/prototipo.css'
 import ContratoVivo, { LogoCliente } from './contrato/ContratoVivo'
 import Hosana, { MonogramaHosana } from './contrato/Hosana'
+import Estrelar, { LogoEstrelar } from './contrato/Estrelar'
+import { IDENTIDADE_ESTRELAR } from './contrato/estrelar-dados'
 import { IDENTIDADE_HOSANA } from './contrato/hosana-dados'
 import { IDENTIDADE_BOHA } from './contrato/dados'
 import './contrato/contrato.css'
@@ -62,6 +64,24 @@ function Clientes() {
             <span className="pt-tag">4 reels + 4 carrosséis/mês</span>
             <span className="pt-tag">6 carrosséis na estreia</span>
             <span className="pt-tag">1 dia de gravação</span>
+          </span>
+        </Link>
+        <Link
+          to="/clientes/estrelar"
+          className="pt-card wk-cliente cv-card-cliente cv-card-estrelar"
+          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_ESTRELAR.cor, marginTop: 12 }}
+        >
+          <div className="cv-cabecalho-topo">
+            <LogoEstrelar className="cv-logo-card" />
+            <b className="cv-card-nome">{IDENTIDADE_ESTRELAR.nome}</b>
+            <span className="cv-valor">R$ 700/mês</span>
+          </div>
+          <small>Perfumaria e cosméticos · Aline na frente da câmera</small>
+          <small>Contrato vivo: escopo por escrito, calendário editorial e tarefas mensais.</small>
+          <span className="wk-mini">
+            <span className="pt-tag">4 memes + 4 vídeos sérios/mês</span>
+            <span className="pt-tag">Turbinações</span>
+            <span className="pt-tag">Catálogo Stoqui: decidir</span>
           </span>
         </Link>
       </Secao>
@@ -153,6 +173,7 @@ export default function ClientesApp() {
         <Route index element={<Clientes />} />
         <Route path="contrato-vivo" element={<ContratoVivo />} />
         <Route path="hosana" element={<Hosana />} />
+        <Route path="estrelar" element={<Estrelar />} />
         <Route path="entregas" element={<Semana ctx={ctx} />} />
         <Route path="mensagens" element={<Mensagens />} />
         <Route path="*" element={<Clientes />} />

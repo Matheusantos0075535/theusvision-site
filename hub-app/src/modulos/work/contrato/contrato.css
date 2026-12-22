@@ -704,3 +704,35 @@
   height: 46px;
   font-size: 15px;
 }
+
+/* Estrelar Perfumaria: preto + rosa choque, logo oficial */
+.cv-card-estrelar,
+.cv-cabecalho-estrelar {
+  background: #0d0d0f;
+  color: #fff;
+  border-top: 4px solid #ff1493;
+}
+.cv-card-estrelar small,
+.cv-cabecalho-estrelar small {
+  color: #d8d8de;
+}
+.cv-card-estrelar .cv-kicker,
+.cv-cabecalho-estrelar .cv-kicker {
+  color: #ff1493;
+}
+.cv-card-estrelar .cv-valor,
+.cv-cabecalho-estrelar .cv-valor {
+  color: #ff1493;
+}
+.cv-card-estrelar .pt-tag {
+  background: rgba(255, 20, 147, 0.16);
+  color: #ffb9dd;
+}
+/* Logo oficial quadrada com respiro: recorta o miolo (404x230 de 640x640) via CSS. */
+.cv-logo-estrelar {
+  aspect-ratio: 404 / 230;
+}
+.cv-logo-estrelar img {
+  width: 158.4%;
+  transform: translate(-18.3%, -28.75%);
+}
