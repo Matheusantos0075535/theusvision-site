@@ -6,7 +6,7 @@ import '../dia/dia.css'
 import { AvisoPrototipo } from '../prototipo/Aviso'
 import '../prototipo/prototipo.css'
 import ContratoVivo, { LogoCliente } from './contrato/ContratoVivo'
-import Hosana, { MonogramaHosana } from './contrato/Hosana'
+import Hosana, { LogoHosana } from './contrato/Hosana'
 import Estrelar, { LogoEstrelar } from './contrato/Estrelar'
 import { IDENTIDADE_ESTRELAR } from './contrato/estrelar-dados'
 import { IDENTIDADE_HOSANA } from './contrato/hosana-dados'
@@ -51,10 +51,10 @@ function Clientes() {
         <Link
           to="/clientes/hosana"
           className="pt-card wk-cliente cv-card-cliente cv-card-hosana"
-          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor, marginTop: 12 }}
+          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor, background: IDENTIDADE_HOSANA.fundo, marginTop: 12 }}
         >
           <div className="cv-cabecalho-topo">
-            <MonogramaHosana className="cv-monograma-card" />
+            <LogoHosana className="cv-logo-card" />
             <b className="cv-card-nome">{IDENTIDADE_HOSANA.nome}</b>
             <span className="cv-valor">R$ 600/mês</span>
           </div>

@@ -662,47 +662,38 @@
   min-width: 0;
 }
 
-/* Dra. Hosana Moura: bege + off-white + preto, monograma HM */
+/* Dra. Hosana Moura: logo oficial dourada sobre preto suave, bege como acento. */
 .cv-card-hosana,
 .cv-cabecalho-hosana {
-  background: #faf6ef;
-  color: #191410;
+  background: #191410;
+  color: #faf6ef;
   border-top: 4px solid #cfbda4;
 }
 .cv-card-hosana small,
 .cv-cabecalho-hosana small {
-  color: #6d5c48;
+  color: #d8cbb8;
 }
 .cv-card-hosana .cv-kicker,
 .cv-cabecalho-hosana .cv-kicker {
-  color: #8a6d4f;
+  color: #cfbda4;
 }
 .cv-card-hosana .cv-valor,
 .cv-cabecalho-hosana .cv-valor {
-  color: #191410;
+  color: #cfbda4;
 }
 .cv-card-hosana .pt-tag {
-  background: #efe6d8;
-  color: #5c4a35;
+  background: rgba(207, 189, 164, 0.16);
+  color: #e9dcc8;
 }
-.cv-monograma {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #cfbda4;
-  color: #191410;
-  font-weight: 900;
-  font-size: 17px;
-  letter-spacing: 0.04em;
-  border: 2px solid #191410;
+/* Logo oficial inteira (675x330, transparente), sem corte. */
+.cv-logo-hosana {
+  aspect-ratio: 675 / 330;
 }
-.cv-monograma-card {
-  width: 46px;
-  height: 46px;
-  font-size: 15px;
+.cv-logo-hosana img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: none;
 }
 
 /* Estrelar Perfumaria: preto + rosa choque, logo oficial */
@@ -728,13 +719,32 @@
   background: rgba(255, 20, 147, 0.16);
   color: #ffb9dd;
 }
-/* Logo oficial quadrada com respiro: recorta o miolo (404x230 de 640x640) via CSS. */
+/* Logo oficial quadrada com respiro transparente: a caixa tem a proporção do
+   desenho (404x230 dentro de 640x640) e a imagem é escalada/deslocada para o
+   desenho preencher a caixa inteira, sem cortar nenhuma letra. */
 .cv-logo-estrelar {
   aspect-ratio: 404 / 230;
 }
 .cv-logo-estrelar img {
-  width: 158.4%;
-  transform: translate(-18.3%, -28.75%);
+  width: 158.42%;
+  height: auto;
+  object-fit: contain;
+  transform: translate(-18.28%, -28.75%);
+}
+/* Desenho empilhado (estrela + nome): um pouco maior para ler bem. */
+.cv-logo-estrelar.cv-logo-card {
+  width: 112px;
+}
+.cv-logo-estrelar.cv-logo-cabecalho {
+  width: 126px;
+}
+@media (max-width: 380px) {
+  .cv-logo-estrelar.cv-logo-card {
+    width: 96px;
+  }
+  .cv-logo-estrelar.cv-logo-cabecalho {
+    width: 104px;
+  }
 }
 
 /* Selo discreto de sincronização com o Supabase no cabeçalho do contrato. */

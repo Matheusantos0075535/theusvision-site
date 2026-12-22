@@ -594,7 +594,7 @@ export default function Estrelar() {
     <div className="pt-tela cv-tela">
       <div className="pt-card cv-cabecalho cv-cabecalho-estrelar" style={{ ['--cor-cliente' as string]: IDENTIDADE_ESTRELAR.cor }}>
         <div className="cv-cabecalho-topo">
-          <LogoEstrelar />
+          <LogoEstrelar className="cv-logo-cabecalho" />
           <div className="cv-cabecalho-nome">
             <span className="cv-kicker">Contrato vivo</span>
             <b className="cv-cliente">{IDENTIDADE_ESTRELAR.nome}</b>

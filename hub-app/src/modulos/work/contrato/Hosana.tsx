@@ -26,10 +26,12 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof FileText }[] = [
   { id: 'tarefas', rotulo: 'Tarefas mensais', icone: ListChecks },
 ]
 
-export function MonogramaHosana({ className = '' }: { className?: string }) {
+export function LogoHosana({ className = '' }: { className?: string }) {
+  const [falhou, setFalhou] = useState(false)
+  if (falhou) return null
   return (
-    <span className={`cv-monograma ${className}`} aria-hidden>
-      {IDENTIDADE_HOSANA.monograma}
+    <span className={`cv-logo cv-logo-hosana ${className}`} style={{ background: IDENTIDADE_HOSANA.fundo }} aria-hidden>
+      <img src={IDENTIDADE_HOSANA.logo} alt="" onError={() => setFalhou(true)} />
     </span>
   )
 }
@@ -556,7 +558,7 @@ export default function Hosana() {
     <div className="pt-tela cv-tela">
       <div className="pt-card cv-cabecalho cv-cabecalho-hosana" style={{ ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor }}>
         <div className="cv-cabecalho-topo">
-          <MonogramaHosana />
+          <LogoHosana className="cv-logo-cabecalho" />
           <div className="cv-cabecalho-nome">
             <span className="cv-kicker">Contrato vivo</span>
             <b className="cv-cliente">{IDENTIDADE_HOSANA.nome}</b>
