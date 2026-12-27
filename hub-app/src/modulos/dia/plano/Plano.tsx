@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeftToLine, ArrowRight, ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, GripVertical, ListChecks, NotebookPen, Plus, Tag, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeftToLine, ArrowRight, ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, GripVertical, ListChecks, NotebookPen, Plus, ShieldCheck, Tag, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PE } from 'react'
 import { useToast } from '../../../components/ui/Toast'
 import { mensagemDeErroBanco } from '../../../lib/erros'
@@ -663,6 +663,12 @@ export function Plano() {
                 {feitos}/{plano.length}
               </span>
             </div>
+            {foco && (
+              <p className="pl-selo-protecao">
+                <ShieldCheck aria-hidden />
+                Manter foco + limite de escopo
+              </p>
+            )}
             {plano.length > 0 && (
               <span className="pl-barra-prog" aria-hidden>
                 <i style={{ width: `${(feitos / plano.length) * 100}%` }} />

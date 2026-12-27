@@ -1355,3 +1355,103 @@ input[type='date'].entrada {
     animation: none;
   }
 }
+
+/* ---------- sobriedade / resistência ---------- */
+.dn-marco-atual {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 159, 17, 0.45);
+  background: var(--laranja-suave);
+  color: var(--laranja);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.dn-marco-atual svg { width: 15px; height: 15px; }
+.dn-checkin-acoes { display: flex; flex-direction: column; gap: 4px; }
+.dn-checkin-detalhado { align-self: center; font-size: 14px; color: var(--texto-2); }
+
+.dn-resisti {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--borda-forte);
+  background: var(--superf);
+}
+.dn-resisti-cab {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dn-resisti-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.dn-resisti-titulo svg { width: 19px; height: 19px; color: var(--verde); }
+.dn-resisti-cab small { color: var(--texto-2); font-size: 13px; }
+.dn-resisti-nota { margin: 6px 0 10px; color: var(--texto-2); font-size: 14.5px; }
+.dn-resisti-btn { min-height: 44px; }
+.dn-resisti-form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.dn-resisti-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.dn-resisti-tag {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borda-forte);
+  color: var(--texto-2);
+  font-weight: 700;
+  font-size: 14px;
+}
+.dn-resisti-tag[aria-pressed='true'] {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #0c2b1d;
+}
+.dn-resisti-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dn-resisti-acoes .btn { min-height: 46px; }
+.dn-resisti-lista {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.dn-resisti-lista li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.dn-resisti-lista span { color: var(--apagado); font-variant-numeric: tabular-nums; }
+.dn-resisti-lista small { color: var(--texto-2); }
+.dn-resistencias-total { margin-bottom: 10px; }
+.dn-consciente { display: flex; flex-direction: column; gap: 12px; }
+.dn-rodape-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+
+.dn-sequencia { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.dn-sequencia .campo { width: 100%; }
+.dn-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 159, 17, 0.45);
+  background: var(--laranja-suave);
+  width: 100%;
+}
+.dn-desfazer { color: var(--texto-2); font-size: 14.5px; }
+.dn-congelamentos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #9fd8f5;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.dn-congelamentos svg { width: 15px; height: 15px; }
+.dn-congelado {
+  border-color: rgba(159, 216, 245, 0.45);
+  background: linear-gradient(180deg, rgba(159, 216, 245, 0.12), rgba(159, 216, 245, 0.02)), var(--superf);
+}
+.dn-congelado > svg { color: #9fd8f5; }

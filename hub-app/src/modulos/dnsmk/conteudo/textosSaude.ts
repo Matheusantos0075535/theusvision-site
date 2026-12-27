@@ -75,7 +75,7 @@ export const COMECAR = {
   titulo: 'Quando começou sua jornada?',
   texto:
     'Escolha o primeiro dia sem fumar. Se você já está sem fumar há um tempo, pode escolher uma data no passado: a contagem e as lições já vividas entram como concluídas.',
-  aviso: 'Essa data só pode ser definida uma vez. Depois, a sequência só recomeça se você registrar uma recaída.',
+  aviso: 'Dá para ajustar essa data depois, no Perfil, com confirmação.',
 }
 
 export const CHECKIN = {

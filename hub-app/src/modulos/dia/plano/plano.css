@@ -808,3 +808,19 @@ body.pl-arrastando * {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* selo de proteção no modo foco/execução */
+.pl-selo-protecao {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--verde-borda, rgba(61, 220, 151, 0.5));
+  background: rgba(61, 220, 151, 0.1);
+  color: var(--verde, #3ddc97);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.pl-selo-protecao svg { width: 15px; height: 15px; }

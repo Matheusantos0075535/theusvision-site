@@ -16,6 +16,9 @@ export type EstadoDnsmk = {
   pendentes?: string[]
   apoio_humor?: boolean
   recaida_hoje?: boolean
+  congelado_hoje?: boolean
+  congelamentos_saldo?: number
+  congelamentos_usados?: number
   proxima_licao?: { id: string; unidade: number; dia: number; liberada: boolean } | null
 }
 
@@ -83,7 +86,30 @@ export function useDnsmk() {
   return v
 }
 
-export const MARCOS_BASE = [7, 14, 21, 30, 45, 60, 72, 80, 90, 100, 120, 150, 180, 270, 365]
+export const MARCOS_BASE = [7, 14, 21, 30, 45, 60, 72, 80, 90, 100, 110, 120, 150, 180, 270, 365]
+
+/** Tags curtas do registro "Resisti hoje" (mesma lista da migration 0019). */
+export const GATILHOS_RESISTENCIA = [
+  { valor: 'trabalho', rotulo: 'Trabalho' },
+  { valor: 'cansaco', rotulo: 'Cansaço' },
+  { valor: 'financeiro', rotulo: 'Financeiro' },
+  { valor: 'social', rotulo: 'Social' },
+  { valor: 'estresse', rotulo: 'Estresse' },
+  { valor: 'frustracao', rotulo: 'Frustração' },
+  { valor: 'cobranca', rotulo: 'Cobrança externa' },
+  { valor: 'outro', rotulo: 'Outro' },
+] as const
+
+export type Resistencia = { id: number; dia: string; gatilho: string | null; nota: string | null; criado_em: string }
+
+/** Meses completos entre o início da sequência e hoje (para o selo "110 dias · 3 meses"). */
+export function mesesCompletos(inicio: string, hoje: string) {
+  const [ai, mi, di] = inicio.split('-').map(Number)
+  const [ah, mh, dh] = hoje.split('-').map(Number)
+  let meses = (ah - ai) * 12 + (mh - mi)
+  if (dh < di) meses -= 1
+  return Math.max(0, meses)
+}
 
 /** Marcos até um pouco depois do valor atual (depois de 365, de 90 em 90). */
 export function marcosAte(valor: number) {

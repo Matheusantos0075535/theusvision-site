@@ -6,10 +6,10 @@ import { mensagemDeErroBanco } from '../../../lib/erros'
 import { supabase } from '../../../lib/supabase'
 import { diaDaSemana, somarDias } from '../../../lib/tempo'
 import { AVISO_EDUCATIVO, CHECKIN } from '../conteudo/textosSaude'
-import { marcosAte, useDnsmk } from '../dados'
+import { GATILHOS_RESISTENCIA, marcosAte, useDnsmk, type Resistencia } from '../dados'
 
-type Checkin = { dia: string; humor: number; fissura: number; sono: string; ansiedade: string; gatilhos: string[] }
-type RecaidaLinha = { dia: string; sequencia_encerrada: number }
+type Checkin = { dia: string; humor: number | null; fissura: number | null; sono: string | null; ansiedade: string | null; gatilhos: string[]; rapido: boolean }
+type RecaidaLinha = { dia: string; sequencia_encerrada: number; tipo: string; motivo: string | null }
 
 const DIAS_SEMANA = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados']
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -20,17 +20,21 @@ export function Progresso() {
   const { estado, config } = useDnsmk()
   const [checkins, setCheckins] = useState<Checkin[] | null>(null)
   const [recaidas, setRecaidas] = useState<RecaidaLinha[]>([])
+  const [resistencias, setResistencias] = useState<Resistencia[]>([])
   const [erro, setErro] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
     setErro(null)
-    const [c, r] = await Promise.all([
-      supabase.from('dnsmk_checkins').select('dia, humor, fissura, sono, ansiedade, gatilhos').order('dia'),
-      supabase.from('dnsmk_recaidas').select('dia, sequencia_encerrada').order('dia'),
+    const [c, r, res] = await Promise.all([
+      supabase.from('dnsmk_checkins').select('dia, humor, fissura, sono, ansiedade, gatilhos, rapido').order('dia'),
+      supabase.from('dnsmk_recaidas').select('dia, sequencia_encerrada, tipo, motivo').order('dia'),
+      supabase.from('dnsmk_resistencias').select('id, dia, gatilho, nota, criado_em').order('criado_em', { ascending: false }),
     ])
     if (c.error || r.error) return setErro(mensagemDeErroBanco(c.error ?? r.error))
     setCheckins(c.data as Checkin[])
     setRecaidas(r.data as RecaidaLinha[])
+    // Resistências dependem da migration 0019; sem ela, a seção só não aparece.
+    if (!res.error) setResistencias((res.data ?? []) as Resistencia[])
   }, [])
 
   useEffect(() => {
@@ -39,7 +43,8 @@ export function Progresso() {
 
   const analise = useMemo(() => {
     if (!checkins || !estado?.tem_jornada) return null
-    const ultimos = checkins.slice(-30)
+    const detalhados = checkins.filter((c) => c.humor !== null && c.fissura !== null)
+    const ultimos = detalhados.slice(-30)
     const sono = CHECKIN.sono.map((s) => ({ rotulo: s.rotulo, valor: checkins.filter((c) => c.sono === s.valor).length }))
     const gatilhos = CHECKIN.gatilhos
       .map((g) => ({ rotulo: g.rotulo, valor: checkins.filter((c) => c.gatilhos.includes(g.valor)).length }))
@@ -49,15 +54,15 @@ export function Progresso() {
 
     // Padrão por dia da semana: só com dados suficientes e diferença clara.
     let padrao: string | null = null
-    if (checkins.length >= 14) {
+    if (detalhados.length >= 14) {
       const soma = Array(7).fill(0)
       const qtd = Array(7).fill(0)
-      checkins.forEach((c) => {
+      detalhados.forEach((c) => {
         const d = diaDaSemana(c.dia)
-        soma[d] += c.fissura
+        soma[d] += c.fissura ?? 0
         qtd[d] += 1
       })
-      const media = checkins.reduce((a, c) => a + c.fissura, 0) / checkins.length
+      const media = detalhados.reduce((a, c) => a + (c.fissura ?? 0), 0) / detalhados.length
       let pior = -1
       let piorMedia = -1
       soma.forEach((s, d) => {
@@ -77,7 +82,7 @@ export function Progresso() {
     const marcar = (de: string, ate: string) => {
       for (let d = de; d <= ate; d = somarDias(d, 1)) if (d.startsWith(ano)) limpos.add(d)
     }
-    recaidas.forEach((r) => r.sequencia_encerrada > 0 && marcar(somarDias(r.dia, -r.sequencia_encerrada), somarDias(r.dia, -1)))
+    recaidas.forEach((r) => r.tipo === 'recaida' && r.sequencia_encerrada > 0 && marcar(somarDias(r.dia, -r.sequencia_encerrada), somarDias(r.dia, -1)))
     if (estado.inicio_sequencia! <= estado.hoje!) {
       marcar(estado.inicio_sequencia!, estado.checkin_hoje ? estado.hoje! : somarDias(estado.hoje!, -1))
     }
@@ -136,8 +141,8 @@ export function Progresso() {
               rotulos={analise.ultimos.map((c) => `${c.dia.slice(8)}/${c.dia.slice(5, 7)}`)}
               explicacao="Cada ponto é um check-in. Quanto mais alto, melhor o humor. A fissura aparece na outra linha (0 a 10)."
               series={[
-                { nome: 'Humor (1 a 5)', cor: '#FF9F11', valores: analise.ultimos.map((c) => c.humor), min: 1, max: 5 },
-                { nome: 'Fissura (0 a 10)', cor: '#A98BEA', valores: analise.ultimos.map((c) => c.fissura), max: 10 },
+                { nome: 'Humor (1 a 5)', cor: '#FF9F11', valores: analise.ultimos.map((c) => c.humor ?? 0), min: 1, max: 5 },
+                { nome: 'Fissura (0 a 10)', cor: '#A98BEA', valores: analise.ultimos.map((c) => c.fissura ?? 0), max: 10 },
               ]}
             />
           )}
@@ -156,6 +161,54 @@ export function Progresso() {
           {analise.gatilhos.length ? <BarrasHorizontais itens={analise.gatilhos} /> : <p className="vazio">Nenhum gatilho marcado ainda.</p>}
         </div>
       </Secao>
+
+      {resistencias.length > 0 && (
+        <Secao titulo="Resistências">
+          <div className="cartao-bloco">
+            <p className="dn-resistencias-total">
+              <b>{resistencias.length}</b> {resistencias.length === 1 ? 'vez que você resistiu' : 'vezes que você resistiu'} ao gatilho.
+            </p>
+            <BarrasHorizontais
+              itens={GATILHOS_RESISTENCIA.map((g) => ({
+                rotulo: g.rotulo,
+                valor: resistencias.filter((r) => r.gatilho === g.valor).length,
+              })).filter((i) => i.valor > 0)}
+            />
+            <ul className="dn-resisti-lista">
+              {resistencias.slice(0, 5).map((r) => (
+                <li key={r.id}>
+                  <span>
+                    {r.dia.slice(8)}/{r.dia.slice(5, 7)}
+                  </span>
+                  {r.gatilho && <b>{GATILHOS_RESISTENCIA.find((g) => g.valor === r.gatilho)?.rotulo}</b>}
+                  {r.nota && <small>{r.nota}</small>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Secao>
+      )}
+
+      {recaidas.some((r) => r.tipo === 'consciente') && (
+        <Secao titulo="Dias congelados">
+          <div className="cartao-bloco">
+            <ul className="dn-resisti-lista">
+              {recaidas
+                .filter((r) => r.tipo === 'consciente')
+                .map((r) => (
+                  <li key={r.dia}>
+                    <span>
+                      {r.dia.slice(8)}/{r.dia.slice(5, 7)}
+                    </span>
+                    <b>Ofensiva congelada — escolha consciente</b>
+                    {r.motivo && <small>{r.motivo}</small>}
+                  </li>
+                ))}
+            </ul>
+            <p className="dica">Congelamento de ofensiva: nesses dias a sequência foi protegida e continuou no dia seguinte.</p>
+          </div>
+        </Secao>
+      )}
 
       <p className="aviso-educativo">{AVISO_EDUCATIVO}</p>
     </div>

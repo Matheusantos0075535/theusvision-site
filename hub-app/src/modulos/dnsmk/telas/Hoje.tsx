@@ -1,4 +1,4 @@
-import { BookOpen, CalendarCheck, ChevronRight, HeartHandshake, Lock, Sunrise } from 'lucide-react'
+import { Award, BookOpen, Snowflake, CalendarCheck, ChevronRight, HeartHandshake, Lock, Sunrise } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarraProgresso } from '../../../components/compartilhado/BarraProgresso'
@@ -11,12 +11,14 @@ import { mensagemDeErroBanco } from '../../../lib/erros'
 import { supabase } from '../../../lib/supabase'
 import { diferencaDias } from '../../../lib/tempo'
 import { CheckIn, type ResultadoCheckin } from '../CheckIn'
+import { Consciente } from '../Consciente'
 import { APOIO_HUMOR, AVISO_EDUCATIVO, COMECAR, LICOES_POR_ID, MENSAGENS_MARCO, MENSAGENS_REFORCO, RECAIDA } from '../conteudo/textosSaude'
-import { useDnsmk, type EstadoDnsmk } from '../dados'
+import { mesesCompletos, useDnsmk, type EstadoDnsmk } from '../dados'
 import { DoisCaminhos } from '../DoisCaminhos'
 import { Lembrete } from '../Lembrete'
 import { OndeVoceEsta } from '../OndeVoceEsta'
 import { Recaida } from '../Recaida'
+import { Resisti } from '../Resisti'
 
 function Comecar() {
   const { estado, definirEstado } = useDnsmk()
@@ -62,8 +64,10 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
   const { mostrar } = useToast()
   const [checkin, setCheckin] = useState<{ dia: string; rotulo: 'Hoje' | 'Ontem' | 'Anteontem' } | null>(null)
   const [recaida, setRecaida] = useState(false)
+  const [consciente, setConsciente] = useState(false)
   const [celebrar, setCelebrar] = useState<DadosCelebracao | null>(null)
   const [porque, setPorque] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
 
   if (!estado) return null
   if (!estado.tem_jornada) return <Comecar />
@@ -98,6 +102,14 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
     definirEstado(r.estado)
   }
 
+  async function confirmarRapido() {
+    setConfirmando(true)
+    const { data, error } = await supabase.rpc('dnsmk_checkin_rapido')
+    setConfirmando(false)
+    if (error) return mostrar(mensagemDeErroBanco(error), { comNav: true })
+    aoConcluirCheckin(data as ResultadoCheckin)
+  }
+
   function verPorque() {
     setPorque(true)
     window.setTimeout(() => document.getElementById('porque')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
@@ -112,6 +124,18 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
       <section className="bloco-ofensiva" aria-label="Sua ofensiva">
         <Chama numero={e.sequencia_atual} tamanho="grande" apagada={e.sequencia_atual === 0} />
         <p className="bloco-ofensiva-rotulo">{e.sequencia_atual === 1 ? 'dia sem fumar' : 'dias sem fumar'}</p>
+        {e.meta_anterior > 0 && (
+          <p className="dn-marco-atual">
+            <Award aria-hidden />
+            Marco atual: {e.meta_anterior} dias
+            {mesesCompletos(e.inicio_sequencia, e.hoje) >= 1 &&
+              ` · ${mesesCompletos(e.inicio_sequencia, e.hoje)} ${mesesCompletos(e.inicio_sequencia, e.hoje) === 1 ? 'mês' : 'meses'}`}
+          </p>
+        )}
+        <p className="dn-congelamentos" title="Você ganha 1 congelamento a cada 30 dias limpos">
+          <Snowflake aria-hidden />
+          {e.congelamentos_saldo ?? 0} {(e.congelamentos_saldo ?? 0) === 1 ? 'congelamento' : 'congelamentos'} de ofensiva
+        </p>
         <div className="bloco-meta">
           <BarraProgresso
             fracao={(e.sequencia_atual - e.meta_anterior) / faixa}
@@ -124,7 +148,15 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
       </section>
 
       <div className="hoje-lado">
-      {e.recaida_hoje ? (
+      {e.congelado_hoje ? (
+        <div className="cartao-info dn-congelado">
+          <Snowflake aria-hidden />
+          <div>
+            <b>Ofensiva congelada hoje — escolha consciente.</b>
+            <p>A sequência não quebrou: amanhã ela continua de onde estava. A gente é humano.</p>
+          </div>
+        </div>
+      ) : e.recaida_hoje ? (
         <div className="cartao-info dn-recomeco">
           <Sunrise aria-hidden />
           <div>
@@ -141,9 +173,14 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
           </div>
         </div>
       ) : (
-        <button className="btn btn-verde btn-grande dn-cta" onClick={() => setCheckin({ dia: e.hoje, rotulo: 'Hoje' })}>
-          Fazer check-in de hoje
-        </button>
+        <div className="dn-checkin-acoes">
+          <button className="btn btn-verde btn-grande dn-cta" onClick={confirmarRapido} disabled={confirmando}>
+            {confirmando ? 'Confirmando…' : 'Confirmar hoje — sem fumar'}
+          </button>
+          <button className="btn btn-fantasma dn-checkin-detalhado" onClick={() => setCheckin({ dia: e.hoje, rotulo: 'Hoje' })}>
+            Check-in detalhado
+          </button>
+        </div>
       )}
 
       {e.pendentes.length > 0 && !e.recaida_hoje && (
@@ -156,6 +193,8 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
           ))}
         </div>
       )}
+
+      {!e.recaida_hoje && !e.congelado_hoje && <Resisti hoje={e.hoje} />}
 
       {e.apoio_humor && (
         <div className="cartao-info dn-apoio">
@@ -210,16 +249,32 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
       <DoisCaminhos aberto={porque} aoAlternar={() => setPorque((a) => !a)} />
 
       <div className="dn-rodape">
-        {!e.recaida_hoje && (
-          <button className="btn btn-fantasma dn-recaida-btn" onClick={() => setRecaida(true)}>
-            {RECAIDA.botao}
-          </button>
+        {!e.recaida_hoje && !e.congelado_hoje && (
+          <div className="dn-rodape-acoes">
+            <button className="btn btn-fantasma dn-recaida-btn" onClick={() => setConsciente(true)}>
+              Fumei hoje — escolha consciente
+            </button>
+            <button className="btn btn-fantasma dn-recaida-btn" onClick={() => setRecaida(true)}>
+              {RECAIDA.botao}
+            </button>
+          </div>
         )}
         <p className="aviso-educativo">{AVISO_EDUCATIVO}</p>
       </div>
 
       {checkin && (
         <CheckIn dia={checkin.dia} rotuloDia={checkin.rotulo} aoConcluir={aoConcluirCheckin} aoFechar={() => setCheckin(null)} />
+      )}
+      {consciente && (
+        <Consciente
+          estado={e}
+          aoFechar={() => setConsciente(false)}
+          aoConcluir={(novo) => {
+            setConsciente(false)
+            definirEstado(novo)
+            mostrar('Ofensiva congelada. A sequência continua amanhã.', { comNav: true })
+          }}
+        />
       )}
       {recaida && (
         <Recaida
