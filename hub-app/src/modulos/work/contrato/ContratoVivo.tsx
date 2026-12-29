@@ -1,10 +1,12 @@
 import { Check, Clapperboard, FileText, Lightbulb, ListChecks, Megaphone, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
 import { COLABORADORES, COLABORADORES_TODAS, COR_ARTE, COR_BONUS, CORES_UNIDADES, ETIQUETAS, IDENTIDADE_BOHA, MESES, UNIDADES, normalizarMes, useContratoBoha, type MesContrato, type Pessoa, type VideoContrato } from './dados'
 import { SeloSincronizacao } from './remoto'
 import './contrato.css'
+import '../cliente-detalhe.css'
 
 type Aba = 'contrato' | 'conteudo' | 'ideias' | 'trafego' | 'tarefas'
 
@@ -885,7 +887,7 @@ function AbaTarefas({ mes, atualizar }: { mes: MesContrato; atualizar: (mudar: (
 
 export default function ContratoVivo() {
   const { contrato, atualizarMes, atualizarIdeias, adicionarPessoaExtra, novaIdeiaId, sincronizacao } = useContratoBoha()
-  const [aba, setAba] = useState<Aba>('conteudo')
+  const [aba, setAba] = useState<Aba>('contrato')
   const [chaveMes, setChaveMes] = useState(mesInicial)
   const mes = useMemo(() => normalizarMes(contrato.meses[chaveMes]), [contrato.meses, chaveMes])
   const atualizar = (mudar: (m: MesContrato) => MesContrato) => atualizarMes(chaveMes, mudar)
@@ -893,20 +895,16 @@ export default function ContratoVivo() {
 
   return (
     <div className="pt-tela cv-tela">
+      <Link to="/clientes/boha" className="cliente-voltar">‹ Boha Fitness</Link>
       <div className="pt-card cv-cabecalho" style={{ ['--cor-cliente' as string]: IDENTIDADE_BOHA.cor, background: IDENTIDADE_BOHA.fundo }}>
         <div className="cv-cabecalho-topo">
           <LogoCliente className="cv-logo-cabecalho" />
           <div className="cv-cabecalho-nome">
-            <span className="cv-kicker">Contrato vivo</span>
             <b className="cv-cliente">{IDENTIDADE_BOHA.nome}</b>
           </div>
           <span className="cv-valor">R$ 1.500/mês</span>
           <SeloSincronizacao estado={sincronizacao} />
         </div>
-        <small>3 unidades · Santa Tereza, Casa Branca e Macedônia</small>
-        <small>
-          <b>Objetivo:</b> redes bombando com vídeo bem feito e campanha muito boa, sem ficar preso fazendo de tudo.
-        </small>
       </div>
 
       <nav className="cv-abas" aria-label="Abas do Contrato vivo">

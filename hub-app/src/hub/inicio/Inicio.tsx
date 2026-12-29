@@ -1,7 +1,9 @@
-import { ArrowRight, LogOut, Settings } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { BotaoSom } from '../../components/ui/BotaoSom'
+import { Engrenagem } from '../../components/ui/Engrenagem'
+import { rotaDestino } from '../../lib/rotaDestino'
 import { supabase } from '../../lib/supabase'
 import { dataBrasiliaPorExtenso, horaBrasilia, primeiroNome, saudacao } from '../../lib/tempo'
 import { useAuth } from '../auth'
@@ -23,9 +25,9 @@ function useAgora() {
   return agora
 }
 
-/** Placar DuoNoSmkg. O resto dos destaques era da grade antiga de módulos. */
+/** Placar DuoNoSmkg. Erro é erro — nunca vira número inventado. */
 function useDnsmk() {
-  const [dnsmk, setDnsmk] = useState<{ numero: number | null; linha: string }>({ numero: null, linha: '' })
+  const [dnsmk, setDnsmk] = useState<{ numero: number | null; linha: string }>({ numero: null, linha: 'Dias sem fumar' })
   useEffect(() => {
     let vivo = true
     supabase.rpc('dnsmk_estado').then((d) => {
@@ -35,7 +37,7 @@ function useDnsmk() {
         ? (dn.tem_jornada
           ? { numero: dn.sequencia_atual, linha: `próxima meta: ${dn.proxima_meta}` }
           : { numero: 0, linha: 'Comece sua jornada' })
-        : { numero: null, linha: 'Dias sem fumar' })
+        : { numero: null, linha: 'Não carregou' })
     })
     return () => { vivo = false }
   }, [])
@@ -45,26 +47,36 @@ function useDnsmk() {
 /**
  * Hoje aprovado 2026-12-29: stories no topo, saudação + placares,
  * plano do dia em cartão branco (executável), semana/mês compacta.
- * Sem texto explicativo, sem grade de módulos, sem troca de modo,
- * sem seção Você — Módulos é item da barra (precisa de rota própria)
- * e Sair mora no menu da engrenagem.
+ * Sem resumo de finanças aqui (decisão 2026-12-29: finanças tem botão
+ * próprio na barra; o Hoje não lota).
  */
 export function Inicio() {
-  const { acesso, sair } = useAuth()
+  const { acesso } = useAuth()
+  const nome = acesso ? primeiroNome(acesso.nome) : ''
   const agora = useAgora()
   const dnsmk = useDnsmk()
-  const { hoje, blocos, etiquetas, marcar, mover } = useBlocos()
-  const [menuAberto, setMenuAberto] = useState(false)
-  const nome = acesso ? primeiroNome(acesso.nome) : ''
+  const { hoje, blocos, etiquetas, erro, recarregar, marcar, mover, adicionar, remover } = useBlocos()
   const numeroDoDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', timeZone: 'America/Sao_Paulo' }).format(agora)
+  const horaAgora = horaBrasilia(agora)
 
   const filaHoje = (blocos ?? []).filter((b) => b.dia === hoje)
   const feitosHoje = filaHoje.filter((b) => b.feito).length
   const pctDia = filaHoje.length ? Math.round((feitosHoje / filaHoje.length) * 100) : 0
-  const pendentesComHora = filaHoje.filter((b) => !b.feito && b.hora)
+  // Próxima ação: só pendente futuro (hora ainda não passou) e nunca
+  // aviso azul. Sem hora entra depois dos com hora futura.
+  const pendentes = filaHoje.filter((b) => !b.feito && b.cor !== 'azul')
+  const futuros = pendentes.filter((b) => b.hora && b.hora.slice(0, 5) > horaAgora)
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
-  const proximo = pendentesComHora[0] ?? filaHoje.find((b) => !b.feito)
-  const rotaAcao = (t: string) => /treino/i.test(t) ? '/treino' : /dieta|refei/i.test(t) ? '/dieta' : /g4|estud/i.test(t) ? '/estudos' : /boha|estrelar|hosana|aline|antônio|antonio|post|grava/i.test(t) ? '/clientes' : /finan|conta|pagar/i.test(t) ? '/financas' : '/dia'
+  const proximo = futuros[0] ?? pendentes.find((b) => !b.hora)
+  const nomesEt = (b: (typeof filaHoje)[number]) =>
+    b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
+  const estadoSemProxima = !blocos || erro
+    ? null
+    : filaHoje.length === 0
+      ? 'Dia livre.'
+      : feitosHoje === filaHoje.length
+        ? 'Tudo feito ✓'
+        : 'Nada agora — o resto já passou ou é só aviso.'
 
   return (
     <div className="inicio">
@@ -73,53 +85,56 @@ export function Inicio() {
         <Marca />
         <span className="inicio-topo-acoes">
           <BotaoSom />
-          <span className="engrenagem">
-            <button
-              className="btn btn-fantasma"
-              onClick={() => setMenuAberto((v) => !v)}
-              aria-label="Você e configurações"
-              aria-haspopup="menu"
-              aria-expanded={menuAberto}
-            >
-              <Settings aria-hidden />
-            </button>
-            {menuAberto && (
-              <span className="engrenagem-menu" role="menu">
-                <span className="engrenagem-nome">{nome}</span>
-                <button role="menuitem" onClick={() => void sair()}>
-                  <LogOut aria-hidden /> Sair
-                </button>
-              </span>
-            )}
-          </span>
+          <Engrenagem />
         </span>
       </header>
       <main className="inicio-miolo">
-        {blocos && <StoriesDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} marcar={marcar} mover={mover} />}
+        {blocos && !erro && <StoriesDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} marcar={marcar} mover={mover} />}
         <section className="panel" aria-label="Hoje">
           <span className="eclipse-hero" aria-hidden />
           <div className="hero-top">
-            <span className="hero-greet">{saudacao(agora)}, {nome}</span>
-            <span className="agora-pill">agora {horaBrasilia(agora)}</span>
+            <span className="hero-greet">{saudacao(agora)}{nome ? `, ${nome}` : ''}</span>
+            <span className="agora-pill">agora {horaAgora}</span>
           </div>
           <div className="hero-daynum" aria-hidden>{numeroDoDia}</div>
           <p className="hero-dateline"><time dateTime={agora.toISOString()}>{dataBrasiliaPorExtenso(agora)}</time> · Brasília</p>
-          {proximo && (
-            <Link className="next-action" to={rotaAcao(proximo.titulo)}>
+          {proximo && !erro ? (
+            <Link className="next-action" to={rotaDestino(proximo.titulo, nomesEt(proximo))}>
               <span className="next-txt">
                 <span className="next-when">Próxima ação{proximo.hora ? ` · ${proximo.hora.slice(0, 5)}` : ''}</span>
                 <span className="next-title">{proximo.titulo}</span>
               </span>
               <span className="done-btn">Abrir <ArrowRight aria-hidden size={18} /></span>
             </Link>
-          )}
+          ) : estadoSemProxima ? (
+            <p className="next-estado">{estadoSemProxima}</p>
+          ) : null}
         </section>
+        {erro && (
+          <div className="hoje-erro" role="alert">
+            <span>Não consegui carregar seu dia agora.</span>
+            <button onClick={() => void recarregar()}>Tentar de novo</button>
+          </div>
+        )}
         <div className="scoreboard" aria-label="Placares do dia">
-          <div className="score"><span className="lbl">Tarefas de hoje</span><div className="big">{pctDia}<span className="unit">%</span></div><span className="sub">{feitosHoje} de {filaHoje.length} feitas</span><div className="pctbar"><i style={{ width: `${pctDia}%` }} /></div></div>
-          <div className="score"><span className="lbl">DuoNoSmkg</span><div className="big">{dnsmk.numero ?? '—'}<span className="unit"> dias</span></div><span className="sub">{dnsmk.linha}</span></div>
+          <div className="score">
+            <span className="lbl">Tarefas de hoje</span>
+            {erro || !blocos ? (
+              <><div className="big">—</div><span className="sub">{erro ? 'Não carregou' : 'Carregando…'}</span></>
+            ) : filaHoje.length === 0 ? (
+              <><div className="big">—</div><span className="sub">Sem blocos hoje</span></>
+            ) : (
+              <><div className="big">{pctDia}<span className="unit">%</span></div><span className="sub">{feitosHoje} de {filaHoje.length} feitas</span><div className="pctbar"><i style={{ width: `${pctDia}%` }} /></div></>
+            )}
+          </div>
+          <Link className="score" to="/dnsmk" aria-label="Abrir DuoNoSmkg">
+            <span className="lbl">DuoNoSmkg</span>
+            <div className="big">{dnsmk.numero ?? '—'}<span className="unit"> dias</span></div>
+            <span className="sub">{dnsmk.linha}</span>
+          </Link>
         </div>
-        {blocos && <PlanoDoDia blocos={blocos} hoje={hoje} marcar={marcar} />}
-        {blocos && <SemanaMes blocos={blocos} hoje={hoje} />}
+        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} marcar={marcar} mover={mover} />}
+        {blocos && !erro && <SemanaMes blocos={blocos} hoje={hoje} adicionar={adicionar} remover={remover} />}
       </main>
       <BarraInferior />
     </div>

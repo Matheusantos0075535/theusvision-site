@@ -2,6 +2,7 @@ import { ChevronLeft, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { BotaoSom } from '../ui/BotaoSom'
+import { Engrenagem } from '../ui/Engrenagem'
 import { BarraInferior } from '../../hub/BarraInferior'
 import { useRegistrarUso } from '../../lib/uso'
 import './compartilhado.css'
@@ -24,13 +25,14 @@ export function ShellModulo({
     <div className="shell">
       <div className="fita" />
       <header className="shell-topo">
-        <Link to="/" className="shell-voltar" aria-label="Voltar para o Hub">
+        <Link to="/" className="shell-voltar" aria-label="Voltar para Hoje">
           <ChevronLeft aria-hidden />
-          <span>Hub</span>
+          <span>Hoje</span>
         </Link>
         <h1 className="shell-titulo">{titulo}</h1>
         <div className="shell-direita">
           <BotaoSom />
+          <Engrenagem />
           {direita}
         </div>
       </header>
@@ -38,8 +40,6 @@ export function ShellModulo({
         // Abas internas do módulo no topo, em pílulas. Antes eram uma
         // segunda barra fixa embaixo (.shell-nav), duplicando e ficando
         // atrás da BarraInferior aprovada — que é a única barra de baixo.
-        // Estilos inline porque compartilhado.css está fora desta área;
-        // .shell-nav/.shell-aba lá ficaram mortos e podem sair.
         <nav
           aria-label={`Navegação de ${titulo}`}
           style={{
@@ -65,8 +65,8 @@ export function ShellModulo({
                 padding: '0 14px',
                 borderRadius: 999,
                 border: '1px solid var(--borda, rgba(196,181,253,.35))',
-                background: isActive ? '#fff' : 'transparent',
-                color: isActive ? '#150240' : 'var(--texto-2, #c9c2e8)',
+                background: isActive ? 'rgba(124,92,255,.38)' : 'transparent',
+                color: isActive ? '#fff' : 'var(--texto-2, #c9c2e8)',
                 fontSize: 13.5,
                 fontWeight: 750,
                 textDecoration: 'none',

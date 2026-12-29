@@ -23,6 +23,8 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   touch-action: manipulation;
+  /* Respiro único: a barra inferior fixa não cobre o fim do conteúdo. */
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
 }
 
 img,
@@ -206,9 +208,9 @@ a {
   place-items: center;
   flex: none;
   box-sizing: border-box;
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
   min-height: 0;
   padding: 0;
   line-height: 0;
@@ -384,3 +386,20 @@ button, a, input, select, textarea { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Engrenagem "Você" (Hoje + módulos): menu fecha clicando fora. */
+.engrenagem { position: relative; display: inline-flex; }
+.engrenagem-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 70;
+  display: grid; gap: 2px; min-width: 180px; padding: 10px;
+  border-radius: 18px; border: 1px solid rgba(196, 181, 253, .3);
+  background: rgba(21, 2, 64, .97); box-shadow: 0 24px 54px -18px rgba(0, 0, 0, .8);
+}
+.engrenagem-nome { padding: 6px 10px; color: var(--texto-2); font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.engrenagem-menu button {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px;
+  border: 0; border-radius: 12px; background: none; color: #fff;
+  font-weight: 800; font-size: 15px; cursor: pointer; text-align: left;
+}
+.engrenagem-menu button:hover { background: rgba(255, 255, 255, .08); }
+.engrenagem-menu button svg { width: 18px; height: 18px; }

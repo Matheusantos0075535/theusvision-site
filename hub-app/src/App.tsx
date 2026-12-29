@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './hub/auth'
 import { Inicio } from './hub/inicio/Inicio'
-import { ModoProvider } from './hub/modo'
 import { ConfirmeEmail } from './hub/telas/ConfirmeEmail'
 import { Entrar } from './hub/telas/Entrar'
 import { PrimeiroAcesso } from './hub/telas/PrimeiroAcesso'
@@ -22,7 +21,7 @@ function Protegida({ children }: { children: ReactNode }) {
   const { carregando, sessao, acesso, emailConfirmado } = useAuth()
   const local = useLocation()
   if (carregando) return <Carregando />
-  if (!sessao) return <Navigate to="/entrar" replace state={{ de: local.pathname }} />
+  if (!sessao) return <Navigate to="/entrar" replace state={{ de: local.pathname + local.search }} />
   if (!emailConfirmado) return <Navigate to="/confirme-email" replace />
   if (!acesso) return <Navigate to="/sem-acesso" replace />
   return <>{children}</>
@@ -31,8 +30,12 @@ function Protegida({ children }: { children: ReactNode }) {
 /** Telas de entrada: quem já está dentro vai direto para o início. */
 function Publica({ children }: { children: ReactNode }) {
   const { carregando, sessao, acesso } = useAuth()
+  const local = useLocation()
   if (carregando) return <Carregando />
-  if (sessao && acesso) return <Navigate to="/" replace />
+  if (sessao && acesso) {
+    const de = (local.state as { de?: string } | null)?.de
+    return <Navigate to={de && de.startsWith('/') && !de.startsWith('//') ? de : '/'} replace />
+  }
   return <>{children}</>
 }
 
@@ -46,7 +49,6 @@ function SoLogado({ children }: { children: ReactNode }) {
 
 export function App() {
   return (
-    <ModoProvider>
     <Routes>
       <Route path="/entrar" element={<Publica><Entrar /></Publica>} />
       <Route path="/primeiro-acesso" element={<Publica><PrimeiroAcesso /></Publica>} />
@@ -58,6 +60,5 @@ export function App() {
       ))}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    </ModoProvider>
   )
 }

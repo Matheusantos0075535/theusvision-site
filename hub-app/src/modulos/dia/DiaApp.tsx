@@ -12,7 +12,7 @@ import { Execucao } from './Execucao'
  */
 export default function DiaApp() {
   return (
-    <ShellModulo titulo="Hoje" abas={[]}>
+    <ShellModulo titulo="Plano do dia" abas={[]}>
       <DiaProvider>
         <Routes>
           <Route path="*" element={<Execucao />} />

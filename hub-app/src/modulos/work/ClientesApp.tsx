@@ -1,5 +1,5 @@
 import { Link, Route, Routes } from 'react-router-dom'
-import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
+import { ShellModulo } from '../../components/compartilhado/ShellModulo'
 import '../dia/dia.css'
 import '../prototipo/prototipo.css'
 import ContratoVivo, { LogoCliente } from './contrato/ContratoVivo'
@@ -9,6 +9,7 @@ import { IDENTIDADE_ESTRELAR } from './contrato/estrelar-dados'
 import { IDENTIDADE_HOSANA } from './contrato/hosana-dados'
 import { IDENTIDADE_BOHA } from './contrato/dados'
 import './contrato/contrato.css'
+import './cliente-detalhe.css'
 import { CLIENTES, ClienteDetalhe } from './ClienteDetalhe'
 
 /**
@@ -21,7 +22,7 @@ import { CLIENTES, ClienteDetalhe } from './ClienteDetalhe'
 function Clientes() {
   return (
     <div className="pt-tela">
-      <Secao titulo="Clientes fixos">
+      <div className="clientes-lista">
         <Link
           to="/clientes/boha"
           className="pt-card wk-cliente cv-card-cliente"
@@ -30,35 +31,32 @@ function Clientes() {
           <div className="cv-cabecalho-topo">
             <LogoCliente className="cv-logo-card" />
             <b className="cv-card-nome">{IDENTIDADE_BOHA.nome}</b>
-            <span className="cv-valor">R$ 1.500/mês</span>
+            <span className="cv-valor">R$ 1.500 → 2.500 fev</span>
           </div>
-          <small>3 unidades · Santa Tereza, Casa Branca e Macedônia</small>
         </Link>
         <Link
           to="/clientes/estrelar"
           className="pt-card wk-cliente cv-card-cliente cv-card-estrelar"
-          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_ESTRELAR.cor, marginTop: 12 }}
+          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_ESTRELAR.cor }}
         >
           <div className="cv-cabecalho-topo">
             <LogoEstrelar className="cv-logo-card" />
             <b className="cv-card-nome">{IDENTIDADE_ESTRELAR.nome}</b>
             <span className="cv-valor">R$ 700/mês</span>
           </div>
-          <small>Perfumaria e cosméticos · Aline na frente da câmera</small>
         </Link>
         <Link
           to="/clientes/hosana"
           className="pt-card wk-cliente cv-card-cliente cv-card-hosana"
-          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor, background: IDENTIDADE_HOSANA.fundo, marginTop: 12 }}
+          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor, background: IDENTIDADE_HOSANA.fundo }}
         >
           <div className="cv-cabecalho-topo">
             <LogoHosana className="cv-logo-card" />
             <b className="cv-card-nome">{IDENTIDADE_HOSANA.nome}</b>
             <span className="cv-valor">R$ 600/mês</span>
           </div>
-          <small>Odontologia estética e harmonização facial</small>
         </Link>
-      </Secao>
+      </div>
     </div>
   )
 }
@@ -66,7 +64,6 @@ function Clientes() {
 export default function ClientesApp() {
   return (
     <ShellModulo titulo="Clientes" abas={[]}>
-      <div style={{ height: 12 }} />
       <Routes>
         <Route index element={<Clientes />} />
         <Route path="boha" element={<ClienteDetalhe cliente={CLIENTES[0]} />} />

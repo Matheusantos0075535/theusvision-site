@@ -1,6 +1,7 @@
 import { CalendarDays, ListTree, PenLine } from 'lucide-react'
 import { Route, Routes } from 'react-router-dom'
 import { ShellModulo } from '../components/compartilhado/ShellModulo'
+import { BarraInferior } from '../hub/BarraInferior'
 import '../modulos/dia/dia.css'
 import '../modulos/ideias/ideias.css'
 import '../modulos/prototipo/prototipo.css'
@@ -31,8 +32,8 @@ function ComMenu() {
 export default function DiarioApp() {
   return (
     <Routes>
-      <Route path="escrever" element={<EditorTela />} />
-      <Route path="e/:id" element={<EditorTela />} />
+      <Route path="escrever" element={<><EditorTela /><BarraInferior /></>} />
+      <Route path="e/:id" element={<><EditorTela /><BarraInferior /></>} />
       <Route path="*" element={<ComMenu />} />
     </Routes>
   )

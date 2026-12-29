@@ -2,6 +2,7 @@ import { Clapperboard, Lightbulb, Network, Plus, Search, Sparkles, Square, Trash
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { ShellModulo } from '../../components/compartilhado/ShellModulo'
+import { BarraInferior } from '../../hub/BarraInferior'
 import { useToast } from '../../components/ui/Toast'
 import { mensagemDeErroBanco } from '../../lib/erros'
 import { tocar } from '../../lib/som'
@@ -239,7 +240,7 @@ export default function StudioApp() {
           </ShellModulo>
         }
       />
-      <Route path=":id" element={<AbrirQuadro />} />
+      <Route path=":id" element={<><AbrirQuadro /><BarraInferior /></>} />
     </Routes>
   )
 }

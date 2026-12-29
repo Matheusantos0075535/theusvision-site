@@ -1,5 +1,6 @@
 import { Check, Clapperboard, FileText, Lightbulb, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
 import { MESES } from './dados'
@@ -16,6 +17,7 @@ import {
   type MesHosana,
 } from './hosana-dados'
 import './contrato.css'
+import '../cliente-detalhe.css'
 
 type Aba = 'contrato' | 'conteudo' | 'ideias' | 'tarefas'
 
@@ -548,7 +550,7 @@ function AbaTarefas({ mes, atualizar }: { mes: MesHosana; atualizar: (mudar: (m:
 
 export default function Hosana() {
   const { contrato, atualizarMes, atualizarIdeias, novaIdeiaId, sincronizacao } = useContratoHosana()
-  const [aba, setAba] = useState<Aba>('conteudo')
+  const [aba, setAba] = useState<Aba>('contrato')
   const [chaveMes, setChaveMes] = useState(mesInicial)
   const mes = useMemo(() => normalizarMesHosana(contrato.meses[chaveMes]), [contrato.meses, chaveMes])
   const atualizar = (mudar: (m: MesHosana) => MesHosana) => atualizarMes(chaveMes, mudar)
@@ -556,20 +558,16 @@ export default function Hosana() {
 
   return (
     <div className="pt-tela cv-tela">
+      <Link to="/clientes/hosana" className="cliente-voltar">‹ Dra. Hosana Moura</Link>
       <div className="pt-card cv-cabecalho cv-cabecalho-hosana" style={{ ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor }}>
         <div className="cv-cabecalho-topo">
           <LogoHosana className="cv-logo-cabecalho" />
           <div className="cv-cabecalho-nome">
-            <span className="cv-kicker">Contrato vivo</span>
             <b className="cv-cliente">{IDENTIDADE_HOSANA.nome}</b>
           </div>
           <span className="cv-valor">R$ 600/mês</span>
           <SeloSincronizacao estado={sincronizacao} />
         </div>
-        <small>Odontologia estética e harmonização facial · São Paulo</small>
-        <small>
-          <b>Objetivo:</b> 4 reels + 4 carrosséis por mês (6 carrosséis na estreia, janeiro/2027), um dia de gravação e postagem por minha conta.
-        </small>
       </div>
 
       <nav className="cv-abas" aria-label="Abas do Contrato vivo da Hosana">

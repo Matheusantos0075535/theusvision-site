@@ -1,12 +1,12 @@
-import { LOGO_HOSANA } from '../../../hub/carinhas'
+import { MASCOTE_HOSANA } from '../../../hub/carinhas'
 import { useMemo } from 'react'
 import { uid } from '../../prototipo/estado'
 import { useContratoSincronizado } from './remoto'
 
 export const IDENTIDADE_HOSANA = {
   nome: 'Dra. Hosana Moura',
-  // Logo oficial servida pelo site dela (o arquivo também está em midia/logo-clientes/logo-hosana.png no clone local).
-  logo: LOGO_HOSANA,
+  // Mascote criado pra ela — NÃO é a logo oficial HM (arquivo oficial falta no kit).
+  logo: MASCOTE_HOSANA,
   cor: '#cfbda4',
   fundo: '#191410',
 } as const

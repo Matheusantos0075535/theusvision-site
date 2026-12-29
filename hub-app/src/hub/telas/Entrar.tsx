@@ -1,6 +1,6 @@
 import { AlertCircle } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { mensagemDeErroAuth } from '../../lib/erros'
 import { consumirErroDoLink } from '../../lib/inicioDaUrl'
 import { supabase } from '../../lib/supabase'
@@ -10,6 +10,7 @@ import { LayoutAcesso } from '../LayoutAcesso'
 
 export function Entrar() {
   const navegar = useNavigate()
+  const local = useLocation()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -34,7 +35,8 @@ export function Entrar() {
       setErro(mensagemDeErroAuth(error))
       return
     }
-    navegar('/', { replace: true })
+    const de = (local.state as { de?: string } | null)?.de
+    navegar(de && de.startsWith('/') && !de.startsWith('//') ? de : '/', { replace: true })
   }
 
   return (

@@ -1,7 +1,9 @@
-import { Bookmark, Check, ChevronLeft, ChevronRight, MoreHorizontal, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Bookmark, Check, MoreHorizontal, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
+import { rotaDestino } from '../../lib/rotaDestino'
+import { tocar, tremer } from '../../lib/som'
 import { supabase } from '../../lib/supabase'
 import { diaDaSemana, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
 import { BOHA, ESTRELAR, HOSANA, MUSE } from '../carinhas'
@@ -36,20 +38,31 @@ const carinhaDe = (nome: string | null, titulo: string) => {
   return Object.entries(CARINHAS).find(([k]) => t.includes(k))?.[1] ?? MUSE
 }
 const ehFeriado = (d: string) => d.slice(5) === FERIADO_ANO_NOVO
+const nomeMesDe = (anoMes: string) =>
+  new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(Number(anoMes.slice(0, 4)), Number(anoMes.slice(5, 7)) - 1, 1)))
 
-/** Blocos do mês corrente + etiquetas. Fonte única: dia_blocos. */
+/** Blocos do mês corrente + etiquetas. Fonte única: dia_blocos.
+ *  Erro de carregamento é erro (nunca vira "dia livre"); marcar/mover
+ *  devolvem sucesso pra toast só aparecer se gravou. */
 export function useBlocos() {
   const hoje = hojeBrasiliaIso()
   const [blocos, setBlocos] = useState<Bloco[] | null>(null)
   const [etiquetas, setEtiquetas] = useState<Etiqueta[]>([])
+  const [erro, setErro] = useState(false)
   const carregar = useCallback(async () => {
     const ini = `${hoje.slice(0, 8)}01`
     const [b, e] = await Promise.all([
       supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas').or(`dia.is.null,and(dia.gte.${somarDias(ini, -7)},dia.lte.${somarDias(ini, 62)})`).order('dia').order('ordem'),
       supabase.from('dia_etiquetas').select('id, nome'),
     ])
-    if (!b.error) setBlocos((b.data as Bloco[]).map((x) => ({ ...x, etiquetas: x.etiquetas ?? [] })))
-    else setBlocos([])
+    if (b.error) {
+      setErro(true)
+      setBlocos((atual) => atual ?? [])
+    } else {
+      setErro(false)
+      setBlocos((b.data as Bloco[]).map((x) => ({ ...x, etiquetas: x.etiquetas ?? [] })))
+    }
     if (!e.error) setEtiquetas(e.data as Etiqueta[])
   }, [hoje])
   useEffect(() => {
@@ -58,18 +71,34 @@ export function useBlocos() {
     window.addEventListener('focus', carregar)
     return () => { window.clearInterval(t); window.removeEventListener('focus', carregar) }
   }, [carregar])
-  const marcar = useCallback(async (id: string, feito: boolean) => {
+  const marcar = useCallback(async (id: string, feito: boolean): Promise<boolean> => {
     setBlocos((bs) => bs?.map((b) => (b.id === id ? { ...b, feito } : b)) ?? bs)
     const r = await supabase.from('dia_blocos').update({ feito }).eq('id', id)
-    if (r.error) void carregar()
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
   }, [carregar])
-  /** Move o bloco pra outro dia (menu ··· do story: incluir num dia). */
-  const mover = useCallback(async (id: string, dia: string) => {
+  /** Move o bloco pra outro dia (menu ··· do story / swipe ← do plano). */
+  const mover = useCallback(async (id: string, dia: string): Promise<boolean> => {
     setBlocos((bs) => bs?.map((b) => (b.id === id ? { ...b, dia } : b)) ?? bs)
     const r = await supabase.from('dia_blocos').update({ dia }).eq('id', id)
-    if (r.error) void carregar()
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, marcar, mover }
+  /** Captura simples num dia (semana/mês): bloco novo naquele dia. */
+  const adicionar = useCallback(async (titulo: string, dia: string): Promise<string | null> => {
+    const id = crypto.randomUUID()
+    const r = await supabase.from('dia_blocos').insert({ id, titulo, dia, ordem: 999 })
+    if (r.error) { tocar('erro'); return null }
+    setBlocos((bs) => [...(bs ?? []), { id, titulo, hora: null, dia, ordem: 999, feito: false, cor: 'roxo', etiquetas: [] }])
+    return id
+  }, [])
+  const remover = useCallback(async (id: string): Promise<boolean> => {
+    setBlocos((bs) => bs?.filter((b) => b.id !== id) ?? bs)
+    const r = await supabase.from('dia_blocos').delete().eq('id', id)
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
+  }, [carregar])
+  return { hoje, blocos, etiquetas, erro, recarregar: carregar, marcar, mover, adicionar, remover }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
@@ -79,8 +108,8 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
-  marcar: (id: string, f: boolean) => Promise<void>
-  mover: (id: string, dia: string) => Promise<void>
+  marcar: (id: string, f: boolean) => Promise<boolean>
+  mover: (id: string, dia: string) => Promise<boolean>
 }) {
   const [aberto, setAberto] = useState<number | null>(null)
   const [menuAberto, setMenuAberto] = useState(false)
@@ -116,21 +145,23 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     const deBloco = (b: Bloco, tipo: TipoStory, rotulo: string): Story => ({
       id: b.id,
       titulo: b.titulo,
-      subtitulo: tipo === 'feito' ? 'Feito ✓' : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Preparado pra você aprovar',
+      // Neutro: nada de inventar "preparado pra aprovar".
+      subtitulo: tipo === 'feito' ? 'Feito ✓' : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Hoje',
       tipo,
       badge: badgeDe(tipo),
       rotulo,
       carinha: carinhaDe(nomeEt(b), b.titulo),
       bloco: b,
     })
-    // Teto de 3 laranjas: excedente vira um resumo azul.
-    for (const b of acoes.slice(0, 3)) lista.push(deBloco(b, 'acao', nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'preparado'))
+    // Teto de 3 laranjas: excedente vira um resumo +N (também TUA AÇÃO).
+    for (const b of acoes.slice(0, 3)) lista.push(deBloco(b, 'acao', nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'))
     if (acoes.length > 3) {
       const agrupados = acoes.slice(3)
       lista.push({
-        ...deBloco(agrupados[0], 'aviso', `+${agrupados.length}`),
+        ...deBloco(agrupados[0], 'acao', `+${agrupados.length}`),
         id: `agrupados-${agrupados[0].id}`,
         titulo: `Mais ${agrupados.length} pra hoje`,
+        subtitulo: 'Hoje',
         agrupados,
       })
     }
@@ -138,15 +169,27 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     return lista
   }, [blocos, hoje, nomeEt])
 
-  if (!stories.length) return null
-  const atual = aberto != null ? stories[Math.min(aberto, stories.length - 1)] : null
+  const atual = aberto != null && stories.length ? stories[Math.min(aberto, stories.length - 1)] : null
 
-  const fechar = () => { setAberto(null); setMenuAberto(false); setErroSalvar(false) }
+  const fechar = useCallback(() => {
+    tocar('fechar')
+    setAberto(null); setMenuAberto(false); setErroSalvar(false)
+  }, [])
+  useEffect(() => {
+    if (aberto == null) return
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar() }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [aberto, fechar])
+
+  if (!stories.length) return null
   const avancar = () => {
+    tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
     setAberto((i) => (i == null || i + 1 >= stories.length ? null : i + 1))
   }
   const voltar = () => {
+    tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
     setAberto((i) => (i && i > 0 ? i - 1 : i))
   }
@@ -154,19 +197,26 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     if (!atual) return
     if (atual.tipo === 'acao' && atual.bloco && !atual.agrupados) {
       const b = atual.bloco
-      await marcar(b.id, true)
-      mostrar(`Feito: ${b.titulo}`, () => void marcar(b.id, false))
+      tocar('marcar'); tremer(14)
+      if (await marcar(b.id, true)) {
+        mostrar(`Feito: ${b.titulo}`, () => void marcar(b.id, false))
+      }
+    } else {
+      tocar('fechar')
     }
-    avancar()
+    setMenuAberto(false); setErroSalvar(false)
+    setAberto((i) => (i == null || i + 1 >= stories.length ? null : i + 1))
   }
-  /** Bookmark discreto: guarda na Caixa de Captura (dia_despejo) pro Muse triar. */
+  /** Bookmark discreto: guarda na Caixa de Captura (dia_despejo) pro Muse triar.
+   *  Não duplica; escondido em feriado e no resumo +N. */
   const salvar = async () => {
-    if (!atual || salvos.has(atual.id)) return
+    if (!atual?.bloco || atual.agrupados || salvos.has(atual.id)) return
     setErroSalvar(false)
     const r = await supabase.from('dia_despejo')
       .insert({ texto: `Salvo do story: ${atual.titulo}`.slice(0, 500), origem: 'manual' })
       .select('id').single()
-    if (r.error || !r.data) { setErroSalvar(true); return }
+    if (r.error || !r.data) { tocar('erro'); setErroSalvar(true); return }
+    tocar('marcar')
     const salvoId = (r.data as { id: string }).id
     const storyId = atual.id
     setSalvos((s) => new Set(s).add(storyId))
@@ -175,27 +225,30 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
       setSalvos((s) => { const n = new Set(s); n.delete(storyId); return n })
     })
   }
-  /** Menu ··· → incluir num dia: move o bloco (ou os agrupados) pra amanhã. */
-  const incluirNumDia = async () => {
+  /** Menu ··· → incluir num dia: escolher entre os próximos 7 dias. */
+  const incluirNumDia = async (dia: string) => {
     if (!atual?.bloco) return
     const alvos = atual.agrupados ?? [atual.bloco]
-    const amanha = somarDias(hoje, 1)
+    const rotulo = dia === somarDias(hoje, 1) ? 'amanhã' : `${DIAS[diaDaSemana(dia)]} ${dia.slice(8)}/${dia.slice(5, 7)}`
     setMenuAberto(false)
-    await Promise.all(alvos.map((b) => mover(b.id, amanha)))
-    mostrar(
-      alvos.length > 1 ? `${alvos.length} pra amanhã` : `Pra amanhã: ${alvos[0].titulo}`,
-      () => { for (const b of alvos) void mover(b.id, hoje) },
-    )
-    // O story sai da linha de hoje: o próximo desliza pra cá; se era o último, fecha.
-    if (aberto != null && aberto >= stories.length - 1) fechar()
+    const oks = await Promise.all(alvos.map((b) => mover(b.id, dia)))
+    if (oks.every(Boolean)) {
+      tocar('marcar')
+      mostrar(
+        alvos.length > 1 ? `${alvos.length} pra ${rotulo}` : `Pra ${rotulo}: ${alvos[0].titulo}`,
+        () => { for (const b of alvos) void mover(b.id, hoje) },
+      )
+    }
+    if (aberto != null && aberto >= stories.length - 1) { setAberto(null) }
     setErroSalvar(false)
   }
+  const podeSalvar = Boolean(atual?.bloco && !atual.agrupados)
 
   return (
     <>
       <section className="stories-linha" aria-label="Stories do dia">
         {stories.map((s, i) => (
-          <button key={s.id} className="story-circulo" data-tipo={s.tipo} onClick={() => { setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.titulo}>
+          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} onClick={() => { tocar('abrir'); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.titulo}>
             <span className="story-anel2">
               <img src={s.carinha} alt="" />
               <em aria-hidden>{s.badge}</em>
@@ -211,18 +264,22 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
             {stories.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
           </div>
           <div className="flashcard-acoes">
-            <button
-              className="flashcard-icone"
-              onClick={() => void salvar()}
-              aria-label={salvos.has(atual.id) ? 'Salvo' : 'Salvar'}
-              aria-pressed={salvos.has(atual.id)}
-            >
-              <Bookmark aria-hidden fill={salvos.has(atual.id) ? 'currentColor' : 'none'} />
-            </button>
+            {podeSalvar && (
+              <button
+                data-sem-som
+                className="flashcard-icone"
+                onClick={() => void salvar()}
+                aria-label={salvos.has(atual.id) ? 'Salvo' : 'Salvar'}
+                aria-pressed={salvos.has(atual.id)}
+              >
+                <Bookmark aria-hidden fill={salvos.has(atual.id) ? 'currentColor' : 'none'} />
+              </button>
+            )}
             {atual.bloco && (
               <button
+                data-sem-som
                 className="flashcard-icone"
-                onClick={() => setMenuAberto((v) => !v)}
+                onClick={() => { tocar(menuAberto ? 'fechar' : 'abrir'); setMenuAberto((v) => !v) }}
                 aria-label="Mais opções"
                 aria-haspopup="menu"
                 aria-expanded={menuAberto}
@@ -230,28 +287,33 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
                 <MoreHorizontal aria-hidden />
               </button>
             )}
-            <button className="flashcard-icone" onClick={fechar} aria-label="Fechar"><X aria-hidden /></button>
+            <button data-sem-som className="flashcard-icone" onClick={fechar} aria-label="Fechar"><X aria-hidden /></button>
           </div>
           {menuAberto && atual.bloco && (
-            <div className="flashcard-menu" role="menu">
-              <button role="menuitem" onClick={() => void incluirNumDia()}>
-                Incluir num dia<small>amanhã</small>
-              </button>
+            <div className="flashcard-menu" role="menu" aria-label="Incluir num dia">
+              <span className="flashcard-menu-titulo">Incluir num dia</span>
+              {Array.from({ length: 7 }, (_, i) => somarDias(hoje, i + 1)).map((d) => (
+                <button key={d} data-sem-som role="menuitem" onClick={() => void incluirNumDia(d)}>
+                  {d === somarDias(hoje, 1) ? 'Amanhã' : `${DIAS[diaDaSemana(d)]}`}
+                  <small>{d.slice(8)}/{d.slice(5, 7)}</small>
+                </button>
+              ))}
             </div>
           )}
-          <button className="flashcard-lado esq" onClick={voltar} aria-label="Anterior"><ChevronLeft aria-hidden /></button>
-          <button className="flashcard-lado dir" onClick={avancar} aria-label="Próximo"><ChevronRight aria-hidden /></button>
+          {/* Zonas laterais largas e discretas, sem chevron permanente. */}
+          <button data-sem-som className="flashcard-lado esq" onClick={voltar} aria-label="Anterior" />
+          <button data-sem-som className="flashcard-lado dir" onClick={avancar} aria-label="Próximo" />
           <div className="flashcard-cena" aria-hidden>
             <img className="flashcard-carinha" src={atual.carinha} alt="" />
           </div>
           <div className="flashcard-texto">
-            <span className="flashcard-etiqueta">{atual.tipo === 'acao' ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
+            <span className="flashcard-etiqueta">{atual.tipo === 'acao' || atual.agrupados ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
             <h2>{atual.titulo}</h2>
             {atual.agrupados
               ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
               : <p>{atual.subtitulo}</p>}
             {erroSalvar && <p className="flashcard-erro" role="status">Não consegui salvar agora.</p>}
-            <button className="flashcard-botao" onClick={() => void agir()}>
+            <button data-sem-som className="flashcard-botao" onClick={() => void agir()}>
               {atual.tipo === 'acao' && !atual.agrupados ? 'Feito' : 'Entendi'}
             </button>
           </div>
@@ -262,15 +324,95 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
   )
 }
 
-export function PlanoDoDia({ blocos, hoje, marcar }: { blocos: Bloco[]; hoje: string; marcar: (id: string, f: boolean) => Promise<void> }) {
+/** Item do plano com swipe: → feito (verde), ← adia pra amanhã (laranja).
+ *  Segue o dedo, não captura o scroll vertical (touch-action: pan-y). */
+function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
+  b: Bloco
+  etiquetas: Etiqueta[]
+  marcar: (id: string, f: boolean) => Promise<boolean>
+  mover: (id: string, dia: string) => Promise<boolean>
+  mostrar: (texto: string, desfazer: () => void) => void
+}) {
+  const [dx, setDx] = useState(0)
+  const inicio = useRef<{ x: number; y: number; ativo: boolean; arrastou: boolean }>({ x: 0, y: 0, ativo: false, arrastou: false })
+  const LIMIAR = 84
+  const nomes = b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
+
+  const alternar = async () => {
+    tocar(b.feito ? 'desmarcar' : 'marcar'); tremer(b.feito ? 8 : 14)
+    if (await marcar(b.id, !b.feito)) {
+      mostrar(b.feito ? `Reaberto: ${b.titulo}` : `Feito: ${b.titulo}`, () => void marcar(b.id, b.feito))
+    }
+  }
+  const adiar = async () => {
+    const amanha = somarDias(hojeBrasiliaIso(), 1)
+    tocar('desmarcar'); tremer([10, 30, 10])
+    if (await mover(b.id, amanha)) {
+      mostrar(`Pra amanhã: ${b.titulo}`, () => void mover(b.id, b.dia ?? hojeBrasiliaIso()))
+    }
+  }
+  function down(e: EventoPonteiro<HTMLLIElement>) {
+    inicio.current = { x: e.clientX, y: e.clientY, ativo: true, arrastou: false }
+  }
+  function move(e: EventoPonteiro<HTMLLIElement>) {
+    if (!inicio.current.ativo) return
+    const x = e.clientX - inicio.current.x
+    const y = e.clientY - inicio.current.y
+    if (Math.abs(y) > Math.abs(x) && Math.abs(y) > 14) {
+      inicio.current.ativo = false
+      setDx(0)
+      return
+    }
+    if (Math.abs(x) > 10) {
+      inicio.current.arrastou = true
+      setDx(Math.max(-160, Math.min(160, x)))
+    }
+  }
+  function up() {
+    if (!inicio.current.ativo) return
+    inicio.current.ativo = false
+    if (dx > LIMIAR && !b.feito) void alternar()
+    else if (dx < -LIMIAR) void adiar()
+    setDx(0)
+  }
+  return (
+    <li
+      className="plano-swipe"
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => { inicio.current.ativo = false; setDx(0) }}
+      onClickCapture={(e) => { if (inicio.current.arrastou) { e.preventDefault(); e.stopPropagation(); inicio.current.arrastou = false } }}
+    >
+      <span className="plano-fundo plano-fundo-feito" style={{ opacity: dx > 0 ? Math.min(1, dx / LIMIAR) : 0 }} aria-hidden><Check /> Feito</span>
+      <span className="plano-fundo plano-fundo-adiar" style={{ opacity: dx < 0 ? Math.min(1, -dx / LIMIAR) : 0 }} aria-hidden>Adiar pra amanhã</span>
+      <div
+        className={b.feito ? 'plano-item feito' : 'plano-item'}
+        style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform 240ms ease' : 'none' }}
+      >
+        <button data-sem-som className="plano-check" onClick={() => void alternar()} aria-label={b.feito ? `Reabrir ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
+          {b.feito && <Check aria-hidden />}
+        </button>
+        <Link to={rotaDestino(b.titulo, nomes)} className="plano-texto">
+          <b>{b.titulo}</b>
+          {b.hora && <small>{b.hora.slice(0, 5)}</small>}
+        </Link>
+        <i className="led" data-verde={b.feito || undefined} aria-hidden />
+      </div>
+    </li>
+  )
+}
+
+export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, mover }: {
+  blocos: Bloco[]
+  etiquetas: Etiqueta[]
+  hoje: string
+  marcar: (id: string, f: boolean) => Promise<boolean>
+  mover: (id: string, dia: string) => Promise<boolean>
+}) {
   const { mostrar, elemento } = useDesfazer()
   const fila = blocos.filter((b) => b.dia === hoje).slice()
     .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
-  const rota = (t: string) => /treino/i.test(t) ? '/treino' : /dieta|refei/i.test(t) ? '/dieta' : /g4|estud/i.test(t) ? '/estudos' : /boha|estrelar|hosana|aline|antônio|antonio|post|grava/i.test(t) ? '/clientes' : /finan|conta|pagar/i.test(t) ? '/financas' : '/dia'
-  const alternar = async (b: Bloco) => {
-    await marcar(b.id, !b.feito)
-    mostrar(b.feito ? `Reaberto: ${b.titulo}` : `Feito: ${b.titulo}`, () => void marcar(b.id, b.feito))
-  }
   return (
     <section className="plano-dia" aria-label="Plano do dia">
       <h2>Plano do dia</h2>
@@ -279,16 +421,7 @@ export function PlanoDoDia({ blocos, hoje, marcar }: { blocos: Bloco[]; hoje: st
       ) : (
         <ul>
           {fila.map((b) => (
-            <li key={b.id} className={b.feito ? 'plano-item feito' : 'plano-item'}>
-              <button className="plano-check" onClick={() => void alternar(b)} aria-label={b.feito ? `Reabrir ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
-                {b.feito && <Check aria-hidden />}
-              </button>
-              <Link to={rota(b.titulo)} className="plano-texto">
-                <b>{b.titulo}</b>
-                {b.hora && <small>{b.hora.slice(0, 5)}</small>}
-              </Link>
-              <i className="led" data-verde={b.feito || undefined} aria-hidden />
-            </li>
+            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mostrar={mostrar} />
           ))}
         </ul>
       )}
@@ -297,33 +430,74 @@ export function PlanoDoDia({ blocos, hoje, marcar }: { blocos: Bloco[]; hoje: st
   )
 }
 
-export function SemanaMes({ blocos, hoje }: { blocos: Bloco[]; hoje: string }) {
+export function SemanaMes({ blocos, hoje, adicionar, remover }: {
+  blocos: Bloco[]
+  hoje: string
+  adicionar: (titulo: string, dia: string) => Promise<string | null>
+  remover: (id: string) => Promise<boolean>
+}) {
   const [vista, setVista] = useState<'semana' | 'mes'>('semana')
   const [diaAberto, setDiaAberto] = useState(hoje)
+  const [mesRef, setMesRef] = useState(hoje.slice(0, 7))
   const [mesInteiro, setMesInteiro] = useState(false)
+  const [novo, setNovo] = useState('')
+  const [gravando, setGravando] = useState(false)
+  const { mostrar, elemento } = useDesfazer()
   const doDia = (d: string) => blocos.filter((b) => b.dia === d).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
   const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
   const semana = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
-  const anoMes = hoje.slice(0, 7)
-  const diasNoMes = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)), 0).getDate()
-  const primeiroDow = diaDaSemana(`${anoMes}-01`)
-  const nomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)) - 1, 1)))
-  // Mês colapsado: só 2 semanas — a de hoje e a seguinte (ou as 2 últimas).
+  const diasNoMes = new Date(Number(mesRef.slice(0, 4)), Number(mesRef.slice(5, 7)), 0).getDate()
+  const primeiroDow = diaDaSemana(`${mesRef}-01`)
+  const nomeMes = nomeMesDe(mesRef)
+  const trocarMes = (n: number) => {
+    const d = new Date(Date.UTC(Number(mesRef.slice(0, 4)), Number(mesRef.slice(5, 7)) - 1 + n, 1))
+    const novoMes = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+    setMesRef(novoMes)
+    setMesInteiro(true)
+    setDiaAberto(novoMes === hoje.slice(0, 7) ? hoje : `${novoMes}-01`)
+  }
+  // Mês colapsado (mês atual): só 2 semanas — a de hoje e a seguinte (ou as 2 últimas).
   const totalLinhas = Math.ceil((primeiroDow + diasNoMes) / 7)
-  const linhaHoje = Math.floor((primeiroDow + Number(hoje.slice(8)) - 1) / 7)
+  const linhaHoje = mesRef === hoje.slice(0, 7) ? Math.floor((primeiroDow + Number(hoje.slice(8)) - 1) / 7) : 0
   const linhaIni = Math.min(linhaHoje, Math.max(totalLinhas - 2, 0))
   const celulaVisivel = (indice: number) => mesInteiro || (Math.floor(indice / 7) >= linhaIni && Math.floor(indice / 7) < linhaIni + 2)
 
+  const capturar = async () => {
+    const t = novo.trim()
+    if (!t || gravando) return
+    setGravando(true)
+    const id = await adicionar(t.slice(0, 200), diaAberto)
+    setGravando(false)
+    if (!id) return
+    tocar('marcar')
+    setNovo('')
+    mostrar(`Incluído ${diaAberto.slice(8)}/${diaAberto.slice(5, 7)}: ${t}`, () => void remover(id))
+  }
+
   const listaDia = (d: string) => (
-    <ul className="mes-dia">
-      {ehFeriado(d) && <li className="semana-molde">★ Ano Novo</li>}
-      {doDia(d).length === 0
-        ? <li className="vazio">Dia livre.</li>
-        : doDia(d).map((b) => (
-          <li key={b.id} data-feito={b.feito || undefined}><i className="led" data-verde={b.feito || undefined} aria-hidden />{b.hora ? `${b.hora.slice(0, 5)} ` : ''}{b.titulo}</li>
-        ))}
-    </ul>
+    <>
+      <ul className="mes-dia">
+        {ehFeriado(d) && <li className="semana-molde">★ Ano Novo</li>}
+        {doDia(d).length === 0
+          ? <li className="vazio">Dia livre.</li>
+          : doDia(d).map((b) => (
+            <li key={b.id} data-feito={b.feito || undefined}><i className="led" data-verde={b.feito || undefined} aria-hidden />{b.hora ? `${b.hora.slice(0, 5)} ` : ''}{b.titulo}</li>
+          ))}
+      </ul>
+      <form
+        className="dia-captura"
+        onSubmit={(e) => { e.preventDefault(); void capturar() }}
+      >
+        <input
+          value={novo}
+          onChange={(e) => setNovo(e.target.value)}
+          maxLength={200}
+          placeholder={`Incluir em ${d.slice(8)}/${d.slice(5, 7)}…`}
+          aria-label={`Incluir bloco em ${d.slice(8)}/${d.slice(5, 7)}`}
+        />
+        <button type="submit" data-sem-som disabled={!novo.trim() || gravando}>Incluir</button>
+      </form>
+    </>
   )
   const botaoDia = (d: string, rotulo: string) => {
     const n = doDia(d).length
@@ -346,10 +520,16 @@ export function SemanaMes({ blocos, hoje }: { blocos: Bloco[]; hoje: string }) {
   return (
     <section className="planejamento" aria-label="Semana e mês">
       <div className="planejamento-cabeca">
-        <h2>{vista === 'semana' ? 'Semana' : nomeMes[0].toUpperCase() + nomeMes.slice(1)}</h2>
+        <h2>{vista === 'semana' ? 'Semana' : `${nomeMes[0].toUpperCase() + nomeMes.slice(1)} ${mesRef.slice(0, 4)}`}</h2>
+        {vista === 'mes' && (
+          <span className="planejamento-mes-nav">
+            <button onClick={() => trocarMes(-1)} aria-label="Mês anterior">‹</button>
+            <button onClick={() => trocarMes(1)} aria-label="Próximo mês">›</button>
+          </span>
+        )}
         <div className="planejamento-troca" role="group" aria-label="Semana ou mês">
           <button aria-pressed={vista === 'semana'} onClick={() => { setVista('semana'); setDiaAberto(hoje) }}>Semana</button>
-          <button aria-pressed={vista === 'mes'} onClick={() => { setVista('mes'); setDiaAberto(hoje) }}>Mês</button>
+          <button aria-pressed={vista === 'mes'} onClick={() => { setVista('mes'); setDiaAberto(hoje); setMesRef(hoje.slice(0, 7)) }}>Mês</button>
         </div>
       </div>
       {vista === 'semana' ? (
@@ -371,7 +551,7 @@ export function SemanaMes({ blocos, hoje }: { blocos: Bloco[]; hoje: string }) {
             {Array.from({ length: primeiroDow }, (_, i) => celulaVisivel(i) ? <span key={`v${i}`} /> : null)}
             {Array.from({ length: diasNoMes }, (_, i) => {
               if (!celulaVisivel(primeiroDow + i)) return null
-              const d = `${anoMes}-${String(i + 1).padStart(2, '0')}`
+              const d = `${mesRef}-${String(i + 1).padStart(2, '0')}`
               return botaoDia(d, String(i + 1))
             })}
           </div>
@@ -381,6 +561,7 @@ export function SemanaMes({ blocos, hoje }: { blocos: Bloco[]; hoje: string }) {
           {listaDia(diaAberto)}
         </>
       )}
+      {elemento}
     </section>
   )
 }

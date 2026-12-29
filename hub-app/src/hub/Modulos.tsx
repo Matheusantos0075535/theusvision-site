@@ -2,6 +2,7 @@ import { ChevronRight, Gauge, PenLine, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ShellModulo } from '../components/compartilhado/ShellModulo'
 import { GRUPOS, MODULOS, ROTULO_MODO, type Modo } from './modulos'
+import { ICONE_TREINO_ECLIPSE } from '../modulos/treino/iconeEclipse'
 import './modulos-tela.css'
 
 /**
@@ -10,12 +11,12 @@ import './modulos-tela.css'
  * Diário e Visão do trabalho não estão em MODULOS (não são cards do painel),
  * mas têm rota e entram na lista para não ficarem órfãos.
  */
-type Item = { rota: string; nome: string; descricao: string; categoria: string; icone: LucideIcon }
+type Item = { rota: string; nome: string; categoria: string; icone: LucideIcon }
 
 const EXTRAS: Record<string, Item[]> = {
   // grupo id -> itens fora de MODULOS
-  pilares: [{ rota: '/diario', nome: 'Diário', descricao: 'Escrever o dia, calendário e entradas.', categoria: 'Escrita', icone: PenLine }],
-  'w-operacao': [{ rota: '/visao', nome: 'Visão do trabalho', descricao: 'Painel de entregas, pendências e caixa.', categoria: 'Painel', icone: Gauge }],
+  pilares: [{ rota: '/diario', nome: 'Diário', categoria: 'Escrita', icone: PenLine }],
+  'w-operacao': [{ rota: '/visao', nome: 'Visão do trabalho', categoria: 'Painel', icone: Gauge }],
 }
 
 const MODOS: Modo[] = ['pessoal', 'work', 'creative']
@@ -31,7 +32,6 @@ export default function Modulos() {
               ...MODULOS.filter((m) => m.grupo === grupo.id && m.rota).map((m) => ({
                 rota: m.rota!,
                 nome: m.nome,
-                descricao: m.descricao,
                 categoria: m.categoria,
                 icone: m.icone,
               })),
@@ -42,15 +42,16 @@ export default function Modulos() {
               <div key={grupo.id} className="modulos-grupo">
                 {!grupo.semCabeca && <h3>{grupo.nome}</h3>}
                 <ul>
-                  {itens.map(({ rota, nome, descricao, categoria, icone: Icone }) => (
+                  {itens.map(({ rota, nome, categoria, icone: Icone }) => (
                     <li key={rota}>
                       <Link to={rota} className="modulos-item">
                         <span className="modulos-icone">
-                          <Icone aria-hidden size={20} />
+                          {rota === '/treino'
+                            ? <img className="modulos-icone-treino" src={ICONE_TREINO_ECLIPSE} alt="" aria-hidden />
+                            : <Icone aria-hidden size={20} />}
                         </span>
                         <span className="modulos-texto">
                           <b>{nome}</b>
-                          <small>{descricao}</small>
                         </span>
                         <span className="modulos-categoria">{categoria}</span>
                         <ChevronRight aria-hidden size={18} className="modulos-seta" />

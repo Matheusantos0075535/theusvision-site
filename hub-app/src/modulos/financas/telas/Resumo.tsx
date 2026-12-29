@@ -1,47 +1,83 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { useDesfazer } from '../../../components/ui/Desfazer'
+import { semAcento } from '../../../lib/rotaDestino'
+import { tocar } from '../../../lib/som'
 import { supabase } from '../../../lib/supabase'
-import { real, rotuloPagamento, useFin, useResumoDoMes, valeNoMes, parcelaNoMes, type Pagamento } from '../dados'
+import { real, rotuloPagamento, useFin, valeNoMes, parcelaNoMes, type Pagamento } from '../dados'
 import './resumo.css'
 
 /**
  * Finanças enxuta aprovada 2026-12-29: só pra ver.
- * Entra por cliente · sai no mês · dívidas com parcelas restantes.
- * Lançamento é falando com o Muse no chat (ele categoriza e grava em
- * fin_lancamentos com etiqueta Pix/Crédito). Telas antigas são limbo
- * (rota direta, sem aba), nada apagado.
+ * Entra por cliente · sai previsto no mês · dívidas com parcelas restantes.
+ * Sem selo de origem inventado (não há coluna origem; migração ficou fora).
+ * Telas antigas são limbo: um link discreto no rodapé, nada apagado.
  */
 const CLIENTES_FIXOS = [
-  { nome: 'Boha Fitness', valor: 1500, detalhe: '7º dia útil · R$ 2.500 em fevereiro' },
-  { nome: 'Estrelar Perfumaria', valor: 700, detalhe: 'dia 11' },
-  { nome: 'Dra. Hosana Moura', valor: 600, detalhe: '~dia 16' },
-  { nome: 'Thaís', valor: 300, detalhe: 'fim do mês' },
+  { nome: 'Boha Fitness', busca: 'boha', valor: (mes: string) => (mes >= '2027-02' ? 2500 : 1500), detalhe: (mes: string) => (mes >= '2027-02' ? '7º dia útil · vigência nova' : '7º dia útil · R$ 2.500 a partir de fev/2027') },
+  { nome: 'Estrelar Perfumaria', busca: 'estrelar', valor: () => 700, detalhe: () => 'dia 11' },
+  { nome: 'Dra. Hosana Moura', busca: 'hosana', valor: () => 600, detalhe: () => '~dia 16' },
+  { nome: 'Thaís', busca: 'thais', valor: () => 300, detalhe: () => 'fim do mês' },
 ]
 
 export function Resumo() {
   const { hoje, lancamentos, fixas, pagas, dividas, categorias, escrever } = useFin()
   const mes = hoje.slice(0, 7)
-  const r = useResumoDoMes(mes)
   const [filtro, setFiltro] = useState<'todos' | Pagamento>('todos')
+  const [ocupado, setOcupado] = useState<string | null>(null)
+  const [erroAcao, setErroAcao] = useState('')
   const { mostrar, elemento } = useDesfazer()
-  const entraClientes = CLIENTES_FIXOS.reduce((t, c) => t + c.valor, 0)
-  const saiMes = r.totalFixas + r.totalGastos
-  const dividasAbertas = dividas.filter((d) => d.saldo > 0)
-  const dividasRestantes = dividasAbertas.reduce((t, d) => t + d.saldo, 0)
-  const gastosMes = lancamentos.filter((l) => l.tipo === 'gasto' && l.dia.startsWith(mes) && (filtro === 'todos' || l.pagamento === filtro))
+
+  const entraClientes = CLIENTES_FIXOS.reduce((t, c) => t + c.valor(mes), 0)
+  const entradasMes = lancamentos.filter((l) => l.tipo === 'entrada' && l.dia.startsWith(mes))
+  const recebidoDe = (busca: string) =>
+    entradasMes.filter((l) => semAcento(l.descricao ?? '').includes(busca)).reduce((t, l) => t + l.valor, 0)
+
   const fixasMes = fixas.filter((f) => valeNoMes(f, mes))
   const pagasMes = new Set(pagas.filter((p) => p.mes === mes).map((p) => p.fixa_id))
+  const totalFixas = fixasMes.reduce((t, f) => t + f.valor, 0)
+  // Dupla contagem identificável: gasto lançado com nome+valor de fixa já
+  // paga não entra de novo no "sai" (a fixa já contou).
+  const duplicado = (g: (typeof lancamentos)[number]) =>
+    fixasMes.some((f) => pagasMes.has(f.id) && f.valor === g.valor &&
+      (semAcento(g.descricao ?? '').includes(semAcento(f.nome)) || semAcento(f.nome).includes(semAcento(g.descricao ?? '§'))))
+  const gastosTodosMes = lancamentos.filter((l) => l.tipo === 'gasto' && l.dia.startsWith(mes))
+  const totalGastos = gastosTodosMes.filter((g) => !duplicado(g)).reduce((t, g) => t + g.valor, 0)
+  const saiMes = totalFixas + totalGastos
+
+  const dividasAbertas = dividas.filter((d) => d.saldo > 0)
+  const dividasRestantes = dividasAbertas.reduce((t, d) => t + d.saldo, 0)
+  const gastosMes = gastosTodosMes.filter((l) => filtro === 'todos' || l.pagamento === filtro)
   const nomeCat = (id: string | null) => categorias.find((c) => c.id === id)?.nome ?? ''
+  const etiqueta = (p: Pagamento | null) => <em className="fin-etiqueta">{p ? rotuloPagamento(p) : 'sem etiqueta'}</em>
 
   const alternarFixa = async (id: string, nome: string, paga: boolean) => {
+    if (ocupado) return
+    setOcupado(id); setErroAcao('')
     const e = await escrever(paga
       ? supabase.from('fin_fixas_pagas').delete().eq('fixa_id', id).eq('mes', mes)
       : supabase.from('fin_fixas_pagas').insert({ fixa_id: id, mes }))
-    if (!e) mostrar(paga ? `Reaberto: ${nome}` : `Paguei: ${nome}`, () => {
+    setOcupado(null)
+    if (e) { tocar('erro'); setErroAcao(`Não consegui marcar ${nome}. Tenta de novo.`); return }
+    tocar(paga ? 'desmarcar' : 'marcar')
+    mostrar(paga ? `Reaberto: ${nome}` : `Paguei: ${nome}`, () => {
       void escrever(paga
         ? supabase.from('fin_fixas_pagas').insert({ fixa_id: id, mes })
         : supabase.from('fin_fixas_pagas').delete().eq('fixa_id', id).eq('mes', mes))
+    })
+  }
+
+  const pagarParcela = async (d: (typeof dividas)[number]) => {
+    if (ocupado || d.parcela <= 0) return
+    setOcupado(d.id); setErroAcao('')
+    const novoSaldo = Math.max(0, Math.round((d.saldo - d.parcela) * 100) / 100)
+    const e = await escrever(supabase.from('fin_dividas').update({ saldo: novoSaldo }).eq('id', d.id))
+    setOcupado(null)
+    if (e) { tocar('erro'); setErroAcao(`Não consegui baixar a parcela de ${d.nome}. Tenta de novo.`); return }
+    tocar(novoSaldo === 0 ? 'recorde' : 'marcar')
+    mostrar(`Parcela paga: ${d.nome}`, () => {
+      void escrever(supabase.from('fin_dividas').update({ saldo: d.saldo }).eq('id', d.id))
     })
   }
 
@@ -49,15 +85,27 @@ export function Resumo() {
     <div className="pt-tela">
       <div className="fin-tres">
         <span><small>Entra dos clientes</small><b>{real(entraClientes)}</b></span>
-        <span><small>Sai no mês</small><b>{real(saiMes)}</b></span>
+        <span><small>Sai no mês (previsto)</small><b>{real(saiMes)}</b></span>
         <span><small>Dívidas restantes</small><b>{real(dividasRestantes)}</b></span>
       </div>
+      {erroAcao && <p className="fin-erro" role="alert">{erroAcao}</p>}
 
       <Secao titulo="Recebimentos">
         <ul className="fin-lista">
-          {CLIENTES_FIXOS.map((c) => (
-            <li key={c.nome}><span><b>{c.nome}</b><small>{c.detalhe}</small></span><strong>{real(c.valor)}</strong></li>
-          ))}
+          {CLIENTES_FIXOS.map((c) => {
+            const valor = c.valor(mes)
+            const recebido = recebidoDe(c.busca)
+            const falta = Math.max(0, valor - recebido)
+            return (
+              <li key={c.nome}>
+                <span>
+                  <b>{c.nome}</b>
+                  <small>{c.detalhe(mes)} · {recebido > 0 ? `recebido ${real(recebido)}${falta > 0 ? ` · falta ${real(falta)}` : ' ✓'}` : 'previsto'}</small>
+                </span>
+                <strong>{real(valor)}</strong>
+              </li>
+            )
+          })}
         </ul>
       </Secao>
 
@@ -73,9 +121,9 @@ export function Resumo() {
                     <b>{f.nome}</b>
                     <small>{f.dia_vencimento ? `vence dia ${f.dia_vencimento}` : 'sem vencimento'}{parc ? ` · parcela ${parc.n} de ${parc.total}` : ''}</small>
                   </span>
-                  {f.pagamento && <em className="fin-etiqueta">{rotuloPagamento(f.pagamento)}</em>}
+                  {etiqueta(f.pagamento)}
                   <strong>{real(f.valor)}</strong>
-                  <button className="fin-botao" onClick={() => void alternarFixa(f.id, f.nome, paga)}>{paga ? 'Pago ✓' : 'Paguei'}</button>
+                  <button data-sem-som className="fin-botao" disabled={ocupado === f.id} onClick={() => void alternarFixa(f.id, f.nome, paga)}>{paga ? 'Pago ✓' : 'Paguei'}</button>
                 </li>
               )
             })}
@@ -85,7 +133,7 @@ export function Resumo() {
 
       <Secao titulo="Gastos do mês">
         <div className="planejamento-troca" role="group" aria-label="Filtrar por pagamento">
-          {(['todos', 'pix', 'credito'] as const).map((f) => (
+          {(['todos', 'pix', 'credito', 'debito'] as const).map((f) => (
             <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{f === 'todos' ? 'Todos' : rotuloPagamento(f)}</button>
           ))}
         </div>
@@ -93,8 +141,8 @@ export function Resumo() {
           <ul className="fin-lista">
             {gastosMes.map((g) => (
               <li key={g.id}>
-                <span><b>{g.descricao || nomeCat(g.categoria_id) || 'Gasto'}</b><small>{g.dia.slice(8)}/{g.dia.slice(5, 7)}{nomeCat(g.categoria_id) ? ` · ${nomeCat(g.categoria_id)}` : ''} · via chat</small></span>
-                {g.pagamento && <em className="fin-etiqueta">{rotuloPagamento(g.pagamento)}</em>}
+                <span><b>{g.descricao || nomeCat(g.categoria_id) || 'Gasto'}</b><small>{g.dia.slice(8)}/{g.dia.slice(5, 7)}{nomeCat(g.categoria_id) ? ` · ${nomeCat(g.categoria_id)}` : ''}{duplicado(g) ? ' · fixa já contada' : ''}</small></span>
+                {etiqueta(g.pagamento)}
                 <strong>{real(g.valor)}</strong>
               </li>
             ))}
@@ -109,9 +157,12 @@ export function Resumo() {
               const faltam = d.parcela > 0 ? Math.ceil(Math.max(0, d.saldo) / d.parcela) : null
               const pct = d.original > 0 ? Math.min(100, Math.max(0, ((d.original - d.saldo) / d.original) * 100)) : 0
               return (
-                <li key={d.id} className="fin-divida">
+                <li key={d.id} className="fin-divida executavel">
                   <span><b>{d.nome}</b><small>{faltam != null ? `faltam ${faltam} parcelas de ${real(d.parcela)}` : `parcela ${real(d.parcela)}`}</small></span>
                   <strong>{real(Math.max(0, d.saldo))}</strong>
+                  {d.parcela > 0 && (
+                    <button data-sem-som className="fin-botao" disabled={ocupado === d.id} onClick={() => void pagarParcela(d)}>Paguei parcela</button>
+                  )}
                   <span className="fin-barra" aria-hidden><i style={{ width: `${pct}%` }} /></span>
                 </li>
               )
@@ -119,6 +170,17 @@ export function Resumo() {
           </ul>
         )}
       </Secao>
+
+      <details className="fin-antigas">
+        <summary>Telas antigas</summary>
+        <nav aria-label="Telas antigas de finanças">
+          <Link to="/financas/mes">Mês</Link>
+          <Link to="/financas/fixas">Fixas</Link>
+          <Link to="/financas/freio">Freio</Link>
+          <Link to="/financas/dividas">Dívidas</Link>
+          <Link to="/financas/metas">Metas</Link>
+        </nav>
+      </details>
       {elemento}
     </div>
   )

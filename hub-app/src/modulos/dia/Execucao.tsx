@@ -1,5 +1,6 @@
 import { ArrowRight, Check, Clock3, Inbox, MoonStar, Sunrise } from 'lucide-react'
 import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { semAcento } from '../../lib/rotaDestino'
 import { tocar } from '../../lib/som'
 import { hojeBrasiliaIso, somarDias } from '../../lib/tempo'
 import { itensDeHoje, useDia } from './dados'
@@ -81,7 +82,9 @@ export function Execucao() {
     // Pendências antigas já entram encaixadas no começo da fila de hoje.
     return [...atrasados, ...doDia]
   }, [blocos, hoje])
-  const soltos = (blocos ?? []).filter((b) => !b.dia && !b.feito)
+  // Despensa (etiqueta) não vaza pra triagem: é estoque da Dieta, não captura.
+  const ehDespensa = (b: Bloco) => b.etiquetas.some((id) => semAcento(etiquetas.find((e) => e.id === id)?.nome ?? '') === 'despensa')
+  const soltos = (blocos ?? []).filter((b) => !b.dia && !b.feito && !ehDespensa(b))
   const pendentes = fila.filter((b) => !b.feito)
   const agora = pendentes[0]
   const proximo = pendentes[1]
@@ -114,7 +117,7 @@ export function Execucao() {
         {agora ? (
           <>
             <h2>{agora.titulo}</h2>
-            <p>{[agora.hora, nomeEtiquetas(agora)].filter(Boolean).join(' · ') || 'Primeiro da fila. Só esse.'}</p>
+            {[agora.hora, nomeEtiquetas(agora)].filter(Boolean).length > 0 && <p>{[agora.hora, nomeEtiquetas(agora)].filter(Boolean).join(' · ')}</p>}
             <div className="ex-agora-acoes">
               <button className="btn ex-btn-feito" onClick={() => concluir(agora)}><Check aria-hidden /> Fiz</button>
               <button className="btn btn-secundario" onClick={() => adiar(agora)}>Adiar pra amanhã</button>
@@ -124,7 +127,7 @@ export function Execucao() {
         ) : (
           <>
             <h2>{fila.length ? 'Dia fechado. Bora respirar?' : 'Nada na fila ainda'}</h2>
-            <p>{fila.length ? `${feitos} de ${fila.length} blocos feitos.` : 'Fala comigo no chat que eu monto seu dia aqui.'}</p>
+            {fila.length > 0 && <p>{feitos} de {fila.length} blocos feitos.</p>}
           </>
         )}
         {fila.length > 0 && (
@@ -133,11 +136,10 @@ export function Execucao() {
       </section>
 
       {aviso && <p className="ex-aviso" role="status">{aviso}</p>}
-      <p className="ex-dica">Arrasta o bloco: → conclui · ← adia pra amanhã</p>
 
       <section aria-label="Fila do dia">
         <h3 className="ex-titulo">Sua fila de hoje</h3>
-        {fila.length === 0 ? <p className="vazio">Sem blocos hoje. Captura pelo chat que eu encaixo aqui.</p> : (
+        {fila.length === 0 ? <p className="vazio">Sem blocos hoje.</p> : (
           <ol className="ex-fila">
             {fila.map((b) => (
               <li key={b.id}>
@@ -217,7 +219,6 @@ export function Execucao() {
           <Inbox aria-hidden />
           <div>
             <b>{soltos.length + despejoAberto.length} capturado{soltos.length + despejoAberto.length === 1 ? '' : 's'} aguardando triagem</b>
-            <p>Isso eu organizo pelo chat e encaixo na fila. Aqui você só executa.</p>
             <ul>
               {[...soltos.map((b) => b.titulo), ...despejoAberto.map((d) => d.texto)].slice(0, 6).map((t, i) => <li key={i}>{t}</li>)}
             </ul>

@@ -1,5 +1,6 @@
 import { Check, Clapperboard, FileText, Lightbulb, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../../lib/tempo'
 import { MESES } from './dados'
@@ -18,6 +19,7 @@ import {
   type MesEstrelar,
 } from './estrelar-dados'
 import './contrato.css'
+import '../cliente-detalhe.css'
 
 type Aba = 'contrato' | 'conteudo' | 'ideias' | 'tarefas'
 
@@ -584,7 +586,7 @@ function AbaTarefas({ mes, atualizar }: { mes: MesEstrelar; atualizar: (mudar: (
 
 export default function Estrelar() {
   const { contrato, atualizarMes, atualizarIdeias, novaIdeiaId, sincronizacao } = useContratoEstrelar()
-  const [aba, setAba] = useState<Aba>('conteudo')
+  const [aba, setAba] = useState<Aba>('contrato')
   const [chaveMes, setChaveMes] = useState(mesInicial)
   const mes = useMemo(() => normalizarMesEstrelar(contrato.meses[chaveMes]), [contrato.meses, chaveMes])
   const atualizar = (mudar: (m: MesEstrelar) => MesEstrelar) => atualizarMes(chaveMes, mudar)
@@ -592,20 +594,16 @@ export default function Estrelar() {
 
   return (
     <div className="pt-tela cv-tela">
+      <Link to="/clientes/estrelar" className="cliente-voltar">‹ Estrelar Perfumaria</Link>
       <div className="pt-card cv-cabecalho cv-cabecalho-estrelar" style={{ ['--cor-cliente' as string]: IDENTIDADE_ESTRELAR.cor }}>
         <div className="cv-cabecalho-topo">
           <LogoEstrelar className="cv-logo-cabecalho" />
           <div className="cv-cabecalho-nome">
-            <span className="cv-kicker">Contrato vivo</span>
             <b className="cv-cliente">{IDENTIDADE_ESTRELAR.nome}</b>
           </div>
           <span className="cv-valor">R$ 700/mês</span>
           <SeloSincronizacao estado={sincronizacao} />
         </div>
-        <small>Perfumaria e cosméticos · Jardim Santa Tereza, Embu das Artes</small>
-        <small>
-          <b>Objetivo:</b> 2 conteúdos por semana — 4 memes + 4 vídeos sérios por mês gravados com a Aline, postagem e turbinações por minha conta. Artes de cortesia até 4/mês.
-        </small>
       </div>
 
       <nav className="cv-abas" aria-label="Abas do Contrato vivo da Estrelar">

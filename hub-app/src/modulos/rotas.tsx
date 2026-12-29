@@ -34,7 +34,7 @@ function Lento({ children }: { children: ReactNode }) {
 export const ROTAS_MODULOS: { caminho: string; elemento: ReactNode }[] = [
   { caminho: '/dia/*', elemento: <Lento><DiaApp /></Lento> },
   { caminho: '/treino/*', elemento: <Lento><TreinoApp /></Lento> },
-  { caminho: '/dieta/*', elemento: <Lento><DietaApp /></Lento> },
+  { caminho: '/dieta', elemento: <Lento><DietaApp /></Lento> },
   { caminho: '/ideias/*', elemento: <Lento><IdeiasApp /></Lento> },
   { caminho: '/financas/*', elemento: <Lento><FinancasApp /></Lento> },
   { caminho: '/casa/*', elemento: <Lento><CasaApp /></Lento> },

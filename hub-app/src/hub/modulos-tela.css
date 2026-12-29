@@ -32,9 +32,10 @@
   min-height: 60px;
   padding: 10px 14px;
   border-radius: 18px;
-  border: 1px solid var(--borda, rgba(196, 181, 253, 0.28));
-  background: var(--vidro, rgba(18, 4, 52, 0.55));
-  color: inherit;
+  border: 1px solid #fff;
+  background: #fff;
+  color: #150240;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
   text-decoration: none;
 }
 .modulos-icone {
@@ -45,8 +46,8 @@
   height: 40px;
   flex: none;
   border-radius: 12px;
-  background: rgba(196, 181, 253, 0.16);
-  color: #fff;
+  background: rgba(124, 92, 255, 0.16);
+  color: #3d1773;
 }
 .modulos-texto {
   display: grid;
@@ -58,17 +59,19 @@
   font-size: 15px;
   font-weight: 800;
 }
-.modulos-texto small {
-  font-size: 12.5px;
-  color: var(--texto-2, #c9c2e8);
-}
 .modulos-categoria {
   flex: none;
   font-size: 11px;
   font-weight: 750;
-  color: var(--texto-2, #c9c2e8);
+  color: rgba(21, 2, 64, 0.6);
 }
 .modulos-seta {
   flex: none;
-  color: var(--texto-2, #c9c2e8);
+  color: rgba(21, 2, 64, 0.45);
+}
+.modulos-icone-treino {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
 }

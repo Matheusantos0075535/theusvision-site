@@ -1,0 +1,52 @@
+import { LogOut, Settings } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../../hub/auth'
+import { primeiroNome } from '../../lib/tempo'
+
+/** Engrenagem "Você": no Hoje e em todos os módulos (Shell), ao lado do som.
+ *  Fecha clicando fora ou com Esc. Sair mora aqui. */
+export function Engrenagem() {
+  const { acesso, sair } = useAuth()
+  const [aberto, setAberto] = useState(false)
+  const caixa = useRef<HTMLSpanElement>(null)
+  const nome = acesso ? primeiroNome(acesso.nome) : ''
+
+  useEffect(() => {
+    if (!aberto) return
+    const fora = (e: PointerEvent) => {
+      if (caixa.current && !caixa.current.contains(e.target as Node)) setAberto(false)
+    }
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAberto(false)
+    }
+    document.addEventListener('pointerdown', fora)
+    window.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('pointerdown', fora)
+      window.removeEventListener('keydown', tecla)
+    }
+  }, [aberto])
+
+  return (
+    <span className="engrenagem" ref={caixa}>
+      <button
+        type="button"
+        className="btn-icone"
+        onClick={() => setAberto((v) => !v)}
+        aria-label="Você e configurações"
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+      >
+        <Settings aria-hidden />
+      </button>
+      {aberto && (
+        <span className="engrenagem-menu" role="menu">
+          <span className="engrenagem-nome">{nome}</span>
+          <button role="menuitem" onClick={() => void sair()}>
+            <LogOut aria-hidden /> Sair
+          </button>
+        </span>
+      )}
+    </span>
+  )
+}
