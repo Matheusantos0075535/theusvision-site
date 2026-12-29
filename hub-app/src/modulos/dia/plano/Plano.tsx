@@ -658,7 +658,7 @@ export function Plano() {
         <div className="pl-quadro" data-foco={foco || undefined} data-arrastando={fantasma ? true : undefined}>
           <section className="pl-plano" data-alvo={alvo !== null || undefined} aria-label="Plano do dia">
             <div className="pl-plano-cab">
-              <h2>Plano do dia</h2>
+              <h2>O que manda no seu dia?</h2>
               <span className="pl-conta">
                 {feitos}/{plano.length}
               </span>
@@ -677,7 +677,7 @@ export function Plano() {
             <div className="pl-plano-lista" ref={colRef}>
               {plano.length === 0 && (
                 <div className="pl-plano-vazio" data-alvo={alvo !== null || undefined}>
-                  <b>Arraste blocos para cá</b>
+                  <b>Seu dia começa aqui</b>
                   <small>ou toque em → num bloco do restante</small>
                 </div>
               )}
@@ -722,7 +722,7 @@ export function Plano() {
           <section className="pl-captura" aria-label="Capturar">
             <div className="pl-captura-topo">
               <h2>
-                Capturar <small>{livres.length} soltos</small>
+                Tira da cabeça <small>{livres.length} soltos</small>
               </h2>
               <form
                 className="pl-rapido"

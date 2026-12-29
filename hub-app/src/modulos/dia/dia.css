@@ -1109,3 +1109,10 @@
     bottom: 24px;
   }
 }
+
+/* ===== redesign eclipse — abas da Caixa ===== */
+.dia-hero { border: 1px solid var(--borda-luminosa); border-radius: 28px; background: radial-gradient(80% 70% at 88% -20%, var(--eclipse-halo), transparent 64%), var(--vidro-cartao); }
+.dia-hero-data { font-size: clamp(30px,7vw,44px); letter-spacing: -.025em; }
+.dia-chip { min-height: 44px; border-radius: 999px; }
+.dia-chip[aria-pressed='true'] { background: #fff; color: #12002e; }
+.dia-item, .dia-prio { border-color: rgba(196,181,253,.16); background: rgba(255,255,255,.032); border-radius: 18px; }
