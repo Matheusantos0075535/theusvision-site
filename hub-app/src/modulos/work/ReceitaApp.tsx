@@ -5,7 +5,6 @@ import { GraficoColunas } from '../../components/compartilhado/Graficos'
 import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
 import { hojeBrasiliaIso } from '../../lib/tempo'
 import '../dia/dia.css'
-import { AvisoPrototipo } from '../prototipo/Aviso'
 import { numero, real, uid } from '../prototipo/estado'
 import '../prototipo/prototipo.css'
 import { ETAPAS, useWork, type Etapa } from './dados'
@@ -199,7 +198,6 @@ export default function ReceitaApp() {
   const ctx = useWork()
   return (
     <ShellModulo titulo="Receita e prospecção" abas={ABAS}>
-      <AvisoPrototipo aoRecomecar={ctx.recomecar} />
       <div style={{ height: 12 }} />
       <Routes>
         <Route index element={<Caixa ctx={ctx} />} />

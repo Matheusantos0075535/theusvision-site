@@ -1,0 +1,17 @@
+.cliente-cabeca{display:flex;align-items:center;gap:16px;margin:8px 0 22px}
+.cliente-cabeca img{width:64px;height:64px;border-radius:18px;object-fit:cover;background:#fff}
+.cliente-cabeca h2{margin:0;color:#fff}
+.cliente-cabeca p{margin:2px 0 0;color:var(--texto-2);font-weight:750}
+.cliente-resumo{color:#fff;font-weight:750;margin:0 0 14px}
+.cliente-contrato-btn{min-height:44px;display:inline-flex;align-items:center}
+.editorial-lista{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.editorial-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-radius:16px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);color:#fff}
+.editorial-item.falta{background:#fff;color:#150240;border-color:#fff}
+.editorial-item b{display:block}
+.editorial-item small{font-weight:750;opacity:.7}
+.editorial-mes-troca{display:flex;align-items:center;gap:14px;margin-top:16px;color:#fff}
+.editorial-mes-troca button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(196,181,253,.35);background:none;color:#fff;font-size:22px;cursor:pointer}
+.editorial-dia{position:relative;min-height:48px;border-radius:14px;border:1px solid rgba(196,181,253,.18);background:rgba(21,2,64,.45);color:#fff;font-weight:800;display:grid;place-items:center}
+.editorial-dia[data-hoje]{border-color:var(--sinal,#ff9f11);color:var(--sinal,#ff9f11)}
+.editorial-dia .led{position:absolute;bottom:6px}
+.editorial-falta{margin-top:18px;padding:14px 16px;border-radius:16px;background:#fff;color:#150240;font-weight:800}

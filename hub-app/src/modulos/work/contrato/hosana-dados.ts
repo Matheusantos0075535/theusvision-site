@@ -1,3 +1,4 @@
+import { LOGO_HOSANA } from '../../../hub/carinhas'
 import { useMemo } from 'react'
 import { uid } from '../../prototipo/estado'
 import { useContratoSincronizado } from './remoto'
@@ -5,7 +6,7 @@ import { useContratoSincronizado } from './remoto'
 export const IDENTIDADE_HOSANA = {
   nome: 'Dra. Hosana Moura',
   // Logo oficial servida pelo site dela (o arquivo também está em midia/logo-clientes/logo-hosana.png no clone local).
-  logo: 'https://dra-hosana-moura.netlify.app/logo-hm-completa.png',
+  logo: LOGO_HOSANA,
   cor: '#cfbda4',
   fundo: '#191410',
 } as const

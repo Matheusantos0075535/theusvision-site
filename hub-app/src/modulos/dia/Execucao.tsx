@@ -142,7 +142,7 @@ export function Execucao() {
             {fila.map((b) => (
               <li key={b.id}>
                 <CartaoSwipe feito={b.feito} aoConcluir={() => concluir(b)} aoAdiar={() => adiar(b)}>
-                  <span className="ex-ponto" style={{ background: corHex(b.cor) }} aria-hidden />
+                  <span className="ex-ponto" data-feito={b.feito || undefined} style={b.feito ? undefined : { background: corHex(b.cor) }} aria-hidden />
                   <span className="ex-textos">
                     <b>{b.titulo}</b>
                     <small>{[b.dia && b.dia < hoje ? 'veio de ontem · encaixado hoje' : null, b.hora, nomeEtiquetas(b)].filter(Boolean).join(' · ') || 'sem hora marcada'}</small>

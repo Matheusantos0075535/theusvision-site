@@ -1386,3 +1386,54 @@
 .hoje-depois li { display: flex; gap: 12px; align-items: baseline; color: var(--texto-2); font-size: 15.5px; }
 .hoje-depois span { min-width: 48px; font-weight: 850; color: #fff; font-variant-numeric: tabular-nums; }
 .hoje-protagonista .eclipse-proxima { margin-top: 20px; }
+
+/* Incremento enxuto 2026-12-29: stories, semana/mês, LED verde, curva do dia */
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(255,159,17,.55);flex:none}
+li[data-feito] .led,.led[data-verde]{background:#3ddc97;box-shadow:0 0 12px rgba(61,220,151,.95)}
+li[data-feito]{color:var(--texto-2)}
+.hoje-placares{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-weight:800;color:#fff}
+.hoje-placares span{color:var(--texto-2);font-weight:700}
+.hoje-placares b{color:var(--sinal)}
+.curva-dia{width:100%;height:54px;margin-top:16px}
+.curva-dia polyline{fill:none;stroke:rgba(167,139,250,.8);stroke-width:2}
+.curva-dia circle{fill:var(--sinal)}
+.curva-dia circle[data-feito]{fill:#3ddc97;filter:drop-shadow(0 0 6px rgba(61,220,151,.95))}
+.proxima-acao{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding:16px 18px;border-radius:20px;background:linear-gradient(120deg,rgba(255,159,17,.28),rgba(255,159,17,.10));border:1px solid rgba(255,159,17,.65);color:#fff;text-decoration:none;min-height:64px}
+.proxima-acao small{display:block;color:var(--sinal);font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.proxima-acao strong{font-size:clamp(19px,5vw,26px);line-height:1.1}
+.proxima-acao svg{width:26px;height:26px;flex:none}
+.stories-dia{margin-top:22px}
+.stories-fila{display:flex;gap:14px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:none}
+.story{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:#fff;cursor:pointer;min-width:64px}
+.story-anel{width:60px;height:60px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,var(--sinal),#9b7bff,var(--sinal));display:grid;place-items:center}
+.story[data-feito] .story-anel{background:conic-gradient(from 210deg,#3ddc97,#3ddc97)}
+.story-anel i{width:100%;height:100%;border-radius:50%;background:#1c0752;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:22px}
+.story small{font-size:12px;font-weight:750;color:var(--texto-2);max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story-detalhe{margin-top:8px;color:#fff}
+.planejamento{margin-top:26px}
+.planejamento-cabeca{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.planejamento-troca,.planejamento-ab{display:flex;gap:6px;align-items:center}
+.planejamento-troca button,.planejamento-ab button{min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(7,1,19,.5);color:var(--texto-2);font-weight:850;cursor:pointer}
+.planejamento-troca button[aria-pressed='true'],.planejamento-ab button[aria-pressed='true']{background:#fff;color:#150240}
+.planejamento-ab{margin:12px 0;color:var(--texto-2);font-weight:750;flex-wrap:wrap}
+.semana-grade{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;padding:0;margin:0}
+.semana-grade>li{border:1px solid rgba(196,181,253,.22);border-radius:18px;padding:12px;background:rgba(21,2,64,.45);min-height:118px}
+.semana-grade>li[data-hoje]{border-color:var(--sinal);box-shadow:0 0 0 1px rgba(255,159,17,.5),0 18px 36px -22px rgba(255,159,17,.7)}
+.semana-grade header{display:flex;justify-content:space-between;color:#fff;text-transform:uppercase;font-size:13px}
+.semana-grade header span{font-size:20px;font-weight:900}
+.semana-molde{color:var(--texto-2);font-size:12.5px;line-height:1.35;margin:6px 0}
+.semana-grade ul{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:13px;color:#fff}
+.semana-grade ul li{display:flex;gap:7px;align-items:baseline}
+.mes-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.mes-dow{text-align:center;color:var(--texto-2);font-size:12px;font-weight:850;text-transform:uppercase}
+.mes-grade button{position:relative;min-height:48px;border-radius:14px;border:1px solid rgba(196,181,253,.18);background:rgba(21,2,64,.45);color:#fff;font-weight:800;cursor:pointer;display:grid;place-items:center}
+.mes-grade button[data-hoje]{border-color:var(--sinal);color:var(--sinal)}
+.mes-grade button[data-aberto]{background:#fff;color:#150240}
+.mes-grade button .led{position:absolute;bottom:6px}
+.mes-dia{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;color:#fff}
+.mes-dia li{display:flex;gap:8px;align-items:baseline}
+
+/* Respiro aprovado 2026-12-29 */
+.inicio-miolo{display:grid;gap:34px}
+.inicio-miolo>section{margin-top:0}
+.planejamento{display:grid;gap:16px}

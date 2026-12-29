@@ -1,0 +1,15 @@
+.fin-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 26px}
+.fin-tres span{border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);border-radius:18px;padding:16px}
+.fin-tres small{display:block;color:var(--texto-2);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.fin-tres b{display:block;color:#fff;font-size:clamp(19px,5vw,27px);margin-top:6px}
+.fin-lista{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.fin-lista li{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);color:#fff;flex-wrap:wrap}
+.fin-lista li.executavel{background:#fff;color:#150240;border-color:#fff}
+.fin-lista li.feito{opacity:.65}
+.fin-lista li span:first-child{flex:1;display:grid;gap:2px;min-width:140px}
+.fin-lista small{font-weight:750;opacity:.7}
+.fin-etiqueta{font-style:normal;font-weight:900;font-size:12px;padding:5px 11px;border-radius:999px;background:rgba(255,159,17,.2);color:var(--sinal,#ff9f11)}
+.fin-botao{min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:var(--sinal,#ff9f11);color:#150240;font-weight:900;cursor:pointer}
+.fin-divida .fin-barra{flex-basis:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.fin-barra i{display:block;height:100%;background:#3ddc97;border-radius:99px}
+@media (max-width:560px){.fin-tres{gap:7px}.fin-tres span{padding:11px 8px;border-radius:16px}.fin-tres small{font-size:9.5px;letter-spacing:.14em}.fin-tres b{font-size:14.5px;white-space:nowrap}}

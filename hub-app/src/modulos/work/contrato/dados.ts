@@ -1,3 +1,4 @@
+import { LOGO_BOHA } from '../../../hub/carinhas'
 import { useMemo } from 'react'
 import { uid } from '../../prototipo/estado'
 import { useContratoSincronizado } from './remoto'
@@ -11,7 +12,7 @@ export const CORES_UNIDADES = ['#ff9f11', '#0e9594', '#e84393'] as const
  *  Próximos clientes fixos entram com um objeto igual a este. */
 export const IDENTIDADE_BOHA = {
   nome: 'Boha Fitness',
-  logo: '/midia/logo-clientes/logo-boha.png',
+  logo: LOGO_BOHA,
   cor: '#fff000',
   fundo: '#111318',
 } as const

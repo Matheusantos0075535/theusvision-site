@@ -5,7 +5,6 @@ import { Confete } from '../../components/compartilhado/Confete'
 import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
 import { formatarDataCurta, hojeBrasiliaIso } from '../../lib/tempo'
 import '../dia/dia.css'
-import { AvisoPrototipo } from '../prototipo/Aviso'
 import { uid } from '../prototipo/estado'
 import '../prototipo/prototipo.css'
 import { semanaDe, useWork } from './dados'
@@ -280,7 +279,6 @@ export default function ProcessosApp() {
   const ctx = useWork()
   return (
     <ShellModulo titulo="Construção do negócio" abas={ABAS}>
-      <AvisoPrototipo aoRecomecar={ctx.recomecar} />
       <div style={{ height: 12 }} />
       <Routes>
         <Route index element={<Caixa ctx={ctx} />} />

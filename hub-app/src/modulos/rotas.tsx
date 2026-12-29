@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 
 const DiaApp = lazy(() => import('./dia/DiaApp'))
 const TreinoApp = lazy(() => import('./treino/TreinoApp'))
+const DietaApp = lazy(() => import('./dieta/DietaApp'))
 const IdeiasApp = lazy(() => import('./ideias/IdeiasApp'))
 const FinancasApp = lazy(() => import('./financas/FinancasApp'))
 const CasaApp = lazy(() => import('./casa/CasaApp'))
@@ -31,6 +32,7 @@ function Lento({ children }: { children: ReactNode }) {
 export const ROTAS_MODULOS: { caminho: string; elemento: ReactNode }[] = [
   { caminho: '/dia/*', elemento: <Lento><DiaApp /></Lento> },
   { caminho: '/treino/*', elemento: <Lento><TreinoApp /></Lento> },
+  { caminho: '/dieta/*', elemento: <Lento><DietaApp /></Lento> },
   { caminho: '/ideias/*', elemento: <Lento><IdeiasApp /></Lento> },
   { caminho: '/financas/*', elemento: <Lento><FinancasApp /></Lento> },
   { caminho: '/casa/*', elemento: <Lento><CasaApp /></Lento> },

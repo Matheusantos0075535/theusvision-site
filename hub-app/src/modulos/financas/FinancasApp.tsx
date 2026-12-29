@@ -10,9 +10,11 @@ import { Fixas } from './telas/Fixas'
 import { Freio } from './telas/Freio'
 import { Futuro } from './telas/Futuro'
 import { Mes } from './telas/Mes'
+import { Resumo } from './telas/Resumo'
 
 const ABAS = [
-  { para: '/financas', rotulo: 'Mês', icone: Wallet, fim: true },
+  { para: '/financas', rotulo: 'Resumo', icone: Wallet, fim: true },
+  { para: '/financas/mes', rotulo: 'Mês', icone: Wallet },
   { para: '/financas/fixas', rotulo: 'Fixas', icone: CalendarClock },
   { para: '/financas/freio', rotulo: 'Freio', icone: Hourglass },
   { para: '/financas/dividas', rotulo: 'Dívidas', icone: HandCoins },
@@ -31,12 +33,13 @@ export default function FinancasApp() {
     <ShellModulo titulo="Finanças" abas={ABAS}>
       <FinProvider>
         <Routes>
-          <Route index element={<Mes />} />
+          <Route index element={<Resumo />} />
+          <Route path="mes" element={<Mes />} />
           <Route path="fixas" element={<Fixas />} />
           <Route path="freio" element={<Freio />} />
           <Route path="dividas" element={<Dividas />} />
           <Route path="metas" element={<Futuro />} />
-          <Route path="*" element={<Mes />} />
+          <Route path="*" element={<Resumo />} />
         </Routes>
       </FinProvider>
     </ShellModulo>

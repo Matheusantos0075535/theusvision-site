@@ -1171,3 +1171,6 @@
 .ex-capturado > svg { color: var(--sinal); flex: none; margin-top: 3px; }
 .ex-capturado p { color: var(--texto-2); font-size: 14.5px; margin: 4px 0 8px; }
 .ex-capturado ul { color: var(--texto-2); padding-left: 18px; font-size: 14.5px; }
+
+.ex-ponto[data-feito]{background:#3ddc97;box-shadow:0 0 14px rgba(61,220,151,.95)}
+.ex-check[aria-pressed='true']{background:#3ddc97;border-color:#3ddc97;color:#06281a;box-shadow:0 0 16px rgba(61,220,151,.7)}

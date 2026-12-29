@@ -3,7 +3,6 @@ import { Link, Route, Routes } from 'react-router-dom'
 import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
 import { diferencaDias, formatarDataCurta, hojeBrasiliaIso } from '../../lib/tempo'
 import '../dia/dia.css'
-import { AvisoPrototipo } from '../prototipo/Aviso'
 import '../prototipo/prototipo.css'
 import ContratoVivo, { LogoCliente } from './contrato/ContratoVivo'
 import Hosana, { LogoHosana } from './contrato/Hosana'
@@ -13,6 +12,7 @@ import { IDENTIDADE_HOSANA } from './contrato/hosana-dados'
 import { IDENTIDADE_BOHA } from './contrato/dados'
 import './contrato/contrato.css'
 import { STATUS_ENTREGA, useWork } from './dados'
+import { CLIENTES, ClienteDetalhe } from './ClienteDetalhe'
 
 type Ctx = ReturnType<typeof useWork>
 
@@ -31,7 +31,7 @@ function Clientes() {
     <div className="pt-tela">
       <Secao titulo="Quem precisa de você?">
         <Link
-          to="/clientes/contrato-vivo"
+          to="/clientes/boha"
           className="pt-card wk-cliente cv-card-cliente"
           style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_BOHA.cor, background: IDENTIDADE_BOHA.fundo }}
         >
@@ -167,13 +167,15 @@ export default function ClientesApp() {
   const ctx = useWork()
   return (
     <ShellModulo titulo="Clientes e entregas" abas={ABAS}>
-      <AvisoPrototipo aoRecomecar={ctx.recomecar} />
       <div style={{ height: 12 }} />
       <Routes>
         <Route index element={<Clientes />} />
+        <Route path="boha" element={<ClienteDetalhe cliente={CLIENTES[0]} />} />
+        <Route path="hosana" element={<ClienteDetalhe cliente={CLIENTES[2]} />} />
+        <Route path="estrelar" element={<ClienteDetalhe cliente={CLIENTES[1]} />} />
         <Route path="contrato-vivo" element={<ContratoVivo />} />
-        <Route path="hosana" element={<Hosana />} />
-        <Route path="estrelar" element={<Estrelar />} />
+        <Route path="hosana/contrato" element={<Hosana />} />
+        <Route path="estrelar/contrato" element={<Estrelar />} />
         <Route path="entregas" element={<Semana ctx={ctx} />} />
         <Route path="mensagens" element={<Mensagens />} />
         <Route path="*" element={<Clientes />} />

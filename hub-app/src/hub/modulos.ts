@@ -164,9 +164,10 @@ export const MODULOS: Modulo[] = [
     grupo: 'pilares',
     nome: 'Dieta',
     categoria: 'Alimentação',
-    descricao: 'Refeições e metas, do seu jeito.',
+    descricao: 'Refeições prováveis pela sua despensa.',
     icone: Apple,
-    status: 'em_breve',
+    status: 'disponivel',
+    rota: '/dieta',
     previa: {
       resumo: 'O espaço da sua alimentação. Ainda vou desenhar com você como ele deve funcionar.',
       itens: ['Refeições do dia', 'Metas e acompanhamento', 'Ligação com o Treino'],

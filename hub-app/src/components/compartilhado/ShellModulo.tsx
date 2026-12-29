@@ -2,6 +2,7 @@ import { ChevronLeft, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { BotaoSom } from '../ui/BotaoSom'
+import { BarraInferior } from '../../hub/BarraInferior'
 import { useRegistrarUso } from '../../lib/uso'
 import './compartilhado.css'
 
@@ -44,6 +45,7 @@ export function ShellModulo({
         ))}
       </nav>
       )}
+      <BarraInferior />
     </div>
   )
 }

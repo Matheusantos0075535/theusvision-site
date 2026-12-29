@@ -4,7 +4,6 @@ import { Numeros } from '../../components/compartilhado/Graficos'
 import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
 import { diferencaDias, formatarDataCurta, hojeBrasiliaIso } from '../../lib/tempo'
 import '../dia/dia.css'
-import { AvisoPrototipo } from '../prototipo/Aviso'
 import { real } from '../prototipo/estado'
 import '../prototipo/prototipo.css'
 import { ETAPAS, mesAtual, useWork } from './dados'
@@ -142,10 +141,8 @@ function Painel() {
 }
 
 export default function VisaoApp() {
-  const { recomecar } = useWork()
   return (
     <ShellModulo titulo="Visão do trabalho" abas={[{ para: '/visao', rotulo: 'Painel', icone: Gauge, fim: true }]}>
-      <AvisoPrototipo aoRecomecar={recomecar} />
       <div style={{ height: 12 }} />
       <Painel />
     </ShellModulo>

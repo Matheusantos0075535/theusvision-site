@@ -1,10 +1,11 @@
+import { LOGO_ESTRELAR } from '../../../hub/carinhas'
 import { useMemo } from 'react'
 import { uid } from '../../prototipo/estado'
 import { useContratoSincronizado } from './remoto'
 
 export const IDENTIDADE_ESTRELAR = {
   nome: 'Estrelar Perfumaria',
-  logo: '/midia/logo-clientes/logo-estrelar.png',
+  logo: LOGO_ESTRELAR,
   cor: '#ff1493',
   fundo: '#0d0d0f',
 } as const
