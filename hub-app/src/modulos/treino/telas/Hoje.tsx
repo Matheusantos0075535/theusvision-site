@@ -1,4 +1,5 @@
 import { CheckCircle2, ChevronRight, Clock, MoonStar, Play, Repeat2 } from 'lucide-react'
+import { ICONE_TREINO_ECLIPSE } from '../iconeEclipse'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
@@ -117,6 +118,7 @@ export function Hoje() {
   return (
     <div className="tr-hoje">
       <section className="dia-hero tr-hero">
+        <img className="tr-icone-eclipse" src={ICONE_TREINO_ECLIPSE} alt="" aria-hidden />
         <span className="dia-hero-tipo">
           Hoje · {SEMANA_LONGA[diaDaSemana(hoje)]}
         </span>
@@ -184,7 +186,7 @@ export function Hoje() {
         )}
       </section>
 
-      <Secao titulo={`Semana · ${feitosSemana} de ${perfil.dias_semana} treinos`}>
+      <Secao titulo={`Sua semana · ${feitosSemana} de ${perfil.dias_semana} treinos`}>
         <ol className="tr-semana">
           {Array.from({ length: 7 }, (_, i) => {
             const d = somarDias(domingo, i)
@@ -210,7 +212,7 @@ export function Hoje() {
       </Secao>
 
       {fichaHoje && !aberta && p?.tipo === 'treino' && (
-        <Secao titulo="Exercícios de hoje">
+        <Secao titulo="O que você vai levantar hoje?">
           <p className="dia-apoio">Toque num exercício para ver como funciona, o que trabalha e por que ele está no treino.</p>
           <ul className="tr-previa">
             {fichaHoje.itens.map((it, i) => {
@@ -236,7 +238,7 @@ export function Hoje() {
         </Secao>
       )}
 
-      <Secao titulo="Próximos dias">
+      <Secao titulo="E depois?">
         <ul className="tr-proximos">
           {proximos.map(({ d, p: x }) => (
             <li key={d}>
