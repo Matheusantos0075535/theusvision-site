@@ -288,7 +288,7 @@ export function Mes() {
         </Secao>
       )}
 
-      <Secao titulo="Por categoria">
+      <Secao titulo="Pra onde foi?">
         <div className="fin-secao-acao">
           <button className="btn btn-fantasma" onClick={() => setLimites(true)}>
             <SlidersHorizontal aria-hidden /> {comLimite.length ? 'Ajustar limites' : 'Definir limites'}
@@ -321,7 +321,7 @@ export function Mes() {
         {r.totalGastos === 0 && comLimite.length === 0 && <p className="vazio">Nenhum gasto neste mês.</p>}
       </Secao>
 
-      <Secao titulo="Entradas do mês">
+      <Secao titulo="O que entrou?">
         <div className="pt-card">
           {r.entradas.length === 0 ? (
             <small>Nada entrou ainda neste mês.</small>
@@ -335,7 +335,7 @@ export function Mes() {
         </div>
       </Secao>
 
-      <Secao titulo="Gastos do mês">
+      <Secao titulo="O que saiu?">
         <div className="pt-card">
           {r.gastos.length === 0 ? (
             <small>Nenhum gasto lançado.</small>

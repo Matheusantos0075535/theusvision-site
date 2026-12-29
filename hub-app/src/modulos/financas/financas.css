@@ -396,3 +396,25 @@
   background: rgba(61, 23, 115, 0.07);
   border-color: transparent;
 }
+
+/* ===== redesign eclipse — Finanças ===== */
+.fin-hero { position: relative; overflow: hidden; }
+.fin-hero::after {
+  content: ''; position: absolute; pointer-events: none;
+  width: 340px; aspect-ratio: 1; border-radius: 50%; right: -130px; top: -210px;
+  background: var(--eclipse-disco); border: 1px solid var(--eclipse-anel);
+  box-shadow: 0 0 54px 10px var(--eclipse-halo), inset 0 0 44px rgba(91,43,255,.3);
+}
+.fin-hero .dia-hero-data { position: relative; z-index: 1; font-size: clamp(28px,6.5vw,40px); }
+.fin-hero .dia-hero-data span { display: block; font-size: clamp(52px,14vw,84px); line-height: .95; letter-spacing: -.04em; color: #fff; }
+.fin-hero .dia-hero-data span[data-negativo] { color: #ff8a8a; }
+.fin-mini { position: relative; z-index: 1; }
+.fin-mini b { font-size: 19px; }
+.fin-hero-botoes .btn { min-height: 60px; border-radius: 999px; font-size: 18px; }
+.fin-pag, .fin-fixa { border: 1px solid rgba(196,181,253,.16); background: rgba(255,255,255,.032); border-radius: 20px; }
+.fin-pag b { font-size: 22px; }
+.fin-cal-dia { min-height: 52px; border-radius: 16px; }
+.fin-cal-dia[data-hoje] { box-shadow: inset 0 0 0 2px var(--sinal); }
+.fin-cal-dia[aria-pressed='true'] { background: #fff; color: #12002e; }
+.fin-tipo { min-height: 64px; border-radius: 18px; }
+.fin-tipo[aria-pressed='true'] { background: #fff; color: #12002e; }
