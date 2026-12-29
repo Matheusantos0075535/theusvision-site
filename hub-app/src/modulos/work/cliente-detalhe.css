@@ -1,6 +1,6 @@
 .cliente-cabeca{display:flex;align-items:center;gap:16px;margin:8px 0 22px}
-.cliente-voltar{display:inline-flex;align-items:center;min-height:44px;color:var(--texto-2);font-weight:850;text-decoration:none}
-.cliente-logo{display:grid;place-items:center;width:148px;height:72px;flex:none;border-radius:18px;overflow:hidden;padding:8px}
+.cliente-voltar{display:inline-flex;align-items:center;align-self:flex-start;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(21,2,64,.45);color:#fff;font-weight:850;text-decoration:none}
+.cliente-logo{display:grid;place-items:center;width:56px;height:56px;flex:none;border-radius:16px;overflow:hidden;padding:6px}
 .cliente-logo img{max-width:100%;max-height:100%;object-fit:contain}
 .editorial-acao{text-decoration:none;margin-top:14px}
 .editorial-abrir{font-weight:900;color:#b85c00;white-space:nowrap}
@@ -13,10 +13,9 @@
 .semana-dia-btn span{font-size:20px;font-weight:900}
 .led[data-status='publicado']{background:#3ddc97;box-shadow:0 0 12px rgba(61,220,151,.95)}
 .led[data-status='agendado']{background:#6db3ff;box-shadow:0 0 12px rgba(109,179,255,.8)}
-.led[data-status='falta'],.led[data-status='rascunho']{background:#ffa028;box-shadow:0 0 12px rgba(255,160,40,.8)}
-.clientes-lista{display:grid;gap:12px}
-.clientes-lista .cv-card-cliente{margin:0!important}
-@media (max-width:560px){.cliente-logo{width:118px;height:62px}.cliente-cabeca{gap:12px}}
+.led[data-status='rascunho']{background:#ffa028;box-shadow:0 0 12px rgba(255,160,40,.8)}
+.led[data-status='falta']{background:#ff5d5d;box-shadow:0 0 12px rgba(255,93,93,.8)}
+@media (max-width:560px){.cliente-cabeca{gap:12px}}
 .cliente-cabeca h2{margin:0;color:#fff}
 .cliente-cabeca p{margin:2px 0 0;color:var(--texto-2);font-weight:750}
 .cliente-resumo{color:#fff;font-weight:750;margin:0 0 14px}
@@ -29,9 +28,9 @@
 .editorial-item small{font-weight:750;opacity:.7}
 .editorial-mes-troca{display:flex;align-items:center;gap:14px;margin-top:16px;color:#fff}
 .editorial-mes-troca button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(196,181,253,.35);background:none;color:#fff;font-size:22px;cursor:pointer}
-.editorial-dia{position:relative;min-height:48px;border-radius:14px;border:1px solid rgba(196,181,253,.18);background:rgba(21,2,64,.45);color:#fff;font-weight:800;display:grid;place-items:center;cursor:pointer;font:inherit}
+.editorial-dia{position:relative;min-height:56px;border-radius:14px;border:1px solid rgba(196,181,253,.18);background:rgba(21,2,64,.45);color:#fff;font-weight:800;display:grid;place-items:center;cursor:pointer;font:inherit}
 .editorial-dia[data-hoje]{border-color:var(--sinal,#ff9f11);color:var(--sinal,#ff9f11)}
-.editorial-dia .led{position:absolute;bottom:6px}
+.editorial-dia .led{position:absolute;bottom:8px;width:12px;height:12px}
 .editorial-dia-ref{margin:16px 0 0;color:#fff;font-weight:850;text-transform:capitalize}
 /* Locais (antes só existiam no CSS da home — módulo não pode depender dele) */
 .led{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(255,159,17,.55);flex:none}
@@ -48,3 +47,33 @@
 .semana-grade ul li{display:flex;gap:7px;align-items:baseline}
 .mes-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
 .mes-dow{text-align:center;color:var(--texto-2);font-size:12px;font-weight:850;text-transform:uppercase}
+/* Lista de clientes + cabeçalho no corpo (protótipo aprovado) */
+.wk-cabeca{margin:4px 0 2px}
+.wk-kicker{margin:0;color:var(--laranja,#ffa028);font-size:12.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+.wk-h1{margin:2px 0 0;color:#fff;font-size:clamp(28px,8vw,38px);font-style:italic;line-height:1.05}
+.clientes-lista{display:grid;gap:12px}
+.cliente-linha{display:flex;align-items:center;gap:14px;padding:19px;border-radius:20px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);color:#fff;text-decoration:none}
+.cliente-avatar{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:14px;overflow:hidden;padding:5px}
+.cliente-avatar img{max-width:100%;max-height:100%;object-fit:contain}
+.cliente-linha-texto{flex:1;display:grid;gap:1px;min-width:0}
+.cliente-linha-texto b{font-size:19px;line-height:1.15}
+.cliente-linha-texto small{color:var(--texto-2);font-weight:700}
+.cliente-linha-texto em{font-style:normal;color:var(--laranja,#ffa028);font-weight:900}
+.cliente-chevron{font-size:26px;font-weight:800;color:var(--texto-2);flex:none}
+/* Próxima tarefa: cartão branco grande */
+.proxima-tarefa{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:22px 19px;border-radius:20px;background:#fff;color:#150240;text-decoration:none}
+.proxima-tarefa>span:first-child{display:grid;gap:2px;flex:1;min-width:160px}
+.proxima-tarefa b{font-size:20px;line-height:1.2}
+.proxima-tarefa small{font-weight:750;opacity:.65}
+/* Pílulas de status do editorial */
+.status-pilula{font-style:normal;font-weight:900;font-size:12px;padding:5px 11px;border-radius:999px;white-space:nowrap;flex:none}
+.status-pilula[data-status='publicado']{background:rgba(61,220,151,.2);color:#3ddc97}
+.status-pilula[data-status='agendado']{background:rgba(109,179,255,.2);color:#6db3ff}
+.status-pilula[data-status='rascunho']{background:rgba(255,160,40,.22);color:#ffb84d}
+.status-pilula[data-status='falta']{background:rgba(255,93,93,.2);color:#ff8585}
+.editorial-item.falta .status-pilula[data-status='rascunho']{background:#ffe3b3;color:#7a3d00}
+.editorial-item.falta .status-pilula[data-status='falta']{background:#ffd9d9;color:#8f1d1d}
+.proxima-tarefa .status-pilula[data-status='publicado']{background:#d8f7e8;color:#0c6b42}
+.proxima-tarefa .status-pilula[data-status='agendado']{background:#dcecfd;color:#14508f}
+.proxima-tarefa .status-pilula[data-status='rascunho']{background:#ffe3b3;color:#7a3d00}
+.proxima-tarefa .status-pilula[data-status='falta']{background:#ffd9d9;color:#8f1d1d}

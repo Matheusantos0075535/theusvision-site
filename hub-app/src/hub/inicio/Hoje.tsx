@@ -1,4 +1,4 @@
-import { Bookmark, Check, MoreHorizontal, X } from 'lucide-react'
+import { ArrowRight, Bookmark, CalendarClock, Check, MoreHorizontal, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
@@ -19,6 +19,7 @@ type Story = {
   tipo: TipoStory
   badge: '!' | '✓' | '★' | 'i'
   rotulo: string
+  hora?: string
   carinha: string
   bloco?: Bloco
   agrupados?: Bloco[]
@@ -135,6 +136,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
         tipo: 'aviso',
         badge: '★',
         rotulo: `${feriado.slice(8)}/${feriado.slice(5, 7)}`,
+        hora: `${feriado.slice(8)}/${feriado.slice(5, 7)}`,
         carinha: MUSE,
       })
     }
@@ -150,6 +152,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
       tipo,
       badge: badgeDe(tipo),
       rotulo,
+      hora: b.hora?.slice(0, 5),
       carinha: carinhaDe(nomeEt(b), b.titulo),
       bloco: b,
     })
@@ -251,18 +254,22 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
           <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} onClick={() => { tocar('abrir'); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.titulo}>
             <span className="story-anel2">
               <img src={s.carinha} alt="" />
-              <em aria-hidden>{s.badge}</em>
+              <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
+              {s.hora && <span className="story-hora">{s.hora}</span>}
             </span>
-            <small>{s.rotulo}</small>
+            <small>{s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito' : 'Aviso'}</small>
           </button>
         ))}
       </section>
 
       {atual && (
         <div className="flashcard" data-tipo={atual.tipo} role="dialog" aria-modal="true" aria-label={atual.titulo}>
+          <img className="flashcard-arte" src={atual.carinha} alt="" aria-hidden />
+          <div className="flashcard-veu" aria-hidden />
           <div className="flashcard-barras" aria-hidden>
             {stories.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
           </div>
+          <span className="flashcard-etiqueta">{atual.tipo === 'acao' || atual.agrupados ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
           <div className="flashcard-acoes">
             {podeSalvar && (
               <button
@@ -275,47 +282,51 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
                 <Bookmark aria-hidden fill={salvos.has(atual.id) ? 'currentColor' : 'none'} />
               </button>
             )}
-            {atual.bloco && (
-              <button
-                data-sem-som
-                className="flashcard-icone"
-                onClick={() => { tocar(menuAberto ? 'fechar' : 'abrir'); setMenuAberto((v) => !v) }}
-                aria-label="Mais opções"
-                aria-haspopup="menu"
-                aria-expanded={menuAberto}
-              >
-                <MoreHorizontal aria-hidden />
-              </button>
-            )}
             <button data-sem-som className="flashcard-icone" onClick={fechar} aria-label="Fechar"><X aria-hidden /></button>
           </div>
           {menuAberto && atual.bloco && (
             <div className="flashcard-menu" role="menu" aria-label="Incluir num dia">
               <span className="flashcard-menu-titulo">Incluir num dia</span>
+              <div className="flashcard-chips">
               {Array.from({ length: 7 }, (_, i) => somarDias(hoje, i + 1)).map((d) => (
                 <button key={d} data-sem-som role="menuitem" onClick={() => void incluirNumDia(d)}>
                   {d === somarDias(hoje, 1) ? 'Amanhã' : `${DIAS[diaDaSemana(d)]}`}
                   <small>{d.slice(8)}/{d.slice(5, 7)}</small>
                 </button>
               ))}
+              </div>
             </div>
           )}
           {/* Zonas laterais largas e discretas, sem chevron permanente. */}
           <button data-sem-som className="flashcard-lado esq" onClick={voltar} aria-label="Anterior" />
           <button data-sem-som className="flashcard-lado dir" onClick={avancar} aria-label="Próximo" />
-          <div className="flashcard-cena" aria-hidden>
-            <img className="flashcard-carinha" src={atual.carinha} alt="" />
-          </div>
           <div className="flashcard-texto">
-            <span className="flashcard-etiqueta">{atual.tipo === 'acao' || atual.agrupados ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
             <h2>{atual.titulo}</h2>
-            {atual.agrupados
-              ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
-              : <p>{atual.subtitulo}</p>}
+            <p className="flashcard-frase">{atual.subtitulo}</p>
+            <div className="flashcard-caixa">
+              <span>{atual.tipo === 'acao' || atual.agrupados ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
+              {atual.agrupados
+                ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
+                : <p>{atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.subtitulo}</p>}
+            </div>
             {erroSalvar && <p className="flashcard-erro" role="status">Não consegui salvar agora.</p>}
-            <button data-sem-som className="flashcard-botao" onClick={() => void agir()}>
-              {atual.tipo === 'acao' && !atual.agrupados ? 'Feito' : 'Entendi'}
-            </button>
+            <div className="flashcard-cta">
+              <button data-sem-som className="flashcard-botao" onClick={() => void agir()}>
+                {atual.tipo === 'acao' && !atual.agrupados ? 'Feito ✓' : 'Entendi'}
+              </button>
+              {atual.bloco && (
+                <button
+                  data-sem-som
+                  className="flashcard-mais"
+                  onClick={() => { tocar(menuAberto ? 'fechar' : 'abrir'); setMenuAberto((v) => !v) }}
+                  aria-label="Incluir num dia"
+                  aria-haspopup="menu"
+                  aria-expanded={menuAberto}
+                >
+                  <MoreHorizontal aria-hidden />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -390,14 +401,26 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
         className={b.feito ? 'plano-item feito' : 'plano-item'}
         style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform 240ms ease' : 'none' }}
       >
-        <button data-sem-som className="plano-check" onClick={() => void alternar()} aria-label={b.feito ? `Reabrir ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
-          {b.feito && <Check aria-hidden />}
-        </button>
-        <Link to={rotaDestino(b.titulo, nomes)} className="plano-texto">
-          <b>{b.titulo}</b>
-          {b.hora && <small>{b.hora.slice(0, 5)}</small>}
-        </Link>
-        <i className="led" data-verde={b.feito || undefined} aria-hidden />
+        <span className="plano-hora">
+          <i className="led" data-verde={b.feito || undefined} aria-hidden />
+          <small>{b.hora ? b.hora.slice(0, 5) : '—'}</small>
+        </span>
+        <span className="plano-corpo">
+          <Link to={rotaDestino(b.titulo, nomes)} className="plano-texto">
+            <b>{b.titulo}</b>
+            <small>{nomes.length ? nomes.join(' · ') : b.feito ? 'Feito ✓' : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Sem hora marcada'}</small>
+          </Link>
+          <span className="plano-chips">
+            <button data-sem-som className="plano-chip" data-feito={b.feito || undefined} onClick={() => void alternar()} aria-label={b.feito ? `Reabrir ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
+              {b.feito ? 'Feito ✓' : 'Feito'}
+            </button>
+            {!b.feito && (
+              <button data-sem-som className="plano-chip plano-chip-adiar" onClick={() => void adiar()} aria-label={`Adiar pra amanhã: ${b.titulo}`}>
+                Adiar
+              </button>
+            )}
+          </span>
+        </span>
       </div>
     </li>
   )
@@ -425,8 +448,104 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, mover }: {
           ))}
         </ul>
       )}
+      <p className="planejamento-legenda">
+        <span><i className="led" aria-hidden /> pendente</span>
+        <span><i className="led" data-verde aria-hidden /> feito</span>
+        <span>★ feriado</span>
+      </p>
       {elemento}
     </section>
+  )
+}
+
+/** Próxima ação do hero (protótipo): ícone 52×46, subtítulo, "Feito ✓"
+ *  laranja largura total no mobile conclui de verdade; Abrir é secundário.
+ *  Fiar no Inicio.tsx no lugar do Link .next-action. */
+export function ProximaAcaoHero({ bloco, etiquetas, marcar }: {
+  bloco: Bloco
+  etiquetas: Etiqueta[]
+  marcar: (id: string, f: boolean) => Promise<boolean>
+}) {
+  const { mostrar, elemento } = useDesfazer()
+  const nomes = bloco.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
+  const concluir = async () => {
+    tocar('marcar'); tremer(14)
+    if (await marcar(bloco.id, true)) mostrar(`Feito: ${bloco.titulo}`, () => void marcar(bloco.id, false))
+  }
+  return (
+    <div className="next-action">
+      <span className="next-icone" aria-hidden><CalendarClock /></span>
+      <span className="next-txt">
+        <span className="next-when">Próxima ação{bloco.hora ? ` · ${bloco.hora.slice(0, 5)}` : ''}</span>
+        <span className="next-title">{bloco.titulo}</span>
+        <span className="next-sub">{nomes.length ? nomes.join(' · ') : bloco.hora ? `Às ${bloco.hora.slice(0, 5)} de hoje` : 'Sem hora marcada — quando der'}</span>
+      </span>
+      <Link className="next-abrir" to={rotaDestino(bloco.titulo, nomes)}>Abrir <ArrowRight aria-hidden size={16} /></Link>
+      <button data-sem-som className="done-btn" onClick={() => void concluir()}>Feito ✓</button>
+      {elemento}
+    </div>
+  )
+}
+
+/** Progresso dentro do painel do hero. */
+export function ProgressoHero({ blocosHoje }: { blocosHoje: Bloco[] }) {
+  const total = blocosHoje.length
+  const feitos = blocosHoje.filter((b) => b.feito).length
+  const pct = total ? Math.round((feitos / total) * 100) : 0
+  const texto = total === 0
+    ? 'Dia livre — nada na fila.'
+    : feitos === total
+      ? `Tudo feito ✓ ${feitos}/${total} ${pct}%`
+      : feitos === 0
+        ? `Bora começar o primeiro? ${feitos}/${total} ${pct}%`
+        : `Já foi ${feitos} de ${total} — segue o baile. ${feitos}/${total} ${pct}%`
+  return (
+    <div className="hero-progresso">
+      <p>{texto}</p>
+      <div className="pctbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso do dia">
+        <i style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  )
+}
+
+/** "Seu dia das 6h às 22h": linha reta, LEDs tocáveis, detalhe da tarefa. */
+export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
+  const comHora = blocosHoje.filter((b) => b.hora).slice()
+    .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
+  const semHora = blocosHoje.length - comHora.length
+  const [sel, setSel] = useState<string | null>(null)
+  const atual = comHora.find((b) => b.id === sel) ?? comHora.find((b) => !b.feito) ?? comHora[comHora.length - 1]
+  const pos = (hora: string) => {
+    const min = Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
+    return Math.max(0, Math.min(100, ((min - 360) / (1320 - 360)) * 100))
+  }
+  return (
+    <div className="linha-dia">
+      <p className="linha-dia-titulo">Seu dia das 6h às 22h</p>
+      <div className="linha-dia-trilho">
+        {comHora.map((b) => (
+          <button
+            key={b.id}
+            data-sem-som
+            className="linha-dia-led"
+            data-verde={b.feito || undefined}
+            data-sel={atual?.id === b.id || undefined}
+            style={{ left: `${pos(b.hora!)}%` }}
+            onClick={() => { tocar('abrir'); setSel(b.id) }}
+            aria-label={`${b.hora!.slice(0, 5)} ${b.titulo}${b.feito ? ', feito' : ''}`}
+            aria-pressed={atual?.id === b.id}
+          />
+        ))}
+      </div>
+      <div className="linha-dia-escala" aria-hidden><span>6h</span><span>12h</span><span>18h</span><span>22h</span></div>
+      <p className="linha-dia-detalhe" role="status">
+        {atual
+          ? `${atual.hora!.slice(0, 5)} · ${atual.titulo}${atual.feito ? ' — feito ✓' : ''}`
+          : 'Sem blocos com hora hoje.'}
+        {semHora > 0 ? ` (+${semHora} sem hora)` : ''}
+      </p>
+    </div>
   )
 }
 
@@ -517,8 +636,13 @@ export function SemanaMes({ blocos, hoje, adicionar, remover }: {
     )
   }
 
+  const feriadoSemana = semana.find((d) => ehFeriado(d))
   return (
     <section className="planejamento" aria-label="Semana e mês">
+      <div className="planejamento-pilulas">
+        <span className="pilula-hoje">HOJE · {hoje.slice(8)}/{hoje.slice(5, 7)}</span>
+        {feriadoSemana && <span className="pilula-feriado">★ {feriadoSemana.slice(8)}/{feriadoSemana.slice(5, 7)} FERIADO</span>}
+      </div>
       <div className="planejamento-cabeca">
         <h2>{vista === 'semana' ? 'Semana' : `${nomeMes[0].toUpperCase() + nomeMes.slice(1)} ${mesRef.slice(0, 4)}`}</h2>
         {vista === 'mes' && (

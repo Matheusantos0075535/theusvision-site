@@ -89,8 +89,9 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
   const [diaRef, setDiaRef] = useState(hoje)
   const [semanaRef, setSemanaRef] = useState(hoje)
   const [contratoAberto, setContratoAberto] = useState(false)
-  // Próxima tarefa: UM só item. O que depende dele (falta/rascunho) em
-  // branco com ação; agendado é informação roxa, nunca branco.
+  // Próxima tarefa: UM só item, cartão branco grande (protótipo aprovado).
+  // O que depende dele (falta/rascunho) vem primeiro, com ação; agendado
+  // só protagoniza quando não há nada dependendo dele.
   const ordenados = [...cliente.posts].sort((a, b) => a.dia.localeCompare(b.dia))
   const dependeDele = ordenados.find((p) => p.status === 'falta' || p.status === 'rascunho')
   const agendado = ordenados.find((p) => p.status === 'agendado' && p.dia >= hoje)
@@ -104,15 +105,19 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
     setMesRef(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`)
   }
   const led = (status: PostEditorial['status']) => <i className="led" data-status={status} aria-hidden />
+  const pilula = (status: PostEditorial['status']) => (
+    <em className="status-pilula" data-status={status}>{ROTULO[status]}</em>
+  )
   const linha = (p: PostEditorial) => (
     <li key={`${p.dia}-${p.titulo}`} className={p.status === 'falta' || p.status === 'rascunho' ? 'editorial-item falta' : 'editorial-item'}>
-      <span><b>{p.titulo}</b><small>{p.dia.slice(8)}/{p.dia.slice(5, 7)} · {ROTULO[p.status]}</small></span>
-      {led(p.status)}
+      <span><b>{p.titulo}</b><small>{p.dia.slice(8)}/{p.dia.slice(5, 7)}</small></span>
+      {pilula(p.status)}
     </li>
   )
+  const postsDoMes = ordenados.filter((p) => p.dia.startsWith(mesRef))
   return (
     <div className="pt-tela">
-      <Link to="/clientes" className="cliente-voltar">‹ Clientes</Link>
+      <Link to="/clientes" className="cliente-voltar">← Todos os clientes</Link>
       <header className="cliente-cabeca">
         <span className="cliente-logo" style={{ background: cliente.fundoLogo }}>
           <img src={cliente.logo} alt="" />
@@ -121,21 +126,23 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
       </header>
       <Secao titulo="Próxima tarefa">
         {dependeDele ? (
-          <Link to={cliente.contratoPara} className="editorial-item falta editorial-acao">
-            <span><b>{dependeDele.titulo}</b><small>{dependeDele.dia.slice(8)}/{dependeDele.dia.slice(5, 7)} · {ROTULO[dependeDele.status]}</small></span>
+          <Link to={cliente.contratoPara} className="proxima-tarefa editorial-acao">
+            <span><b>{dependeDele.titulo}</b><small>{dependeDele.dia.slice(8)}/{dependeDele.dia.slice(5, 7)}</small></span>
+            {pilula(dependeDele.status)}
             <span className="editorial-abrir">Abrir →</span>
           </Link>
         ) : cliente.faltaElaborar ? (
-          <div className="editorial-item falta">
+          <div className="proxima-tarefa">
             <span><b>Falta elaborar</b><small>{cliente.faltaElaborar}</small></span>
+            {pilula('falta')}
           </div>
         ) : agendado ? (
-          <div className="editorial-item">
-            <span><b>{agendado.titulo}</b><small>{agendado.dia.slice(8)}/{agendado.dia.slice(5, 7)} · agendado</small></span>
-            {led('agendado')}
+          <div className="proxima-tarefa">
+            <span><b>{agendado.titulo}</b><small>{agendado.dia.slice(8)}/{agendado.dia.slice(5, 7)}</small></span>
+            {pilula('agendado')}
           </div>
         ) : (
-          <p className="vazio">Nada pendente.</p>
+          <div className="proxima-tarefa"><span><b>Nada pendente.</b></span></div>
         )}
       </Secao>
       <Secao titulo="Contrato">
@@ -232,6 +239,9 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
                 )
               })}
             </div>
+            <ul className="editorial-lista">
+              {postsDoMes.length ? postsDoMes.map(linha) : <li className="vazio">Nada neste mês.</li>}
+            </ul>
           </>
         )}
       </Secao>

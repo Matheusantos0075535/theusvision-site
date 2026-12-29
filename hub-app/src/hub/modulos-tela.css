@@ -1,10 +1,81 @@
-/* Tela /modulos: lista categorizada simples, sem grade protagonizando. */
-.modulos-modo {
-  margin-top: 26px;
+/* Tela /modulos igual ao protótipo aprovado: kicker + H1 no corpo,
+   Biblioteca primeiro, cartão DuoNoSmkg, linhas escuras translúcidas
+   (branco só executável — aqui nada é branco) e limbo recolhido no fim. */
+.modulos-cabeca { margin-bottom: 6px; }
+.modulos-kicker {
+  margin: 0;
+  color: #ff9f11;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
-.modulos-modo:first-child {
-  margin-top: 0;
+.modulos-h1 {
+  margin: 4px 0 4px;
+  font-size: clamp(28px, 7vw, 38px);
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 1.05;
 }
+
+.modulos-secao { margin-top: 26px; }
+.modulos-titulo-secao { font-size: clamp(20px, 5vw, 25px); font-weight: 800; line-height: 1.15; margin: 0 0 12px; }
+
+/* Cartão DuoNoSmkg: placar + "Resisti hoje" (componente do módulo dnsmk,
+   estilizado só aqui dentro para não importar o dnsmk.css inteiro). */
+.modulos-duo {
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  border-radius: 20px;
+  padding: 16px;
+  background:
+    radial-gradient(520px 260px at 94% -14%, rgba(124, 92, 255, 0.28), transparent 62%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 55%),
+    rgba(21, 2, 64, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 42px rgba(2, 0, 24, 0.45);
+  display: grid;
+  justify-items: start;
+}
+.modulos-duo-rotulo { font-size: 11px; font-weight: 850; letter-spacing: 0.14em; text-transform: uppercase; color: var(--texto-2, #c9c2e8); }
+.modulos-duo-numero { font-size: clamp(34px, 9vw, 44px); font-weight: 900; line-height: 1.05; }
+.modulos-duo-unidade { font-size: 17px; font-weight: 800; color: var(--texto-2, #c9c2e8); }
+.modulos-duo-sub { color: var(--texto-2, #c9c2e8); font-weight: 700; font-size: 14px; }
+.modulos-duo-nota { margin: 12px 0 0; color: var(--texto-2, #c9c2e8); font-size: 14.5px; font-weight: 700; }
+.modulos-duo-abrir {
+  margin-top: 14px;
+  display: inline-flex; align-items: center; gap: 2px;
+  min-height: 44px;
+  color: #ffb84d;
+  font-weight: 850;
+  text-decoration: none;
+}
+.modulos-duo .dn-resisti { width: 100%; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(196, 181, 253, 0.18); }
+.modulos-duo .dn-resisti-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.modulos-duo .dn-resisti-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.modulos-duo .dn-resisti-titulo svg { width: 19px; height: 19px; color: #3ddc97; }
+.modulos-duo .dn-resisti-cab small { color: var(--texto-2, #c9c2e8); font-size: 13px; }
+.modulos-duo .dn-resisti-nota { margin: 6px 0 10px; color: var(--texto-2, #c9c2e8); font-size: 14.5px; }
+.modulos-duo .dn-resisti-btn { min-height: 44px; }
+.modulos-duo .dn-resisti-form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.modulos-duo .dn-resisti-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.modulos-duo .dn-resisti-tag {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: rgba(9, 5, 34, 0.5);
+  color: var(--texto-2, #c9c2e8);
+  font-weight: 750;
+  cursor: pointer;
+}
+.modulos-duo .dn-resisti-tag[aria-pressed='true'] { background: rgba(61, 220, 151, 0.2); border-color: #3ddc97; color: #fff; }
+.modulos-duo .dn-resisti-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.modulos-duo .dn-resisti-acoes .btn { min-height: 44px; }
+.modulos-duo .dn-resisti-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; color: var(--texto-2, #c9c2e8); font-size: 13.5px; }
+.modulos-duo .dn-resisti-lista li { display: flex; gap: 8px; flex-wrap: wrap; }
+.modulos-duo .dn-resisti-lista b { color: #fff; }
+
+.modulos-modo { margin-top: 26px; }
 .modulos-modo > h2 {
   font-size: 13px;
   font-weight: 850;
@@ -13,18 +84,15 @@
   color: var(--texto-2, #c9c2e8);
   margin: 0 0 10px;
 }
-.modulos-grupo > h3 {
-  font-size: 15px;
-  font-weight: 800;
-  margin: 16px 0 8px;
-}
-.modulos-grupo ul {
+.modulos-grupo > h3 { font-size: 15px; font-weight: 800; margin: 16px 0 8px; }
+.modulos-grupo ul, .modulos-limbo ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 8px;
 }
+/* Linha escura translúcida: navegar não é executar, então não é branca. */
 .modulos-item {
   display: flex;
   align-items: center;
@@ -32,10 +100,9 @@
   min-height: 60px;
   padding: 10px 14px;
   border-radius: 18px;
-  border: 1px solid #fff;
-  background: #fff;
-  color: #150240;
-  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  background: rgba(19, 9, 60, 0.55);
+  color: #fff;
   text-decoration: none;
 }
 .modulos-icone {
@@ -46,37 +113,45 @@
   height: 40px;
   flex: none;
   border-radius: 12px;
-  background: rgba(124, 92, 255, 0.16);
-  color: #3d1773;
+  background: rgba(124, 92, 255, 0.18);
+  color: #c4b5fd;
 }
-.modulos-texto {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  flex: 1;
-}
-.modulos-texto b {
-  font-size: 15px;
-  font-weight: 800;
-}
-.modulos-categoria {
-  flex: none;
-  font-size: 11px;
-  font-weight: 750;
-  color: rgba(21, 2, 64, 0.6);
-}
-.modulos-seta {
-  flex: none;
-  color: rgba(21, 2, 64, 0.45);
-}
-.modulos-icone-treino {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  object-fit: cover;
-}
+.modulos-texto { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.modulos-texto b { font-size: 15px; font-weight: 800; }
+.modulos-categoria { flex: none; font-size: 11px; font-weight: 750; color: var(--texto-2, #c9c2e8); }
+.modulos-seta { flex: none; color: rgba(239, 234, 247, 0.45); }
+.modulos-icone-treino { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
 
 .modulos-vazio { color: var(--texto-2, #c9c2e8); font-weight: 700; margin: 0; }
 .modulos-lembrancas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .modulos-lembrancas li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(196,181,253,.25); background: rgba(21,2,64,.45); color: #fff; font-weight: 750; }
 .modulos-lembrancas svg { color: #ffb84d; flex: none; }
+
+/* Limbo recolhido no fim: ideias anteriores, nada apagado. */
+.modulos-limbo {
+  margin-top: 36px;
+  border: 1px dashed rgba(168, 148, 255, 0.4);
+  border-radius: 24px;
+  padding: 6px 20px 18px;
+  background: rgba(10, 6, 36, 0.4);
+}
+.modulos-limbo summary {
+  cursor: pointer;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  color: var(--texto-2, #c9c2e8);
+  list-style: none;
+}
+.modulos-limbo summary::-webkit-details-marker { display: none; }
+.modulos-limbo-tag {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border: 1px dashed rgba(168, 148, 255, 0.55);
+  border-radius: 999px;
+  padding: 4px 11px;
+}

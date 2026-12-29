@@ -2,60 +2,41 @@ import { Link, Route, Routes } from 'react-router-dom'
 import { ShellModulo } from '../../components/compartilhado/ShellModulo'
 import '../dia/dia.css'
 import '../prototipo/prototipo.css'
-import ContratoVivo, { LogoCliente } from './contrato/ContratoVivo'
-import Hosana, { LogoHosana } from './contrato/Hosana'
-import Estrelar, { LogoEstrelar } from './contrato/Estrelar'
-import { IDENTIDADE_ESTRELAR } from './contrato/estrelar-dados'
-import { IDENTIDADE_HOSANA } from './contrato/hosana-dados'
-import { IDENTIDADE_BOHA } from './contrato/dados'
+import ContratoVivo from './contrato/ContratoVivo'
+import Hosana from './contrato/Hosana'
+import Estrelar from './contrato/Estrelar'
 import './contrato/contrato.css'
 import './cliente-detalhe.css'
 import { CLIENTES, ClienteDetalhe } from './ClienteDetalhe'
 
 /**
- * Central dos 3 fixos (aprovado 2026-12-29): logo oficial, nome e valor.
- * Escopo, calendário e próxima tarefa moram dentro de cada cliente —
- * nada de aba antiga (Contrato vivo/Entregas/Mensagens) protagonizando.
- * As telas de contrato seguem acessíveis pelo botão dentro do cliente;
- * dados antigos continuam salvos, só não aparecem aqui.
+ * Central dos 3 fixos (protótipo aprovado 2026-12-29): kicker + H1 no
+ * corpo e linhas escuras translúcidas — avatar 44px (logo/carinha sem
+ * corte), nome, meta e valor laranja abaixo, chevron. Nada de cartão
+ * com logo larga. Escopo, calendário e próxima tarefa moram dentro de
+ * cada cliente; as telas de contrato seguem pelo botão lá dentro.
  */
 function Clientes() {
   return (
     <div className="pt-tela">
+      <header className="wk-cabeca">
+        <p className="wk-kicker">Central · Clientes</p>
+        <h1 className="wk-h1">Clientes</h1>
+      </header>
       <div className="clientes-lista">
-        <Link
-          to="/clientes/boha"
-          className="pt-card wk-cliente cv-card-cliente"
-          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_BOHA.cor, background: IDENTIDADE_BOHA.fundo }}
-        >
-          <div className="cv-cabecalho-topo">
-            <LogoCliente className="cv-logo-card" />
-            <b className="cv-card-nome">{IDENTIDADE_BOHA.nome}</b>
-            <span className="cv-valor">R$ 1.500 → 2.500 fev</span>
-          </div>
-        </Link>
-        <Link
-          to="/clientes/estrelar"
-          className="pt-card wk-cliente cv-card-cliente cv-card-estrelar"
-          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_ESTRELAR.cor }}
-        >
-          <div className="cv-cabecalho-topo">
-            <LogoEstrelar className="cv-logo-card" />
-            <b className="cv-card-nome">{IDENTIDADE_ESTRELAR.nome}</b>
-            <span className="cv-valor">R$ 700/mês</span>
-          </div>
-        </Link>
-        <Link
-          to="/clientes/hosana"
-          className="pt-card wk-cliente cv-card-cliente cv-card-hosana"
-          style={{ textDecoration: 'none', ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor, background: IDENTIDADE_HOSANA.fundo }}
-        >
-          <div className="cv-cabecalho-topo">
-            <LogoHosana className="cv-logo-card" />
-            <b className="cv-card-nome">{IDENTIDADE_HOSANA.nome}</b>
-            <span className="cv-valor">R$ 600/mês</span>
-          </div>
-        </Link>
+        {CLIENTES.map((c) => (
+          <Link key={c.id} to={`/clientes/${c.id}`} className="cliente-linha">
+            <span className="cliente-avatar" style={{ background: c.fundoLogo }}>
+              <img src={c.logo} alt="" />
+            </span>
+            <span className="cliente-linha-texto">
+              <b>{c.nome}</b>
+              <small>{c.resumo}</small>
+              <em>{c.valor}</em>
+            </span>
+            <span className="cliente-chevron" aria-hidden>›</span>
+          </Link>
+        ))}
       </div>
     </div>
   )

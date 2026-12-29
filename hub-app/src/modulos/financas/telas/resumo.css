@@ -1,7 +1,3 @@
-.fin-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 26px}
-.fin-tres span{border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);border-radius:18px;padding:16px}
-.fin-tres small{display:block;color:var(--texto-2);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-.fin-tres b{display:block;color:#fff;font-size:clamp(19px,5vw,27px);margin-top:6px}
 .fin-lista{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
 .fin-lista li{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);color:#fff;flex-wrap:wrap}
 .fin-lista li.executavel{background:#fff;color:#150240;border-color:#fff}
@@ -13,7 +9,6 @@
 .fin-botao{min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:var(--sinal,#ff9f11);color:#150240;font-weight:900;cursor:pointer}
 .fin-divida .fin-barra{flex-basis:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .fin-barra i{display:block;height:100%;background:#3ddc97;border-radius:99px}
-@media (max-width:560px){.fin-tres{gap:7px}.fin-tres span{padding:11px 8px;border-radius:16px}.fin-tres small{font-size:11px;letter-spacing:.06em}.fin-tres b{font-size:14.5px;white-space:nowrap}}
 /* Local (antes só existia no CSS da home) */
 .planejamento-troca{display:flex;gap:6px;align-items:center;margin-top:14px}
 .planejamento-troca button{min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(7,1,19,.5);color:var(--texto-2);font-weight:850;cursor:pointer}
@@ -25,3 +20,25 @@
 .fin-antigas summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:750;font-size:14px}
 .fin-antigas nav{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
 .fin-antigas a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(196,181,253,.3);color:var(--texto-2);text-decoration:none;font-weight:800}
+/* Cabeçalho + resumo em cartão único (protótipo aprovado) */
+.fin-cabeca{margin:4px 0 2px}
+.fin-kicker{margin:0;color:var(--laranja,#ffa028);font-size:12.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+.fin-h1{margin:2px 0 0;color:#fff;font-size:clamp(28px,8vw,38px);font-style:italic;line-height:1.05}
+.fin-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 4px;padding:19px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);border-radius:20px}
+.fin-resumo span{display:grid;gap:3px;align-content:start;min-width:0}
+.fin-resumo small{color:var(--texto-2);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.fin-resumo b{color:#fff;font-size:clamp(19px,5vw,27px);line-height:1.1}
+.fin-resumo em{font-style:normal;color:var(--texto-2);font-weight:750;font-size:13px}
+@media (max-width:560px){.fin-resumo{gap:8px;padding:16px 14px}.fin-resumo small{font-size:11px}.fin-resumo b{font-size:15px;white-space:nowrap}.fin-resumo em{font-size:11.5px}}
+/* Total fixas / fixas+cartão */
+.fin-total{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;padding:16px 19px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);border-radius:18px}
+.fin-total span{display:grid;gap:2px}
+.fin-total small{color:var(--texto-2);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.fin-total b{color:#fff;font-size:22px}
+/* Totais por forma + lançamento pelo chat */
+.fin-totais-forma{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;color:var(--texto-2);font-weight:750}
+.fin-totais-forma b{color:#fff}
+.fin-lancar-chat{margin:8px 0 0;color:var(--texto-2);font-weight:700;font-size:13.5px}
+/* Dívida: "faltam X parcelas" protagonista + barra legível no branco */
+.fin-divida-faltam{font-size:26px;line-height:1.1}
+.fin-lista li.executavel .fin-barra{background:rgba(21,2,64,.14)}

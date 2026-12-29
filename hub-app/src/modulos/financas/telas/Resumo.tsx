@@ -46,8 +46,14 @@ export function Resumo() {
   const totalGastos = gastosTodosMes.filter((g) => !duplicado(g)).reduce((t, g) => t + g.valor, 0)
   const saiMes = totalFixas + totalGastos
 
+  // Cartão do mês: gastos no crédito já lançados (fixa paga não conta 2x).
+  const totalCartao = gastosTodosMes.filter((g) => g.pagamento === 'credito' && !duplicado(g)).reduce((t, g) => t + g.valor, 0)
+  const totalPorForma = (p: Pagamento) =>
+    gastosTodosMes.filter((g) => g.pagamento === p && !duplicado(g)).reduce((t, g) => t + g.valor, 0)
+
   const dividasAbertas = dividas.filter((d) => d.saldo > 0)
   const dividasRestantes = dividasAbertas.reduce((t, d) => t + d.saldo, 0)
+  const parcelasFaltam = dividasAbertas.reduce((t, d) => t + (d.parcela > 0 ? Math.ceil(Math.max(0, d.saldo) / d.parcela) : 0), 0)
   const gastosMes = gastosTodosMes.filter((l) => filtro === 'todos' || l.pagamento === filtro)
   const nomeCat = (id: string | null) => categorias.find((c) => c.id === id)?.nome ?? ''
   const etiqueta = (p: Pagamento | null) => <em className="fin-etiqueta">{p ? rotuloPagamento(p) : 'sem etiqueta'}</em>
@@ -83,14 +89,18 @@ export function Resumo() {
 
   return (
     <div className="pt-tela">
-      <div className="fin-tres">
-        <span><small>Entra dos clientes</small><b>{real(entraClientes)}</b></span>
-        <span><small>Sai no mês (previsto)</small><b>{real(saiMes)}</b></span>
-        <span><small>Dívidas restantes</small><b>{real(dividasRestantes)}</b></span>
+      <header className="fin-cabeca">
+        <p className="fin-kicker">Central · Finanças</p>
+        <h1 className="fin-h1">Finanças</h1>
+      </header>
+      <div className="fin-resumo">
+        <span><small>Entra dos clientes</small><b>{real(entraClientes)}</b><em>clientes fixos</em></span>
+        <span><small>Sai no mês (previsto)</small><b>{real(saiMes)}</b><em>fixas {real(totalFixas)} + cartão {real(totalCartao)}</em></span>
+        <span><small>Dívidas restantes</small><b>{real(dividasRestantes)}</b><em>{parcelasFaltam} parcelas que faltam</em></span>
       </div>
       {erroAcao && <p className="fin-erro" role="alert">{erroAcao}</p>}
 
-      <Secao titulo="Recebimentos">
+      <Secao titulo="1 · Recebimentos">
         <ul className="fin-lista">
           {CLIENTES_FIXOS.map((c) => {
             const valor = c.valor(mes)
@@ -109,7 +119,7 @@ export function Resumo() {
         </ul>
       </Secao>
 
-      <Secao titulo="Contas fixas">
+      <Secao titulo="2 · Contas fixas">
         {fixasMes.length === 0 ? <p className="vazio">Nenhuma conta fixa registrada ainda.</p> : (
           <ul className="fin-lista">
             {fixasMes.map((f) => {
@@ -129,14 +139,24 @@ export function Resumo() {
             })}
           </ul>
         )}
+        <div className="fin-total">
+          <span><small>Total fixas</small><b>{real(totalFixas)}</b></span>
+          <span><small>Fixas + cartão</small><b>{real(totalFixas + totalCartao)}</b></span>
+        </div>
       </Secao>
 
-      <Secao titulo="Gastos do mês">
+      <Secao titulo="3 · Gastos Pix ou crédito">
         <div className="planejamento-troca" role="group" aria-label="Filtrar por pagamento">
           {(['todos', 'pix', 'credito', 'debito'] as const).map((f) => (
             <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{f === 'todos' ? 'Todos' : rotuloPagamento(f)}</button>
           ))}
         </div>
+        <p className="fin-totais-forma">
+          {(['pix', 'credito', 'debito'] as const).map((p) => (
+            <span key={p}>{rotuloPagamento(p)} <b>{real(totalPorForma(p))}</b></span>
+          ))}
+        </p>
+        <p className="fin-lancar-chat">Lançamento é pelo chat — me fala o gasto que eu registro.</p>
         {gastosMes.length === 0 ? <p className="vazio">{filtro === 'todos' ? 'Nenhum gasto lançado esse mês.' : `Nenhum gasto no ${rotuloPagamento(filtro)} esse mês.`}</p> : (
           <ul className="fin-lista">
             {gastosMes.map((g) => (
@@ -150,7 +170,7 @@ export function Resumo() {
         )}
       </Secao>
 
-      <Secao titulo="Dívidas">
+      <Secao titulo="4 · Dívidas">
         {dividasAbertas.length === 0 ? <p className="vazio">Nenhuma dívida em aberto.</p> : (
           <ul className="fin-lista">
             {dividasAbertas.map((d) => {
@@ -158,8 +178,11 @@ export function Resumo() {
               const pct = d.original > 0 ? Math.min(100, Math.max(0, ((d.original - d.saldo) / d.original) * 100)) : 0
               return (
                 <li key={d.id} className="fin-divida executavel">
-                  <span><b>{d.nome}</b><small>{faltam != null ? `faltam ${faltam} parcelas de ${real(d.parcela)}` : `parcela ${real(d.parcela)}`}</small></span>
-                  <strong>{real(Math.max(0, d.saldo))}</strong>
+                  <span>
+                    <small>{d.nome}</small>
+                    <b className="fin-divida-faltam">{faltam != null ? `faltam ${faltam} parcelas` : real(Math.max(0, d.saldo))}</b>
+                    <small>{real(Math.max(0, d.saldo))} restantes{faltam != null ? ` · parcela de ${real(d.parcela)}` : ''}</small>
+                  </span>
                   {d.parcela > 0 && (
                     <button data-sem-som className="fin-botao" disabled={ocupado === d.id} onClick={() => void pagarParcela(d)}>Paguei parcela</button>
                   )}

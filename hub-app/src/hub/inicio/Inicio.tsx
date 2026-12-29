@@ -1,14 +1,12 @@
-import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { BotaoSom } from '../../components/ui/BotaoSom'
 import { Engrenagem } from '../../components/ui/Engrenagem'
-import { rotaDestino } from '../../lib/rotaDestino'
 import { supabase } from '../../lib/supabase'
 import { dataBrasiliaPorExtenso, horaBrasilia, primeiroNome, saudacao } from '../../lib/tempo'
 import { useAuth } from '../auth'
 import { Marca } from '../LayoutAcesso'
-import { PlanoDoDia, SemanaMes, StoriesDia, useBlocos } from './Hoje'
+import { PlanoDoDia, SemanaMes, StoriesDia, useBlocos, ProximaAcaoHero, ProgressoHero, LinhaDoDia } from './Hoje'
 import { BarraInferior } from '../BarraInferior'
 import './inicio.css'
 
@@ -68,8 +66,6 @@ export function Inicio() {
   const futuros = pendentes.filter((b) => b.hora && b.hora.slice(0, 5) > horaAgora)
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const proximo = futuros[0] ?? pendentes.find((b) => !b.hora)
-  const nomesEt = (b: (typeof filaHoje)[number]) =>
-    b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const estadoSemProxima = !blocos || erro
     ? null
     : filaHoje.length === 0
@@ -99,16 +95,11 @@ export function Inicio() {
           <div className="hero-daynum" aria-hidden>{numeroDoDia}</div>
           <p className="hero-dateline"><time dateTime={agora.toISOString()}>{dataBrasiliaPorExtenso(agora)}</time> · Brasília</p>
           {proximo && !erro ? (
-            <Link className="next-action" to={rotaDestino(proximo.titulo, nomesEt(proximo))}>
-              <span className="next-txt">
-                <span className="next-when">Próxima ação{proximo.hora ? ` · ${proximo.hora.slice(0, 5)}` : ''}</span>
-                <span className="next-title">{proximo.titulo}</span>
-              </span>
-              <span className="done-btn">Abrir <ArrowRight aria-hidden size={18} /></span>
-            </Link>
+            <ProximaAcaoHero bloco={proximo} etiquetas={etiquetas} marcar={marcar} />
           ) : estadoSemProxima ? (
             <p className="next-estado">{estadoSemProxima}</p>
           ) : null}
+          {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosHoje={filaHoje} /></>}
         </section>
         {erro && (
           <div className="hoje-erro" role="alert">
