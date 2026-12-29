@@ -29,7 +29,7 @@ function prazoTexto(p?: string) {
 function Clientes() {
   return (
     <div className="pt-tela">
-      <Secao titulo="Clientes fixos">
+      <Secao titulo="Quem precisa de você?">
         <Link
           to="/clientes/contrato-vivo"
           className="pt-card wk-cliente cv-card-cliente"

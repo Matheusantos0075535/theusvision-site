@@ -770,3 +770,28 @@
 .cv-sync[data-estado='salvando'] i {
   background: #e8a13a;
 }
+
+/* ===== redesign eclipse — Clientes e entregas ===== */
+.cv-card-cliente {
+  position: relative; display: block; min-height: 168px; padding: 22px;
+  border: 1px solid var(--borda-luminosa); border-radius: 26px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 28px 56px -34px rgba(0,0,0,.95);
+}
+.cv-card-cliente::after {
+  content: '›'; position: absolute; right: 18px; bottom: 12px;
+  font-size: 34px; line-height: 1; font-weight: 700; color: #fff; opacity: .9;
+}
+.cv-card-nome { font-size: clamp(24px,6vw,32px); letter-spacing: -.02em; }
+.cv-card-cliente small { font-size: 14.5px; color: var(--texto-2); }
+.cv-valor { font-weight: 850; color: #fff; }
+.pt-tag { opacity: .82; }
+.cv-abas { padding: 5px; border: 1px solid var(--borda-luminosa); border-radius: 999px; background: rgba(10,1,32,.72); backdrop-filter: blur(12px); }
+.cv-aba { min-height: 44px; border-radius: 999px; }
+.cv-aba[data-ativa] { background: #fff; color: #12002e; }
+.cv-cal-dia { min-height: 52px; border-radius: 16px; }
+.cv-cal-dia[data-hoje] { box-shadow: inset 0 0 0 2px var(--sinal); }
+.cv-cal-dia[data-selecionado] { background: #fff; color: #12002e; }
+.cv-resumo, .cv-unidade, .cv-linha { border-color: rgba(196,181,253,.16); background: rgba(255,255,255,.032); border-radius: 20px; }
+.cv-barra { height: 10px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.09); }
+.cv-barra i { background: linear-gradient(90deg,#7c5cff,var(--laranja)); }
+.cv-bolinha, .cv-botao-tipo { min-width: 44px; min-height: 44px; }
