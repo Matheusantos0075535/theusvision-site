@@ -1,34 +1,22 @@
-import { CalendarCheck, Columns3, ListChecks, NotebookPen } from 'lucide-react'
 import { Route, Routes } from 'react-router-dom'
 import { ShellModulo } from '../../components/compartilhado/ShellModulo'
 import { DiaProvider } from './dados'
-import { PomodoroProvider } from './Pomodoro'
 import './dia.css'
-import { Despejo } from './telas/Despejo'
-import { Plano } from './plano/Plano'
-import { Hoje } from './telas/Hoje'
-import { Rotinas } from './telas/Rotinas'
+import { Execucao } from './Execucao'
 
-const ABAS = [
-  { para: '/dia', rotulo: 'Plano', icone: Columns3, fim: true },
-  { para: '/dia/hoje', rotulo: 'Hoje', icone: CalendarCheck },
-  { para: '/dia/despejo', rotulo: 'Despejo', icone: NotebookPen },
-  { para: '/dia/rotinas', rotulo: 'Rotinas', icone: ListChecks },
-]
-
+/**
+ * Caixa de Captura — modelo aprovado em 2026-12-29:
+ * captura e planejamento acontecem no chat com o Muse; aqui é só executar.
+ * Uma tela só, sem abas duplicadas. Rotas antigas caem na mesma execução
+ * e nenhum dado existente é apagado.
+ */
 export default function DiaApp() {
   return (
-    <ShellModulo titulo="Caixa de Captura" abas={ABAS}>
+    <ShellModulo titulo="Meu Dia" abas={[]}>
       <DiaProvider>
-        <PomodoroProvider>
         <Routes>
-          <Route index element={<Plano />} />
-          <Route path="hoje" element={<Hoje />} />
-          <Route path="despejo" element={<Despejo />} />
-          <Route path="rotinas" element={<Rotinas />} />
-          <Route path="*" element={<Plano />} />
+          <Route path="*" element={<Execucao />} />
         </Routes>
-        </PomodoroProvider>
       </DiaProvider>
     </ShellModulo>
   )

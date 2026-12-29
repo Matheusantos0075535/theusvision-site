@@ -168,5 +168,15 @@ export function useBlocos(dia: string, hoje: string, aoErro: (m: string) => void
     [aplicar, gravar],
   )
 
-  return { blocos, etiquetas, criarEtiqueta, atualizarEtiqueta, apagarEtiqueta, erro, carregar, criar, atualizar, apagar, definirPlano, idsDoPlano }
+  /** Move um bloco para outro dia (adiar = amanhã), no fim da fila daquele dia. Não apaga nada. */
+  const moverParaDia = useCallback(
+    (id: string, novoDia: string) => {
+      const ordem = ref.current.filter((b) => b.dia === novoDia).length + 1
+      aplicar(ref.current.map((b) => (b.id === id ? { ...b, dia: novoDia, ordem, feito: false } : b)))
+      gravar(() => supabase.from('dia_blocos').update({ dia: novoDia, ordem, feito: false, atualizado_em: new Date().toISOString() }).eq('id', id))
+    },
+    [aplicar, gravar],
+  )
+
+  return { blocos, etiquetas, criarEtiqueta, atualizarEtiqueta, apagarEtiqueta, erro, carregar, criar, atualizar, apagar, definirPlano, idsDoPlano, moverParaDia }
 }

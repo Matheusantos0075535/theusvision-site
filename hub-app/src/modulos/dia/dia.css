@@ -1116,3 +1116,58 @@
 .dia-chip { min-height: 44px; border-radius: 999px; }
 .dia-chip[aria-pressed='true'] { background: #fff; color: #12002e; }
 .dia-item, .dia-prio { border-color: rgba(196,181,253,.16); background: rgba(255,255,255,.032); border-radius: 18px; }
+
+/* ===== Caixa execução — modelo aprovado 2026-12-29 ===== */
+.ex-tela { display: flex; flex-direction: column; gap: 22px; }
+.ex-agora {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: clamp(22px,5vw,34px); border-radius: 30px;
+  border: 1px solid var(--borda-luminosa);
+  background: radial-gradient(80% 75% at 88% -25%, var(--eclipse-halo), transparent 64%), var(--vidro-cartao);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 32px 66px -36px rgba(91,43,255,.85);
+}
+.ex-agora::after {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  width: 360px; aspect-ratio: 1; border-radius: 50%; right: -140px; top: -230px;
+  background: var(--eclipse-disco); border: 1px solid var(--eclipse-anel);
+  box-shadow: 0 0 54px 10px var(--eclipse-halo), inset 0 0 44px rgba(91,43,255,.3);
+}
+.ex-agora h2 { font-size: clamp(34px,8.5vw,56px); line-height: 1.02; letter-spacing: -.03em; margin: 8px 0; max-width: 13ch; }
+.ex-agora p { color: var(--texto-2); font-size: 16px; }
+.ex-agora-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.ex-btn-feito { min-height: 60px; padding-inline: 30px; border-radius: 999px; background: #fff; color: #12002e; font-size: 18px; font-weight: 850; }
+.ex-agora-acoes .btn-secundario { min-height: 60px; border-radius: 999px; }
+.ex-proximo { margin-top: 16px; }
+.ex-proximo b { color: #fff; }
+.ex-progresso { display: block; height: 10px; margin-top: 22px; border-radius: 999px; background: rgba(255,255,255,.09); overflow: hidden; }
+.ex-progresso i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#7c5cff,var(--laranja)); transition: width 400ms var(--curva); }
+.ex-aviso { color: var(--verde-claro); font-weight: 700; }
+.ex-dica { color: var(--apagado); font-size: 13.5px; text-align: center; }
+.ex-titulo { font-size: clamp(22px,5vw,28px); letter-spacing: -.02em; margin-bottom: 12px; }
+.ex-fila { list-style: none; display: grid; gap: 10px; }
+.ex-swipe { position: relative; border-radius: 20px; overflow: hidden; }
+.ex-swipe-fundo { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 18px; font-weight: 850; }
+.ex-swipe-ok { background: rgba(61,220,151,.28); color: #b8ffd9; }
+.ex-swipe-adiar { background: rgba(255,159,17,.24); color: #ffe1ae; justify-content: flex-end; }
+.ex-cartao {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px;
+  padding: 14px 16px; border: 1px solid rgba(196,181,253,.18); border-radius: 20px;
+  background: linear-gradient(165deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), #170245;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.ex-cartao[data-feito] { opacity: .55; }
+.ex-cartao[data-feito] .ex-textos b { text-decoration: line-through; }
+.ex-ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
+.ex-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ex-textos b { font-size: 17.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.ex-textos small { color: var(--texto-2); font-size: 13.5px; margin-top: 2px; }
+.ex-check {
+  width: 48px; height: 48px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; border: 2px solid rgba(196,181,253,.45); color: #12002e;
+}
+.ex-check[aria-pressed='true'] { background: #fff; border-color: #fff; }
+.ex-numero { font-size: 24px; font-weight: 900; color: var(--sinal); min-width: 28px; text-align: center; }
+.ex-capturado { display: flex; gap: 14px; padding: 18px; border: 1px dashed rgba(196,181,253,.35); border-radius: 24px; background: rgba(21,2,64,.42); }
+.ex-capturado > svg { color: var(--sinal); flex: none; margin-top: 3px; }
+.ex-capturado p { color: var(--texto-2); font-size: 14.5px; margin: 4px 0 8px; }
+.ex-capturado ul { color: var(--texto-2); padding-left: 18px; font-size: 14.5px; }
