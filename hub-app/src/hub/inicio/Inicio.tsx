@@ -84,17 +84,51 @@ function useDestaques() {
   return destaques
 }
 
+type BlocoHoje = { id: string; titulo: string; hora: string | null; dia: string | null; ordem: number; feito: boolean }
+function useHoje() {
+  const [blocos, setBlocos] = useState<BlocoHoje[] | null>(null)
+  useEffect(() => {
+    let vivo = true
+    const carregar = async () => {
+      const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+      const r = await supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito').or(`and(feito.eq.false,dia.lt.${hoje}),dia.eq.${hoje}`).order('ordem')
+      if (vivo && !r.error) setBlocos(r.data as BlocoHoje[])
+    }
+    void carregar()
+    const t = window.setInterval(() => void carregar(), 60_000)
+    const foco = () => void carregar()
+    window.addEventListener('focus', foco)
+    return () => { vivo = false; window.clearInterval(t); window.removeEventListener('focus', foco) }
+  }, [])
+  return blocos
+}
+function contagem(hora: string | null, agora: Date) {
+  if (!hora) return 'sem hora marcada — é o próximo da fila'
+  const [h, m] = hora.slice(0, 5).split(':').map(Number)
+  const partes = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' }).formatToParts(agora)
+  const ah = Number(partes.find((x) => x.type === 'hour')?.value ?? 0)
+  const am = Number(partes.find((x) => x.type === 'minute')?.value ?? 0)
+  const diff = h * 60 + m - (ah * 60 + am)
+  if (diff <= 0) return `era ${hora.slice(0, 5)} — agora é a hora`
+  if (diff < 60) return `daqui a ${diff} min · ${hora.slice(0, 5)}`
+  return `daqui a ${Math.floor(diff / 60)}h${diff % 60 ? ` ${diff % 60}min` : ''} · ${hora.slice(0, 5)}`
+}
+
 export function Inicio() {
   const { acesso, sair } = useAuth()
   const agora = useAgora()
   const destaques = useDestaques()
+  const blocosHoje = useHoje()
   const nome = acesso ? primeiroNome(acesso.nome) : ''
   const { modo, trocar } = useModo()
   const grupos = GRUPOS[modo]
   const modulos = useMemo(() => GRUPOS[modo].flatMap((g) => MODULOS.filter((m) => m.grupo === g.id)), [modo])
-  const dia = destaques.dia
-  const restantes = dia && dia.de != null && dia.numero != null ? Math.max(0, dia.de - dia.numero) : null
   const numeroDoDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', timeZone: 'America/Sao_Paulo' }).format(agora)
+  const filaHoje = (blocosHoje ?? []).slice().sort((a, b) => (a.dia ?? '').localeCompare(b.dia ?? '') || a.ordem - b.ordem)
+  const pendentesHoje = filaHoje.filter((b) => !b.feito)
+  const proximoCompromisso = pendentesHoje[0]
+  const depoisHoje = pendentesHoje.slice(1, 4)
+  const feitosHoje = filaHoje.filter((b) => b.feito).length
 
   return (
     <div className="inicio" data-modo={modo}>
@@ -125,13 +159,32 @@ export function Inicio() {
               {horaBrasilia(agora)} <small>Brasília</small>
             </span>
           </p>
-          <Link className="eclipse-proxima" to="/dia">
-            <span>
-              <small>O que precisa de você agora?</small>
-              <strong>{restantes == null ? 'Abrir seu dia' : restantes > 0 ? `${restantes} ${restantes === 1 ? 'tarefa esperando' : 'tarefas esperando'} no seu dia` : dia?.de ? 'Dia fechado. Bora respirar?' : 'Monte seu dia em blocos'}</strong>
-            </span>
-            <ArrowRight aria-hidden />
-          </Link>
+          <div className="hoje-protagonista">
+            <span className="olho">Hoje · próximo compromisso</span>
+            {blocosHoje == null ? (
+              <strong className="hoje-titulo">Carregando seu dia…</strong>
+            ) : proximoCompromisso ? (
+              <>
+                <strong className="hoje-titulo">{proximoCompromisso.titulo}</strong>
+                <span className="hoje-contagem">{contagem(proximoCompromisso.hora, agora)}</span>
+              </>
+            ) : (
+              <>
+                <strong className="hoje-titulo">{filaHoje.length ? 'Dia fechado. Bora respirar?' : 'Nada na fila ainda'}</strong>
+                <span className="hoje-contagem">{filaHoje.length ? `${feitosHoje} de ${filaHoje.length} feitos` : 'Fala comigo no chat que eu monto seu dia'}</span>
+              </>
+            )}
+            {filaHoje.length > 0 && <span className="ex-progresso hoje-progresso" aria-label={`${feitosHoje} de ${filaHoje.length} feitos`}><i style={{ width: `${(feitosHoje / filaHoje.length) * 100}%` }} /></span>}
+            {depoisHoje.length > 0 && (
+              <ul className="hoje-depois">
+                {depoisHoje.map((b) => <li key={b.id}><span>{b.hora?.slice(0, 5) ?? '—'}</span>{b.titulo}</li>)}
+              </ul>
+            )}
+            <Link className="eclipse-proxima" to="/dia">
+              <span><small>Hoje</small><strong>Abrir e executar</strong></span>
+              <ArrowRight aria-hidden />
+            </Link>
+          </div>
           <div className="modo-troca" role="group" aria-label="Modo do painel">
             {(['pessoal', 'work', 'creative'] as Modo[]).map((m) => (
               <button key={m} className="modo-opcao" aria-pressed={modo === m} onClick={() => trocar(m)}>

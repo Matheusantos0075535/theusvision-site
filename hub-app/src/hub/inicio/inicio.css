@@ -1375,3 +1375,14 @@
   .grade { gap: 10px; }
   .mod-alvo { padding: 14px 12px 12px; min-height: 168px; }
 }
+
+/* ===== Hoje imersivo no Início — direção 2026-12-29 ===== */
+.hoje-protagonista { margin-top: 24px; padding-top: 22px; border-top: 1px solid rgba(196,181,253,.18); }
+.hoje-titulo { display: block; font-size: clamp(30px,7.5vw,50px); line-height: 1.02; letter-spacing: -.03em; margin: 8px 0 6px; max-width: 14ch; }
+.hoje-contagem { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; color: var(--sinal); }
+.hoje-contagem::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--sinal); box-shadow: 0 0 14px rgba(255,159,17,.9); }
+.hoje-progresso { margin-top: 18px; }
+.hoje-depois { list-style: none; display: grid; gap: 8px; margin-top: 16px; }
+.hoje-depois li { display: flex; gap: 12px; align-items: baseline; color: var(--texto-2); font-size: 15.5px; }
+.hoje-depois span { min-width: 48px; font-weight: 850; color: #fff; font-variant-numeric: tabular-nums; }
+.hoje-protagonista .eclipse-proxima { margin-top: 20px; }
