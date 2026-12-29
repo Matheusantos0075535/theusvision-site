@@ -47,6 +47,15 @@
   --t-medio: 280ms;
   --t-longo: 400ms;
 
+  /* redesign eclipse (2026-12-29): vidro escuro, anel luminoso, laranja só como sinal */
+  --eclipse-fundo: #070113;
+  --eclipse-disco: #030008;
+  --eclipse-anel: rgba(167, 139, 250, 0.85);
+  --eclipse-halo: rgba(91, 43, 255, 0.34);
+  --vidro-cartao: linear-gradient(165deg, rgba(255,255,255,.055), rgba(255,255,255,.012) 55%), rgba(21,2,64,.72);
+  --borda-luminosa: rgba(196,181,253,.28);
+  --sinal: var(--laranja);
+
   --fonte: 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --margem: 20px;
   --largura: 1080px;

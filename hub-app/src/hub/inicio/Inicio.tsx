@@ -1,4 +1,5 @@
-import { Lightbulb, LogOut, Palette } from 'lucide-react'
+import { ArrowRight, Lightbulb, LogOut, Palette } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { resumoDoDia } from '../../modulos/dia/resumo'
 import { resumoDoTreino } from '../../modulos/treino/resumo'
@@ -91,6 +92,9 @@ export function Inicio() {
   const { modo, trocar } = useModo()
   const grupos = GRUPOS[modo]
   const modulos = useMemo(() => GRUPOS[modo].flatMap((g) => MODULOS.filter((m) => m.grupo === g.id)), [modo])
+  const dia = destaques.dia
+  const restantes = dia && dia.de != null && dia.numero != null ? Math.max(0, dia.de - dia.numero) : null
+  const numeroDoDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', timeZone: 'America/Sao_Paulo' }).format(agora)
 
   return (
     <div className="inicio" data-modo={modo}>
@@ -107,18 +111,27 @@ export function Inicio() {
       </header>
       <main className="inicio-miolo">
         <div className="inicio-cabeca">
-        <section className="saudacao">
+        <section className="saudacao eclipse-heroi">
+          <span className="eclipse-disco" aria-hidden><i /></span>
           <span className="olho">{modo === 'work' ? 'Modo work' : modo === 'creative' ? 'Modo creative' : 'Seu painel'}</span>
           <h1>
             {saudacao(agora)}, <span>{nome}</span>
           </h1>
-          <p>
-            <time dateTime={agora.toISOString()}>{dataBrasiliaPorExtenso(agora)}</time>
-            <span aria-hidden> · </span>
+          <p className="eclipse-data">
+            <b aria-hidden>{numeroDoDia}</b>
             <span>
+              <time dateTime={agora.toISOString()}>{dataBrasiliaPorExtenso(agora)}</time>
+              <span aria-hidden> · </span>
               {horaBrasilia(agora)} <small>Brasília</small>
             </span>
           </p>
+          <Link className="eclipse-proxima" to="/dia">
+            <span>
+              <small>O que precisa de você agora?</small>
+              <strong>{restantes == null ? 'Abrir seu dia' : restantes > 0 ? `${restantes} ${restantes === 1 ? 'tarefa esperando' : 'tarefas esperando'} no seu dia` : dia?.de ? 'Dia fechado. Bora respirar?' : 'Monte seu dia em blocos'}</strong>
+            </span>
+            <ArrowRight aria-hidden />
+          </Link>
           <div className="modo-troca" role="group" aria-label="Modo do painel">
             {(['pessoal', 'work', 'creative'] as Modo[]).map((m) => (
               <button key={m} className="modo-opcao" aria-pressed={modo === m} onClick={() => trocar(m)}>
@@ -132,7 +145,7 @@ export function Inicio() {
         <DiarioChamada />
         <section aria-labelledby="titulo-modulos">
           <div className="secao-cabeca">
-            <h2 id="titulo-modulos">Módulos</h2>
+            <h2 id="titulo-modulos">Pra onde você vai agora?</h2>
             <span className="rotulo">
               {modulos.filter((m) => m.status === 'disponivel').length} de {modulos.length} disponíveis
             </span>

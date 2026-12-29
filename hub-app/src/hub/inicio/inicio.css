@@ -1311,3 +1311,67 @@
     flex: none;
   }
 }
+
+/* ===== redesign eclipse 2026-12-29 — Início =====
+   Um protagonista (eclipse + próxima ação), resto recuado,
+   vidro escuro com borda luminosa, laranja só como sinal. */
+.inicio-topo { background: rgba(7,1,19,.78); border-bottom-color: rgba(196,181,253,.16); }
+.eclipse-heroi {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: clamp(22px,5vw,38px); border-radius: 28px;
+  border: 1px solid var(--borda-luminosa);
+  background: radial-gradient(75% 90% at 82% -20%, var(--eclipse-halo), transparent 64%), var(--vidro-cartao);
+  box-shadow: 0 30px 70px -34px rgba(91,43,255,.65);
+}
+.eclipse-disco {
+  position: absolute; z-index: -1; pointer-events: none;
+  width: min(430px,78vw); aspect-ratio: 1; border-radius: 50%;
+  right: -12%; top: -58%;
+  background: var(--eclipse-disco);
+  border: 1px solid var(--eclipse-anel);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.10), 0 0 54px 10px var(--eclipse-halo), inset 0 0 44px rgba(91,43,255,.30);
+}
+.eclipse-disco i {
+  position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--sinal); box-shadow: 0 0 18px 5px rgba(255,159,17,.75);
+}
+.eclipse-heroi h1 { font-size: clamp(34px,8vw,58px); letter-spacing: -.025em; max-width: 12ch; }
+.eclipse-heroi h1 span { color: #fff; }
+.eclipse-data { display: flex; align-items: center; gap: 14px; }
+.eclipse-data b { font-size: clamp(38px,9vw,56px); line-height: 1; letter-spacing: .08em; color: #fff; font-variant-numeric: tabular-nums; }
+.eclipse-proxima {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 64px; margin-top: 22px; padding: 14px 18px; border-radius: 999px;
+  background: #fff; color: #12002e; text-decoration: none;
+  box-shadow: 0 18px 38px -18px rgba(255,255,255,.55);
+}
+.eclipse-proxima small { display: block; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(18,0,46,.58); }
+.eclipse-proxima strong { display: block; font-size: clamp(17px,4.4vw,21px); line-height: 1.15; }
+.eclipse-proxima svg { width: 24px; height: 24px; flex: none; }
+.eclipse-proxima:active { transform: scale(.99); }
+.modo-troca { background: rgba(7,1,19,.55); border-color: var(--borda-luminosa); backdrop-filter: blur(10px); }
+.modo-opcao { min-height: 44px; }
+.modo-opcao[aria-pressed='true'] { background: #fff; color: #12002e !important; }
+.secao-cabeca h2 { font-size: clamp(24px,5.5vw,32px); letter-spacing: -.02em; }
+.mod-alvo {
+  border-radius: 24px; border-color: rgba(196,181,253,.20);
+  background: var(--vidro-cartao);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 22px 44px -28px rgba(0,0,0,.9);
+}
+.mod-brilho { background: radial-gradient(240px circle at var(--mx,50%) var(--my,0%), rgba(167,139,250,.30), transparent 62%), linear-gradient(120deg, rgba(91,43,255,.16), rgba(255,159,17,.08) 55%, rgba(167,139,250,.14)); }
+.mod[data-ativo] .mod-alvo { border-color: var(--eclipse-anel); box-shadow: 0 0 0 1px rgba(167,139,250,.55), 0 26px 54px -26px rgba(91,43,255,.75); }
+.mod-icone { background: rgba(167,139,250,.13); color: #d8ccff; border: 1px solid rgba(196,181,253,.22); }
+.mod-nome { font-size: 18px; }
+.mod-linha { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 650; color: var(--texto); white-space: normal; }
+.mod-linha::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--sinal); box-shadow: 0 0 10px rgba(255,159,17,.8); }
+.mod-seta { width: 44px; height: 44px; }
+.grupo-nome { color: var(--texto-2); }
+.uso, .di-chamada { border-color: rgba(196,181,253,.16); background: rgba(21,2,64,.48); box-shadow: none; }
+.di-chamada-titulo b { font-size: 20px; }
+@media (max-width: 640px) {
+  .inicio-miolo { padding-inline: 16px; }
+  .eclipse-heroi { padding: 22px 18px; border-radius: 24px; }
+  .eclipse-disco { right: -34%; top: -46%; }
+  .grade { gap: 10px; }
+  .mod-alvo { padding: 14px 12px 12px; min-height: 168px; }
+}
