@@ -1,3 +1,14 @@
 .dieta-lista{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .dieta-despensa{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .dieta-despensa li{padding:8px 14px;border-radius:999px;border:1px solid rgba(196,181,253,.3);color:#fff;font-weight:750}
+/* Locais (antes só existiam no CSS da home — refeição branca executável) */
+.plano-item{display:flex;align-items:center;gap:14px;background:#fff;color:#150240;border-radius:20px;padding:14px 16px;box-shadow:0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item.feito{background:rgba(255,255,255,.14);color:var(--texto-2);box-shadow:none}
+.plano-check{width:44px;height:44px;flex:none;border-radius:50%;border:2px solid rgba(21,2,64,.35);background:none;color:#0a7a4d;display:grid;place-items:center;cursor:pointer}
+.plano-item.feito .plano-check{border-color:#3ddc97;background:rgba(61,220,151,.18);color:#3ddc97}
+.plano-texto{flex:1;display:grid;gap:2px;min-height:44px;align-content:center}
+.plano-texto b{font-size:17px;line-height:1.2}
+.plano-item.feito .plano-texto b{text-decoration:line-through}
+.plano-texto small{font-weight:800;opacity:.65}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(255,159,17,.55);flex:none}
+.led[data-verde]{background:#3ddc97;box-shadow:0 0 12px rgba(61,220,151,.95)}

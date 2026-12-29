@@ -14,6 +14,8 @@ const DnsmkApp = lazy(() => import('./dnsmk/DnsmkApp'))
 const LeituraApp = lazy(() => import('./leitura/LeituraApp'))
 const StudioApp = lazy(() => import('./studio/StudioApp'))
 const DiarioApp = lazy(() => import('../diario/DiarioApp'))
+const Modulos = lazy(() => import('../hub/Modulos'))
+const VisaoApp = lazy(() => import('./work/VisaoApp'))
 
 function Lento({ children }: { children: ReactNode }) {
   return (
@@ -45,4 +47,9 @@ export const ROTAS_MODULOS: { caminho: string; elemento: ReactNode }[] = [
   { caminho: '/studio/*', elemento: <Lento><StudioApp /></Lento> },
   // O diário não é um módulo (não aparece na grade): é uma função do Hub.
   { caminho: '/diario/*', elemento: <Lento><DiarioApp /></Lento> },
+  // Tela própria de Módulos (limbo categorizado); a barra aponta para cá,
+  // não mais para a grade antiga em /#modulos.
+  { caminho: '/modulos', elemento: <Lento><Modulos /></Lento> },
+  // Visão do trabalho existia sem rota (órfã); volta pelo limbo /modulos.
+  { caminho: '/visao/*', elemento: <Lento><VisaoApp /></Lento> },
 ]

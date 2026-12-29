@@ -22,7 +22,8 @@ export const MODULOS: Modulo[] = [
     id: 'dia',
     modo: 'pessoal',
     grupo: 'pilares',
-    nome: 'Hoje',
+    // "Hoje" é a tela inicial (/); este módulo é o plano do dia (/dia).
+    nome: 'Plano do dia',
     categoria: 'Rotina',
     descricao: 'Agora, próximo e a fila do dia para executar.',
     icone: CalendarCheck,
@@ -169,7 +170,7 @@ export const MODULOS: Modulo[] = [
     status: 'disponivel',
     rota: '/dieta',
     previa: {
-      resumo: 'O espaço da sua alimentação. Ainda vou desenhar com você como ele deve funcionar.',
+      resumo: 'Refeições do dia a partir do que você tem em casa, com metas e acompanhamento.',
       itens: ['Refeições do dia', 'Metas e acompanhamento', 'Ligação com o Treino'],
     },
   },

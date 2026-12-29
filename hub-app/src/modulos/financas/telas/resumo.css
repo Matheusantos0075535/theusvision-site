@@ -13,3 +13,7 @@
 .fin-divida .fin-barra{flex-basis:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .fin-barra i{display:block;height:100%;background:#3ddc97;border-radius:99px}
 @media (max-width:560px){.fin-tres{gap:7px}.fin-tres span{padding:11px 8px;border-radius:16px}.fin-tres small{font-size:9.5px;letter-spacing:.14em}.fin-tres b{font-size:14.5px;white-space:nowrap}}
+/* Local (antes só existia no CSS da home) */
+.planejamento-troca{display:flex;gap:6px;align-items:center;margin-top:14px}
+.planejamento-troca button{min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(7,1,19,.5);color:var(--texto-2);font-weight:850;cursor:pointer}
+.planejamento-troca button[aria-pressed='true']{background:#fff;color:#150240}

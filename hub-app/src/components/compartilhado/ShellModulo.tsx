@@ -34,17 +34,53 @@ export function ShellModulo({
           {direita}
         </div>
       </header>
-      <main className="shell-miolo">{children}</main>
       {abas.length > 0 && (
-      <nav className="shell-nav" aria-label={`Navegação de ${titulo}`}>
-        {abas.map(({ para, rotulo, icone: Icone, fim }) => (
-          <NavLink key={para} to={para} end={fim} className="shell-aba">
-            <Icone aria-hidden />
-            <span>{rotulo}</span>
-          </NavLink>
-        ))}
-      </nav>
+        // Abas internas do módulo no topo, em pílulas. Antes eram uma
+        // segunda barra fixa embaixo (.shell-nav), duplicando e ficando
+        // atrás da BarraInferior aprovada — que é a única barra de baixo.
+        // Estilos inline porque compartilhado.css está fora desta área;
+        // .shell-nav/.shell-aba lá ficaram mortos e podem sair.
+        <nav
+          aria-label={`Navegação de ${titulo}`}
+          style={{
+            display: 'flex',
+            gap: 8,
+            maxWidth: 640,
+            margin: '0 auto',
+            padding: '12px var(--margem, 16px) 0',
+            overflowX: 'auto',
+            scrollbarWidth: 'none',
+          }}
+        >
+          {abas.map(({ para, rotulo, icone: Icone, fim }) => (
+            <NavLink
+              key={para}
+              to={para}
+              end={fim}
+              style={({ isActive }) => ({
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 44,
+                padding: '0 14px',
+                borderRadius: 999,
+                border: '1px solid var(--borda, rgba(196,181,253,.35))',
+                background: isActive ? '#fff' : 'transparent',
+                color: isActive ? '#150240' : 'var(--texto-2, #c9c2e8)',
+                fontSize: 13.5,
+                fontWeight: 750,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                flex: 'none',
+              })}
+            >
+              <Icone aria-hidden size={17} />
+              <span>{rotulo}</span>
+            </NavLink>
+          ))}
+        </nav>
       )}
+      <main className="shell-miolo">{children}</main>
       <BarraInferior />
     </div>
   )

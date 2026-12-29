@@ -4,6 +4,7 @@
 .cliente-cabeca p{margin:2px 0 0;color:var(--texto-2);font-weight:750}
 .cliente-resumo{color:#fff;font-weight:750;margin:0 0 14px}
 .cliente-contrato-btn{min-height:44px;display:inline-flex;align-items:center}
+.cliente-contrato-aberto{margin-top:16px}
 .editorial-lista{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
 .editorial-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-radius:16px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);color:#fff}
 .editorial-item.falta{background:#fff;color:#150240;border-color:#fff}
@@ -11,7 +12,22 @@
 .editorial-item small{font-weight:750;opacity:.7}
 .editorial-mes-troca{display:flex;align-items:center;gap:14px;margin-top:16px;color:#fff}
 .editorial-mes-troca button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(196,181,253,.35);background:none;color:#fff;font-size:22px;cursor:pointer}
-.editorial-dia{position:relative;min-height:48px;border-radius:14px;border:1px solid rgba(196,181,253,.18);background:rgba(21,2,64,.45);color:#fff;font-weight:800;display:grid;place-items:center}
+.editorial-dia{position:relative;min-height:48px;border-radius:14px;border:1px solid rgba(196,181,253,.18);background:rgba(21,2,64,.45);color:#fff;font-weight:800;display:grid;place-items:center;cursor:pointer;font:inherit}
 .editorial-dia[data-hoje]{border-color:var(--sinal,#ff9f11);color:var(--sinal,#ff9f11)}
 .editorial-dia .led{position:absolute;bottom:6px}
-.editorial-falta{margin-top:18px;padding:14px 16px;border-radius:16px;background:#fff;color:#150240;font-weight:800}
+.editorial-dia-ref{margin:16px 0 0;color:#fff;font-weight:850;text-transform:capitalize}
+/* Locais (antes só existiam no CSS da home — módulo não pode depender dele) */
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(255,159,17,.55);flex:none}
+.led[data-verde]{background:#3ddc97;box-shadow:0 0 12px rgba(61,220,151,.95)}
+.planejamento-troca{display:flex;gap:6px;align-items:center}
+.planejamento-troca button{min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(7,1,19,.5);color:var(--texto-2);font-weight:850;cursor:pointer}
+.planejamento-troca button[aria-pressed='true']{background:#fff;color:#150240}
+.semana-grade{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;padding:0;margin:16px 0 0}
+.semana-grade>li{border:1px solid rgba(196,181,253,.22);border-radius:18px;padding:12px;background:rgba(21,2,64,.45);min-height:118px}
+.semana-grade>li[data-hoje]{border-color:var(--sinal,#ff9f11);box-shadow:0 0 0 1px rgba(255,159,17,.5),0 18px 36px -22px rgba(255,159,17,.7)}
+.semana-grade header{display:flex;justify-content:space-between;color:#fff;text-transform:uppercase;font-size:13px}
+.semana-grade header span{font-size:20px;font-weight:900}
+.semana-grade ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px;font-size:13px;color:#fff}
+.semana-grade ul li{display:flex;gap:7px;align-items:baseline}
+.mes-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.mes-dow{text-align:center;color:var(--texto-2);font-size:12px;font-weight:850;text-transform:uppercase}

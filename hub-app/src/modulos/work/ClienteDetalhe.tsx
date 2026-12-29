@@ -34,7 +34,7 @@ export const CLIENTES: ClienteInfo[] = [
       { dia: '2026-12-25', titulo: 'Feliz Natal (3 unidades)', status: 'publicado' },
       { dia: '2027-01-01', titulo: 'Ano Novo 00:01 (a confirmar)', status: 'falta' },
     ],
-    faltaElaborar: 'Calendário editorial de janeiro: aguardando o Muse da Boha. Campanha de janeiro em faixas (01–15, 16–23, 24–31) ainda sem grade de posts fechada.',
+    faltaElaborar: 'Calendário de janeiro — aguardando o Muse da Boha.',
   },
   {
     id: 'estrelar', nome: 'Estrelar Perfumaria', logo: LOGO_ESTRELAR, valor: 'R$ 700/mês · dia 11',
@@ -45,7 +45,7 @@ export const CLIENTES: ClienteInfo[] = [
       { dia: '2026-12-29', titulo: 'Confra antes/depois', status: 'agendado' },
       { dia: '2027-01-01', titulo: 'Ano Novo 00:01', status: 'agendado' },
     ],
-    faltaElaborar: 'Sem calendário editorial montado (confirmado pelo Muse da Aline). Story diário 9h com pauta só até 02/01. Elaborar a grade de janeiro.',
+    faltaElaborar: 'Grade de janeiro — story diário 9h só até 02/01.',
   },
   {
     id: 'hosana', nome: 'Dra. Hosana Moura', logo: LOGO_HOSANA, valor: 'R$ 600/mês',
@@ -68,6 +68,13 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
   const hoje = hojeBrasiliaIso()
   const [vista, setVista] = useState<'dia' | 'semana' | 'mes'>('mes')
   const [mesRef, setMesRef] = useState(hoje.slice(0, 7))
+  const [diaRef, setDiaRef] = useState(hoje)
+  const [contratoAberto, setContratoAberto] = useState(false)
+  // Próxima tarefa só aqui dentro: post mais próximo ainda não publicado
+  // (atrasado conta primeiro). Branco = executável.
+  const proxima = [...cliente.posts]
+    .filter((p) => p.status !== 'publicado')
+    .sort((a, b) => a.dia.localeCompare(b.dia))[0]
   const doDia = (d: string) => cliente.posts.filter((p) => p.dia === d)
   const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
   const semana = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
@@ -89,9 +96,38 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
         <img src={cliente.logo} alt="" />
         <div><h2>{cliente.nome}</h2><p>{cliente.valor}</p></div>
       </header>
+      <Secao titulo="Próxima tarefa">
+        {proxima || cliente.faltaElaborar ? (
+          <ul className="editorial-lista" style={{ marginTop: 0 }}>
+            {proxima && (
+              <li className="editorial-item falta">
+                <span><b>{proxima.titulo}</b><small>{proxima.dia.slice(8)}/{proxima.dia.slice(5, 7)} · {ROTULO[proxima.status]}</small></span>
+              </li>
+            )}
+            {cliente.faltaElaborar && (
+              <li className="editorial-item falta">
+                <span><b>Falta elaborar</b><small>{cliente.faltaElaborar}</small></span>
+              </li>
+            )}
+          </ul>
+        ) : (
+          <p className="vazio">Nada pendente.</p>
+        )}
+      </Secao>
       <Secao titulo="Contrato">
-        <p className="cliente-resumo">{cliente.resumo}</p>
-        <Link className="btn btn-secundario cliente-contrato-btn" to={cliente.contratoPara}>Ver contrato e escopo</Link>
+        <button
+          className="btn btn-secundario cliente-contrato-btn"
+          aria-expanded={contratoAberto}
+          onClick={() => setContratoAberto((v) => !v)}
+        >
+          {contratoAberto ? 'Ocultar contrato e escopo' : 'Ver contrato e escopo'}
+        </button>
+        {contratoAberto && (
+          <div className="cliente-contrato-aberto">
+            <p className="cliente-resumo">{cliente.resumo}</p>
+            <Link className="btn btn-secundario cliente-contrato-btn" to={cliente.contratoPara}>Abrir contrato completo</Link>
+          </div>
+        )}
       </Secao>
       <Secao titulo="Calendário editorial">
         <div className="planejamento-troca" role="group" aria-label="Dia, semana ou mês">
@@ -100,7 +136,10 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
           ))}
         </div>
         {vista === 'dia' && (
-          <ul className="editorial-lista">{doDia(hoje).length ? doDia(hoje).map(linha) : <li className="vazio">Nada hoje.</li>}</ul>
+          <>
+            <p className="editorial-dia-ref">{DIAS[diaDaSemana(diaRef)]} {diaRef.slice(8)}/{diaRef.slice(5, 7)}{diaRef === hoje ? ' · hoje' : ''}</p>
+            <ul className="editorial-lista">{doDia(diaRef).length ? doDia(diaRef).map(linha) : <li className="vazio">Nada neste dia.</li>}</ul>
+          </>
         )}
         {vista === 'semana' && (
           <ol className="semana-grade">
@@ -126,19 +165,28 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
                 const d = `${mesRef}-${String(i + 1).padStart(2, '0')}`
                 const posts = doDia(d)
                 return (
-                  <span key={d} className="editorial-dia" data-hoje={d === hoje || undefined}>
+                  <button
+                    key={d}
+                    className="editorial-dia"
+                    data-hoje={d === hoje || undefined}
+                    aria-label={`Ver ${i + 1}/${mesRef.slice(5, 7)}`}
+                    onClick={() => { setDiaRef(d); setVista('dia') }}
+                  >
                     {i + 1}
                     {posts.length > 0 && <i className="led" data-verde={posts.every((p) => p.status === 'publicado') || undefined} aria-hidden />}
-                  </span>
+                  </button>
                 )
               })}
             </div>
-            <ul className="editorial-lista">
-              {cliente.posts.filter((p) => p.dia.startsWith(mesRef)).map(linha)}
-            </ul>
+            {cliente.posts.some((p) => p.dia.startsWith(mesRef)) ? (
+              <ul className="editorial-lista">
+                {cliente.posts.filter((p) => p.dia.startsWith(mesRef)).map(linha)}
+              </ul>
+            ) : (
+              <p className="vazio" style={{ marginTop: 16 }}>Nada neste mês.</p>
+            )}
           </>
         )}
-        {cliente.faltaElaborar && <p className="editorial-falta">Falta elaborar: {cliente.faltaElaborar}</p>}
       </Secao>
     </div>
   )

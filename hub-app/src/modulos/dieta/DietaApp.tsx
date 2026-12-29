@@ -1,5 +1,5 @@
-import { Apple, Check } from 'lucide-react'
-import { ShellModulo, Secao } from '../../components/compartilhado/ShellModulo'
+import { Check } from 'lucide-react'
+import { Carregando, ShellModulo, Secao } from '../../components/compartilhado/ShellModulo'
 import { useDesfazer } from '../../components/ui/Desfazer'
 import { useBlocos } from '../../hub/inicio/Hoje'
 import '../dia/dia.css'
@@ -25,11 +25,12 @@ export default function DietaApp() {
     mostrar(feito ? `Reaberto: ${titulo}` : `Feito: ${titulo}`, () => void marcar(id, feito))
   }
   return (
-    <ShellModulo titulo="Dieta" abas={[{ para: '/dieta', rotulo: 'Hoje', icone: Apple, fim: true }]}>
+    <ShellModulo titulo="Dieta" abas={[]}>
       <div className="pt-tela">
+        {blocos === null ? <Carregando /> : (<>
         <Secao titulo="Refeições de hoje">
           {refeicoes.length === 0 ? (
-            <p className="vazio">Despensa vazia por aqui. Me fala no chat o que tem em casa que eu monto as refeições.</p>
+            <p className="vazio">Nenhuma refeição pra hoje.</p>
           ) : (
             <ul className="dieta-lista">
               {refeicoes.map((b) => (
@@ -46,9 +47,10 @@ export default function DietaApp() {
         </Secao>
         <Secao titulo="Despensa">
           {despensa.length === 0
-            ? <p className="vazio">Nada registrado ainda.</p>
+            ? <p className="vazio">Nada na despensa.</p>
             : <ul className="dieta-despensa">{despensa.map((b) => <li key={b.id}>{b.titulo}</li>)}</ul>}
         </Secao>
+        </>)}
       </div>
       {elemento}
     </ShellModulo>

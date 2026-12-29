@@ -9,8 +9,8 @@ import './resumo.css'
  * Finanças enxuta aprovada 2026-12-29: só pra ver.
  * Entra por cliente · sai no mês · dívidas com parcelas restantes.
  * Lançamento é falando com o Muse no chat (ele categoriza e grava em
- * fin_lancamentos com etiqueta Pix/Crédito). Telas antigas seguem nas
- * abas (limbo), nada apagado.
+ * fin_lancamentos com etiqueta Pix/Crédito). Telas antigas são limbo
+ * (rota direta, sem aba), nada apagado.
  */
 const CLIENTES_FIXOS = [
   { nome: 'Boha Fitness', valor: 1500, detalhe: '7º dia útil · R$ 2.500 em fevereiro' },
@@ -27,7 +27,8 @@ export function Resumo() {
   const { mostrar, elemento } = useDesfazer()
   const entraClientes = CLIENTES_FIXOS.reduce((t, c) => t + c.valor, 0)
   const saiMes = r.totalFixas + r.totalGastos
-  const dividasRestantes = dividas.reduce((t, d) => t + Math.max(0, d.saldo), 0)
+  const dividasAbertas = dividas.filter((d) => d.saldo > 0)
+  const dividasRestantes = dividasAbertas.reduce((t, d) => t + d.saldo, 0)
   const gastosMes = lancamentos.filter((l) => l.tipo === 'gasto' && l.dia.startsWith(mes) && (filtro === 'todos' || l.pagamento === filtro))
   const fixasMes = fixas.filter((f) => valeNoMes(f, mes))
   const pagasMes = new Set(pagas.filter((p) => p.mes === mes).map((p) => p.fixa_id))
@@ -70,8 +71,9 @@ export function Resumo() {
                 <li key={f.id} className={paga ? 'fin-item feito' : 'fin-item executavel'}>
                   <span>
                     <b>{f.nome}</b>
-                    <small>{f.dia_vencimento ? `vence dia ${f.dia_vencimento}` : 'sem vencimento'}{parc ? ` · parcela ${parc.n} de ${parc.total}` : ''}{f.pagamento ? ` · ${rotuloPagamento(f.pagamento)}` : ''}</small>
+                    <small>{f.dia_vencimento ? `vence dia ${f.dia_vencimento}` : 'sem vencimento'}{parc ? ` · parcela ${parc.n} de ${parc.total}` : ''}</small>
                   </span>
+                  {f.pagamento && <em className="fin-etiqueta">{rotuloPagamento(f.pagamento)}</em>}
                   <strong>{real(f.valor)}</strong>
                   <button className="fin-botao" onClick={() => void alternarFixa(f.id, f.nome, paga)}>{paga ? 'Pago ✓' : 'Paguei'}</button>
                 </li>
@@ -87,11 +89,11 @@ export function Resumo() {
             <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{f === 'todos' ? 'Todos' : rotuloPagamento(f)}</button>
           ))}
         </div>
-        {gastosMes.length === 0 ? <p className="vazio">Nenhum gasto lançado esse mês.</p> : (
+        {gastosMes.length === 0 ? <p className="vazio">{filtro === 'todos' ? 'Nenhum gasto lançado esse mês.' : `Nenhum gasto no ${rotuloPagamento(filtro)} esse mês.`}</p> : (
           <ul className="fin-lista">
             {gastosMes.map((g) => (
               <li key={g.id}>
-                <span><b>{g.descricao ?? nomeCat(g.categoria_id) ?? 'Gasto'}</b><small>{g.dia.slice(8)}/{g.dia.slice(5, 7)}{nomeCat(g.categoria_id) ? ` · ${nomeCat(g.categoria_id)}` : ''} · via chat</small></span>
+                <span><b>{g.descricao || nomeCat(g.categoria_id) || 'Gasto'}</b><small>{g.dia.slice(8)}/{g.dia.slice(5, 7)}{nomeCat(g.categoria_id) ? ` · ${nomeCat(g.categoria_id)}` : ''} · via chat</small></span>
                 {g.pagamento && <em className="fin-etiqueta">{rotuloPagamento(g.pagamento)}</em>}
                 <strong>{real(g.valor)}</strong>
               </li>
@@ -101,9 +103,9 @@ export function Resumo() {
       </Secao>
 
       <Secao titulo="Dívidas">
-        {dividas.length === 0 ? <p className="vazio">Nenhuma dívida registrada.</p> : (
+        {dividasAbertas.length === 0 ? <p className="vazio">Nenhuma dívida em aberto.</p> : (
           <ul className="fin-lista">
-            {dividas.map((d) => {
+            {dividasAbertas.map((d) => {
               const faltam = d.parcela > 0 ? Math.ceil(Math.max(0, d.saldo) / d.parcela) : null
               const pct = d.original > 0 ? Math.min(100, Math.max(0, ((d.original - d.saldo) / d.original) * 100)) : 0
               return (

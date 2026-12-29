@@ -1,7 +1,7 @@
 /* ---------- estrutura do módulo ---------- */
 .shell {
   min-height: 100dvh;
-  padding-bottom: calc(var(--nav-altura) + var(--seguro-baixo));
+  
 }
 .shell-topo {
   position: sticky;
@@ -65,65 +65,8 @@
   margin: 0 auto;
   padding: 20px var(--margem) 32px;
 }
-.shell-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 30;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  height: calc(var(--nav-altura) + var(--seguro-baixo));
-  padding-bottom: var(--seguro-baixo);
-  background: var(--vidro);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--borda);
-}
-.shell-aba {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--apagado);
-  text-decoration: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  position: relative;
-  transition: color var(--t-curto) var(--curva);
-}
-.shell-aba svg {
-  width: 22px;
-  height: 22px;
-}
-.shell-aba.active {
-  color: var(--laranja);
-}
-.shell-aba.active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 28px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--laranja);
-}
 @media (min-width: 760px) {
-  .shell-nav {
-    left: 50%;
-    right: auto;
-    bottom: 16px;
-    width: 440px;
-    transform: translateX(-50%);
-    height: var(--nav-altura);
-    padding-bottom: 0;
-    border: 1px solid var(--borda);
-    border-radius: 20px;
-    box-shadow: var(--sombra-flutuante);
-  }
-  .shell {
+    .shell {
     padding-bottom: calc(var(--nav-altura) + 40px);
   }
 }
@@ -1142,15 +1085,4 @@
 .shell-topo { background: rgba(7,1,19,.80); border-bottom-color: rgba(196,181,253,.16); }
 .shell-titulo { font-size: 19px; letter-spacing: -.01em; }
 .shell-voltar { min-width: 44px; }
-.shell-nav {
-  left: 12px; right: 12px; bottom: calc(10px + var(--seguro-baixo));
-  height: 68px; padding: 6px; gap: 4px;
-  border: 1px solid var(--borda-luminosa); border-radius: 999px;
-  background: rgba(10,1,32,.82); backdrop-filter: blur(16px);
-  box-shadow: 0 24px 54px -24px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.08);
-}
-.shell-aba { border-radius: 999px; min-height: 52px; font-weight: 750; }
-.shell-aba.active { background: #fff; color: #12002e; }
-.shell-aba.active::before { display: none; }
 .secao-topo h2 { font-size: clamp(22px,5vw,28px); letter-spacing: -.02em; }
-@media (min-width: 760px) { .shell-nav { width: min(560px, calc(100vw - 32px)); height: 68px; } }

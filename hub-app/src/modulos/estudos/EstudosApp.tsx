@@ -6,7 +6,6 @@ import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
 import { formatarDataCurta, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
 import { useMovimentoReduzido } from '../../lib/useMidia'
 import '../dia/dia.css'
-import { AvisoPrototipo } from '../prototipo/Aviso'
 import { uid, usePersistido } from '../prototipo/estado'
 import '../prototipo/prototipo.css'
 import { Arvore, especieDaTrilha, estagioPorMinutos } from './Arvore'
@@ -339,13 +338,11 @@ const ABAS = [
 ]
 
 export default function EstudosApp() {
-  const [d, set, recomecar] = usePersistido<Dados>('tv-proto-estudos', exemplo)
+  const [d, set] = usePersistido<Dados>('tv-proto-estudos', exemplo)
   const valor = useMemo(() => ({ d: { ...d, metaDia: d.metaDia ?? 60 }, set }), [d, set])
   return (
     <ShellModulo titulo="Estudos" abas={ABAS}>
       <EstCtx.Provider value={valor}>
-        <AvisoPrototipo aoRecomecar={recomecar} />
-        <div style={{ height: 12 }} />
         <Routes>
           <Route index element={<Hoje />} />
           <Route path="floresta" element={<Floresta />} />

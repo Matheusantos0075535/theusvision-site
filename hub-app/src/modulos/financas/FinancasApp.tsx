@@ -1,4 +1,3 @@
-import { CalendarClock, HandCoins, Hourglass, PiggyBank, Wallet } from 'lucide-react'
 import { Route, Routes } from 'react-router-dom'
 import { ShellModulo } from '../../components/compartilhado/ShellModulo'
 import '../dia/dia.css'
@@ -12,16 +11,11 @@ import { Futuro } from './telas/Futuro'
 import { Mes } from './telas/Mes'
 import { Resumo } from './telas/Resumo'
 
-const ABAS = [
-  { para: '/financas', rotulo: 'Resumo', icone: Wallet, fim: true },
-  { para: '/financas/mes', rotulo: 'Mês', icone: Wallet },
-  { para: '/financas/fixas', rotulo: 'Fixas', icone: CalendarClock },
-  { para: '/financas/freio', rotulo: 'Freio', icone: Hourglass },
-  { para: '/financas/dividas', rotulo: 'Dívidas', icone: HandCoins },
-  { para: '/financas/metas', rotulo: 'Futuro', icone: PiggyBank },
-]
-
-// O protótipo antigo guardava dados de exemplo neste aparelho; agora tudo vem do banco.
+/**
+ * Finanças enxuta (aprovado 2026-12-29): o Resumo é a tela.
+ * Mês/Fixas/Freio/Dívidas/Futuro são limbo — rotas e dados preservados,
+ * sem aba protagonizando. Lançamento é pelo chat, sem formulário na frente.
+ */
 try {
   localStorage.removeItem('tv-proto-financas')
 } catch {
@@ -30,7 +24,7 @@ try {
 
 export default function FinancasApp() {
   return (
-    <ShellModulo titulo="Finanças" abas={ABAS}>
+    <ShellModulo titulo="Finanças" abas={[]}>
       <FinProvider>
         <Routes>
           <Route index element={<Resumo />} />
