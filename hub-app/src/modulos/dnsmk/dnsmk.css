@@ -1455,3 +1455,23 @@ input[type='date'].entrada {
   background: linear-gradient(180deg, rgba(159, 216, 245, 0.12), rgba(159, 216, 245, 0.02)), var(--superf);
 }
 .dn-congelado > svg { color: #9fd8f5; }
+
+/* ===== redesign eclipse — DuoNoSmkg ===== */
+.bloco-ofensiva {
+  position: relative; overflow: hidden; isolation: isolate;
+  border: 1px solid var(--borda-luminosa); border-radius: 30px;
+  background: radial-gradient(80% 70% at 50% -25%, var(--eclipse-halo), transparent 64%), var(--vidro-cartao);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 32px 66px -36px rgba(91,43,255,.85);
+}
+.bloco-ofensiva::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  width: 360px; aspect-ratio: 1; border-radius: 50%; left: 50%; top: -250px; transform: translateX(-50%);
+  background: var(--eclipse-disco); border: 1px solid var(--eclipse-anel);
+  box-shadow: 0 0 54px 10px var(--eclipse-halo), inset 0 0 44px rgba(91,43,255,.3);
+}
+.bloco-ofensiva-rotulo { font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--texto-2); }
+.dn-cta { min-height: 64px; border-radius: 999px; font-size: 19px; }
+.dn-licao { min-height: 76px; border-radius: 22px; border-color: rgba(196,181,253,.18); background: rgba(255,255,255,.032); }
+.dn-licao-textos b { font-size: 18px; }
+.ajuda-pilula { min-height: 44px; }
+.dn-pendentes .btn { min-height: 44px; }
