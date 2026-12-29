@@ -7,6 +7,7 @@ import { tocar } from '../../../lib/som'
 import { supabase } from '../../../lib/supabase'
 import { real, rotuloPagamento, useFin, valeNoMes, parcelaNoMes, type Pagamento } from '../dados'
 import './resumo.css'
+import { Entendimento } from './Entendimento'
 
 /**
  * Finanças enxuta aprovada 2026-12-29: só pra ver.
@@ -193,6 +194,8 @@ export function Resumo() {
           </ul>
         )}
       </Secao>
+
+      <Entendimento />
 
       <details className="fin-antigas">
         <summary>Telas antigas</summary>
