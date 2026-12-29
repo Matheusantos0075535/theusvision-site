@@ -71,7 +71,7 @@ export function BlocoStudio({ ideia }: { ideia: Ideia }) {
     <section className="id-bloco id-studio">
       <div>
         <h3>Creative Studio</h3>
-        <p className="dia-apoio">{projeto ? 'Esta ideia já tem um quadro.' : 'Leve a ideia para um quadro: referências, mapa das etapas e storyboard das cenas.'}</p>
+        {projeto && <p className="dia-apoio">Quadro criado.</p>}
       </div>
       {projeto ? (
         <button className="btn btn-verde" onClick={() => navegar(`/studio/${projeto}`)}>

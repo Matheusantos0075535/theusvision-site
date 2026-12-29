@@ -298,7 +298,6 @@ function AbaConteudo({
             )
           })}
         </div>
-        <p className="cv-apoio">Toca num dia para montar o que acontece nele. ✓ = já postado.</p>
       </div>
 
       <div className="pt-card cv-editor-dia" ref={editorRef}>
@@ -521,7 +520,6 @@ function AbaTarefas({ mes, atualizar }: { mes: MesHosana; atualizar: (mudar: (m:
   ]
   return (
     <div className="cv-pilha">
-      <p className="dia-apoio">Só o que precisa acontecer todo mês, sem depender da memória. Os dias vivem no calendário da aba Conteúdo.</p>
       <div className="pt-card">
         {tarefas.map((tarefa) => {
           const feita = mes.tarefas[tarefa.id]

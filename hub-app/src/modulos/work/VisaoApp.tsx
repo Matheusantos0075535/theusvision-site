@@ -1,4 +1,3 @@
-import { Gauge } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Numeros } from '../../components/compartilhado/Graficos'
 import { Secao, ShellModulo } from '../../components/compartilhado/ShellModulo'
@@ -142,8 +141,7 @@ function Painel() {
 
 export default function VisaoApp() {
   return (
-    <ShellModulo titulo="Visão do trabalho" abas={[{ para: '/visao', rotulo: 'Painel', icone: Gauge, fim: true }]}>
-      <div style={{ height: 12 }} />
+    <ShellModulo titulo="Visão do trabalho" abas={[]}>
       <Painel />
     </ShellModulo>
   )

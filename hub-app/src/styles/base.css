@@ -391,7 +391,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .engrenagem { position: relative; display: inline-flex; }
 .engrenagem-menu {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 70;
-  display: grid; gap: 2px; min-width: 180px; padding: 10px;
+  display: grid; gap: 2px; min-width: 220px; max-width: 280px; padding: 10px;
   border-radius: 18px; border: 1px solid rgba(196, 181, 253, .3);
   background: rgba(21, 2, 64, .97); box-shadow: 0 24px 54px -18px rgba(0, 0, 0, .8);
 }
@@ -403,3 +403,4 @@ button, a, input, select, textarea { touch-action: manipulation; }
 }
 .engrenagem-menu button:hover { background: rgba(255, 255, 255, .08); }
 .engrenagem-menu button svg { width: 18px; height: 18px; }
+.engrenagem-rotina { padding: 0 10px 8px; color: var(--texto-2); font-size: 12.5px; font-weight: 700; line-height: 1.45; }

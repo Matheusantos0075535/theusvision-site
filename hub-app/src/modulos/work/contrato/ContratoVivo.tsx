@@ -479,7 +479,6 @@ function AbaConteudo({
             )
           })}
         </div>
-        <p className="cv-apoio">Toca num dia para montar o que acontece nele. ✓ = já postado.</p>
       </div>
 
       <div className="pt-card cv-editor-dia" ref={editorRef}>
@@ -813,7 +812,6 @@ function AbaTrafego({ mes, atualizar }: { mes: MesContrato; atualizar: (mudar: (
     atualizar((m) => ({ ...m, trafego: m.trafego.map((t, i) => (i === unidade ? { ...t, ...campos } : t)) }))
   return (
     <div className="cv-pilha">
-      <p className="dia-apoio">Campanha do mês, orçamento de cada unidade e qual é o criativo. Campanha boa também é escopo bem feito.</p>
       {UNIDADES.map((unidade, ui) => {
         const t = mes.trafego[ui]
         return (
@@ -858,7 +856,6 @@ function AbaTarefas({ mes, atualizar }: { mes: MesContrato; atualizar: (mudar: (
   ]
   return (
     <div className="cv-pilha">
-      <p className="dia-apoio">Só o que precisa acontecer todo mês, sem depender da memória. As gravações vivem no calendário da aba Conteúdo.</p>
       <div className="pt-card">
         {tarefas.map((tarefa) => {
           const feita = mes.tarefas[tarefa.id]

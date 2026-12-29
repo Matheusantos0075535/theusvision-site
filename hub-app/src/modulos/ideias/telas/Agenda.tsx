@@ -24,7 +24,6 @@ export function Agenda() {
 
   return (
     <div className="id-lista">
-      <p className="dia-apoio">Suas ideias pelo dia em que você quer executar. Abra uma ideia para escolher a data.</p>
       {Object.entries(grupos).map(([titulo, l]) =>
         l.length ? (
           <Secao key={titulo} titulo={`${titulo} · ${l.length}`}>

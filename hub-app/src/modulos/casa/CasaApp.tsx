@@ -422,7 +422,6 @@ function Rotina() {
   return (
     <div className="pt-tela">
       <div className="ca-topo-rotina">
-        <p className="dia-apoio">Toque no lápis para mudar o nome, a frequência ou o dia de uma tarefa.</p>
         <button className="btn btn-secundario ca-editar" aria-pressed={reordenando} onClick={() => setReordenando((r) => !r)}>
           <ArrowUpDown aria-hidden /> {reordenando ? 'Pronto' : 'Mudar ordem'}
         </button>

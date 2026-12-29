@@ -221,7 +221,6 @@ export function Trilhas() {
     }))
   return (
     <div className="pt-tela">
-      <p className="dia-apoio">Cada trilha é um assunto. Marque o que aprendeu e o app agenda as revisões sozinho: 1, 3, 7, 14, 30 e 60 dias depois.</p>
       <ul className="pt-cards pt-cards-2">
         {d.trilhas.map((tr) => {
           const ap = tr.topicos.filter((x) => x.aprendido).length

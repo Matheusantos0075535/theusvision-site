@@ -208,7 +208,6 @@ function AbaConteudo({
     <div className="cv-pilha">
       <div className="pt-card cv-resumo">
         <b>O que eu tenho que fazer</b>
-        <p className="cv-apoio">Ritmo do mês: 2 conteúdos por semana — 4 memes + 4 vídeos sérios. Artes de cortesia à parte, até {TETO_ARTES}.</p>
         {agendados.length === 0 ? (
           <p className="cv-apoio">
             Nada agendado neste mês ainda. Toca num dia do calendário abaixo e monta o mês: {TETO_MEMES} memes e {tetoC} vídeos sérios, 2 por semana.
@@ -312,7 +311,6 @@ function AbaConteudo({
             )
           })}
         </div>
-        <p className="cv-apoio">Toca num dia para montar o que acontece nele. ✓ = já postado.</p>
       </div>
 
       <div className="pt-card cv-editor-dia" ref={editorRef}>
@@ -557,7 +555,6 @@ function AbaTarefas({ mes, atualizar }: { mes: MesEstrelar; atualizar: (mudar: (
   ]
   return (
     <div className="cv-pilha">
-      <p className="dia-apoio">Só o que precisa acontecer todo mês, sem depender da memória. Os dias vivem no calendário da aba Conteúdo.</p>
       <div className="pt-card">
         {tarefas.map((tarefa) => {
           const feita = mes.tarefas[tarefa.id]

@@ -1,4 +1,6 @@
-import { ChevronRight, Gauge, PenLine, type LucideIcon } from 'lucide-react'
+import { Bookmark, ChevronRight, Gauge, PenLine, type LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { Link } from 'react-router-dom'
 import { ShellModulo } from '../components/compartilhado/ShellModulo'
 import { GRUPOS, MODULOS, ROTULO_MODO, type Modo } from './modulos'
@@ -20,6 +22,35 @@ const EXTRAS: Record<string, Item[]> = {
 }
 
 const MODOS: Modo[] = ['pessoal', 'work', 'creative']
+
+/** Biblioteca de lembranças (protótipo): stories salvos pelo bookmark. */
+function Biblioteca() {
+  const [salvos, setSalvos] = useState<string[] | null>(null)
+  useEffect(() => {
+    let vivo = true
+    supabase.from('dia_despejo').select('texto, criado_em')
+      .ilike('texto', 'Salvo do story:%').order('criado_em', { ascending: false }).limit(30)
+      .then((r) => {
+        if (!vivo) return
+        setSalvos(r.error ? [] : (r.data as { texto: string }[]).map((x) => x.texto.replace(/^Salvo do story:\s*/, '')))
+      })
+    return () => { vivo = false }
+  }, [])
+  return (
+    <section className="modulos-modo" aria-label="Biblioteca de lembranças">
+      <h2>Biblioteca de lembranças</h2>
+      {salvos === null ? null : salvos.length === 0 ? (
+        <p className="modulos-vazio">Nada salvo ainda. O bookmark do story guarda aqui.</p>
+      ) : (
+        <ul className="modulos-lembrancas">
+          {salvos.map((s, i) => (
+            <li key={i}><Bookmark aria-hidden size={16} /><span>{s}</span></li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 export default function Modulos() {
   return (
@@ -64,6 +95,7 @@ export default function Modulos() {
           })}
         </section>
       ))}
+      <Biblioteca />
     </ShellModulo>
   )
 }

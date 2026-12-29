@@ -42,6 +42,7 @@ export function Engrenagem() {
       {aberto && (
         <span className="engrenagem-menu" role="menu">
           <span className="engrenagem-nome">{nome}</span>
+          <span className="engrenagem-rotina">Treino 6h–7h · G4 8h–9h · trabalho até 18h · telas off 22h · cama 22h30</span>
           <button role="menuitem" onClick={() => void sair()}>
             <LogOut aria-hidden /> Sair
           </button>

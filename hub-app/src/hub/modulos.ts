@@ -48,7 +48,7 @@ export const MODULOS: Modulo[] = [
     id: 'ideias',
     modo: 'creative',
     grupo: 'creative',
-    nome: 'TheusVision Ideias',
+    nome: 'Ideias',
     categoria: 'Criação',
     icone: Lightbulb,
     rota: '/ideias',

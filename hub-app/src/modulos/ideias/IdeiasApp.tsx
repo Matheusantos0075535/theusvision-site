@@ -20,7 +20,7 @@ export default function IdeiasApp() {
   const [nova, setNova] = useState(false)
   return (
     <ShellModulo
-      titulo="TheusVision Ideias"
+      titulo="Ideias"
       abas={ABAS}
       direita={
         <button className="btn-icone" onClick={() => setNova(true)} aria-label="Nova ideia">
