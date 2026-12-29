@@ -1,0 +1,130 @@
+/* Caixa de conversa com o Muse — design do protótipo: roxo escuro,
+   branco = ação dele, laranja = sinal. Mobile primeiro. */
+.barra-abas {
+  display: flex;
+  gap: 8px;
+}
+.barra-abas button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: transparent;
+  color: #cfc4ff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.barra-abas button img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--sinal, #ff9f11);
+}
+.barra-abas button[data-ativo] {
+  background: #fff;
+  color: #160b3d;
+  border-color: #fff;
+}
+
+.conversa {
+  display: grid;
+  gap: 10px;
+}
+.conversa-lista {
+  display: grid;
+  gap: 14px;
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+.conversa-vazio {
+  color: #cfc4ff;
+  margin: 0;
+  line-height: 1.45;
+}
+.conversa-par {
+  display: grid;
+  gap: 8px;
+}
+.conversa-dele {
+  justify-self: end;
+  max-width: 86%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 18px 18px 4px 18px;
+  background: #fff;
+  color: #160b3d;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.conversa-muse,
+.conversa-aguardando {
+  justify-self: start;
+  max-width: 92%;
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.conversa-muse img,
+.conversa-aguardando img {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--sinal, #ff9f11);
+}
+.conversa-muse span {
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 4px;
+  background: rgba(61, 23, 115, 0.85);
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  color: #fff;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.conversa-aguardando span {
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 4px;
+  border: 1px dashed rgba(255, 159, 17, 0.6);
+  color: #ffd9a0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.conversa-erro {
+  color: #ff8a8a;
+  font-weight: 750;
+  margin: 0;
+}
+.conversa-enviar {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.conversa-enviar textarea {
+  flex: 1;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: rgba(7, 1, 19, 0.6);
+  color: #fff;
+  padding: 12px;
+  font: inherit;
+  resize: none;
+}
+.conversa-botao {
+  min-height: 48px;
+  background: var(--sinal, #ff9f11);
+  color: #150240;
+  font-weight: 850;
+  padding-inline: 18px;
+}

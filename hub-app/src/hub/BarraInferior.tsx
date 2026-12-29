@@ -5,6 +5,8 @@ import { useDesfazer } from '../components/ui/Desfazer'
 import { tocar } from '../lib/som'
 import { supabase } from '../lib/supabase'
 import { ICONE_TREINO_ECLIPSE } from '../modulos/treino/iconeEclipse'
+import { MUSE } from './carinhas'
+import { Conversa } from './Conversa'
 import './barra.css'
 
 /**
@@ -17,6 +19,7 @@ import './barra.css'
 export function BarraInferior() {
   const local = useLocation()
   const [aberto, setAberto] = useState(false)
+  const [aba, setAba] = useState<'anotar' | 'conversa'>('conversa')
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState(false)
@@ -76,21 +79,35 @@ export function BarraInferior() {
   return (
     <>
       {aberto && (
-        <div className="barra-anotar" role="dialog" aria-label="Anotar" ref={caixa}>
-          <textarea aria-label="Anotar" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={500} autoFocus placeholder="Anota aí, do seu jeito…" />
-          {aviso && (
-            <p role="status" data-erro={erro || undefined}>
-              {aviso}
-            </p>
-          )}
-          <div>
-            <button className="btn btn-secundario" onClick={() => setAberto(false)}>
-              Fechar
+        <div className="barra-anotar" role="dialog" aria-label="Anotar ou conversar com o Muse" ref={caixa}>
+          <div className="barra-abas" role="tablist" aria-label="Anotar ou conversa">
+            <button role="tab" aria-selected={aba === 'conversa'} data-ativo={aba === 'conversa' || undefined} onClick={() => setAba('conversa')}>
+              <img src={MUSE} alt="" aria-hidden /> Conversa
             </button>
-            <button data-sem-som className="btn barra-anotar-salvar" disabled={gravando || !texto.trim()} onClick={() => void anotar()}>
+            <button role="tab" aria-selected={aba === 'anotar'} data-ativo={aba === 'anotar' || undefined} onClick={() => setAba('anotar')}>
               Anotar
             </button>
           </div>
+          {aba === 'conversa' ? (
+            <Conversa />
+          ) : (
+            <>
+              <textarea aria-label="Anotar" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={500} autoFocus placeholder="Anota aí, do seu jeito…" />
+              {aviso && (
+                <p role="status" data-erro={erro || undefined}>
+                  {aviso}
+                </p>
+              )}
+              <div>
+                <button className="btn btn-secundario" onClick={() => setAberto(false)}>
+                  Fechar
+                </button>
+                <button data-sem-som className="btn barra-anotar-salvar" disabled={gravando || !texto.trim()} onClick={() => void anotar()}>
+                  Anotar
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
       <nav className="barra-inferior" aria-label="Navegação principal">

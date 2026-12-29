@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from 'react'
+import { MUSE } from './carinhas'
+import { tocar } from '../lib/som'
+import { supabase } from '../lib/supabase'
+import './conversa.css'
+
+/**
+ * Caixa de conversa com o Muse dentro do Hub (teste aprovado 2026-12-29).
+ * Ele escreve aqui → grava na Caixa de Captura (dia_despejo, prefixo
+ * "Conversa:") → o Muse lê com muse_ler_captura e responde na própria
+ * caixa com muse_responder_captura (resposta em proxima_acao, resolvido).
+ * Não é tempo real: estado honesto "aguardando o Muse processar".
+ * Histórico recarrega ao abrir e a cada 15s com a caixa aberta.
+ */
+type Mensagem = {
+  id: string
+  texto: string
+  proxima_acao: string | null
+  resolvido: boolean
+  criado_em: string
+}
+
+const PREFIXO = 'Conversa: '
+
+export function Conversa() {
+  const [mensagens, setMensagens] = useState<Mensagem[]>([])
+  const [carregando, setCarregando] = useState(true)
+  const [texto, setTexto] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState('')
+  const lista = useRef<HTMLDivElement>(null)
+
+  async function carregar() {
+    const r = await supabase
+      .from('dia_despejo')
+      .select('id, texto, proxima_acao, resolvido, criado_em')
+      .like('texto', `${PREFIXO}%`)
+      .order('criado_em', { ascending: true })
+      .limit(50)
+    setCarregando(false)
+    if (!r.error && r.data) setMensagens(r.data as Mensagem[])
+  }
+
+  useEffect(() => {
+    void carregar()
+    const t = window.setInterval(() => void carregar(), 15000)
+    return () => window.clearInterval(t)
+  }, [])
+
+  useEffect(() => {
+    lista.current?.scrollTo({ top: lista.current.scrollHeight })
+  }, [mensagens.length])
+
+  async function enviar() {
+    const t = texto.trim()
+    if (!t || enviando) return
+    setEnviando(true)
+    setErro('')
+    const r = await supabase
+      .from('dia_despejo')
+      .insert({ texto: `${PREFIXO}${t}`.slice(0, 500), origem: 'manual' })
+      .select('id, texto, proxima_acao, resolvido, criado_em')
+      .single()
+    setEnviando(false)
+    if (r.error || !r.data) {
+      tocar('erro')
+      setErro('Não consegui enviar agora. Tenta de novo.')
+      return
+    }
+    tocar('marcar')
+    setTexto('')
+    setMensagens((atual) => [...atual, r.data as Mensagem])
+  }
+
+  return (
+    <div className="conversa">
+      <div className="conversa-lista" ref={lista} aria-live="polite">
+        {carregando && <p className="conversa-vazio">Carregando…</p>}
+        {!carregando && mensagens.length === 0 && (
+          <p className="conversa-vazio">
+            Fala comigo por aqui, mano. Escreve e me avisa no chat que eu respondo nesta caixa.
+          </p>
+        )}
+        {mensagens.map((m) => (
+          <div key={m.id} className="conversa-par">
+            <p className="conversa-dele">{m.texto.slice(PREFIXO.length)}</p>
+            {m.proxima_acao ? (
+              <p className="conversa-muse">
+                <img src={MUSE} alt="" aria-hidden />
+                <span>{m.proxima_acao}</span>
+              </p>
+            ) : (
+              <p className="conversa-aguardando">
+                <img src={MUSE} alt="" aria-hidden />
+                <span>Aguardando o Muse processar…</span>
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+      {erro && (
+        <p className="conversa-erro" role="status">
+          {erro}
+        </p>
+      )}
+      <div className="conversa-enviar">
+        <textarea
+          aria-label="Mensagem pro Muse"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          rows={2}
+          maxLength={480}
+          placeholder="Fala aí, mano…"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              void enviar()
+            }
+          }}
+        />
+        <button
+          data-sem-som
+          className="btn conversa-botao"
+          disabled={enviando || !texto.trim()}
+          onClick={() => void enviar()}
+        >
+          Enviar
+        </button>
+      </div>
+    </div>
+  )
+}
