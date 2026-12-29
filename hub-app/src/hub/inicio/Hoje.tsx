@@ -51,7 +51,10 @@ export function useBlocos() {
   const [blocos, setBlocos] = useState<Bloco[] | null>(null)
   const [etiquetas, setEtiquetas] = useState<Etiqueta[]>([])
   const [erro, setErro] = useState(false)
+  const [atualizando, setAtualizando] = useState(false)
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(null)
   const carregar = useCallback(async () => {
+    setAtualizando(true)
     const ini = `${hoje.slice(0, 8)}01`
     const [b, e] = await Promise.all([
       supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas').or(`dia.is.null,and(dia.gte.${somarDias(ini, -7)},dia.lte.${somarDias(ini, 62)})`).order('dia').order('ordem'),
@@ -63,14 +66,25 @@ export function useBlocos() {
     } else {
       setErro(false)
       setBlocos((b.data as Bloco[]).map((x) => ({ ...x, etiquetas: x.etiquetas ?? [] })))
+      setUltimaAtualizacao(new Date())
     }
     if (!e.error) setEtiquetas(e.data as Etiqueta[])
+    setAtualizando(false)
   }, [hoje])
   useEffect(() => {
     void carregar()
-    const t = window.setInterval(() => void carregar(), 60_000)
-    window.addEventListener('focus', carregar)
-    return () => { window.clearInterval(t); window.removeEventListener('focus', carregar) }
+    // Auto-refresh leve: a cada 60s com a aba visível, ao voltar o foco
+    // e ao reabrir a aba/app (visibilitychange) — Muse alimenta pelo
+    // chat e o Hoje acompanha sem ele precisar recarregar a página.
+    const t = window.setInterval(() => { if (!document.hidden) void carregar() }, 60_000)
+    const aoVoltar = () => { if (!document.hidden) void carregar() }
+    window.addEventListener('focus', aoVoltar)
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      window.clearInterval(t)
+      window.removeEventListener('focus', aoVoltar)
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
   }, [carregar])
   const marcar = useCallback(async (id: string, feito: boolean): Promise<boolean> => {
     setBlocos((bs) => bs?.map((b) => (b.id === id ? { ...b, feito } : b)) ?? bs)
@@ -99,7 +113,7 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, erro, recarregar: carregar, marcar, mover, adicionar, remover }
+  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, mover, adicionar, remover }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')

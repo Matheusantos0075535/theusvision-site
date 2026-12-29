@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { BotaoSom } from '../../components/ui/BotaoSom'
@@ -53,7 +54,10 @@ export function Inicio() {
   const nome = acesso ? primeiroNome(acesso.nome) : ''
   const agora = useAgora()
   const dnsmk = useDnsmk()
-  const { hoje, blocos, etiquetas, erro, recarregar, marcar, mover, adicionar, remover } = useBlocos()
+  const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, mover, adicionar, remover } = useBlocos()
+  const horaAtualizado = ultimaAtualizacao
+    ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Sao_Paulo' }).format(ultimaAtualizacao)
+    : null
   const numeroDoDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', timeZone: 'America/Sao_Paulo' }).format(agora)
   const horaAgora = horaBrasilia(agora)
 
@@ -80,6 +84,19 @@ export function Inicio() {
       <header className="inicio-topo">
         <Marca />
         <span className="inicio-topo-acoes">
+          <button
+            type="button"
+            className="btn-atualizar"
+            data-girando={atualizando || undefined}
+            onClick={() => void recarregar()}
+            disabled={atualizando}
+            aria-label={atualizando ? 'Atualizando' : 'Atualizar dados'}
+            title={horaAtualizado ? `Atualizado às ${horaAtualizado}` : 'Atualizar dados'}
+          >
+            <RefreshCw aria-hidden />
+            <span>{atualizando ? 'Atualizando…' : 'Atualizar'}</span>
+            {horaAtualizado && !atualizando && <small>{horaAtualizado}</small>}
+          </button>
           <BotaoSom />
           <Engrenagem />
         </span>
