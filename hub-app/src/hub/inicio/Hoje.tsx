@@ -7,6 +7,7 @@ import { tocar, tremer } from '../../lib/som'
 import { supabase } from '../../lib/supabase'
 import { diaDaSemana, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
 import { BOHA, ESTRELAR, HOSANA, MUSE } from '../carinhas'
+import { IMG_CASA, IMG_CONTEUDO, IMG_FINANCAS, IMG_TREINO } from './temasImagens'
 import './hoje.css'
 
 export type Bloco = { id: string; titulo: string; hora: string | null; dia: string | null; ordem: number; feito: boolean; cor: string; etiquetas: string[]; criado_em?: string }
@@ -53,21 +54,21 @@ const carinhaDe = (nome: string | null, titulo: string) => {
 }
 /** Imagem do assunto: tarefa pessoal ganha tema próprio (ícone+cor),
  *  cliente ganha a carinha dele, aviso do Muse ganha a carinha atual. */
-const TEMAS: { chaves: string[]; icone: LucideIcon; cor: string }[] = [
+const TEMAS: { chaves: string[]; icone: LucideIcon; cor: string; imagem?: string }[] = [
   { chaves: ['lixo'], icone: Trash2, cor: '#2e7d5b' },
   { chaves: ['cama', 'dormir'], icone: BedDouble, cor: '#3b4a8f' },
-  { chaves: ['louça', 'panela', 'limpar', 'arrumar', 'organizar', 'casa', 'mesa'], icone: Sparkles, cor: '#7a4a9e' },
-  { chaves: ['treino', 'academia', 'musculação'], icone: Dumbbell, cor: '#b35c1e' },
+  { chaves: ['louça', 'panela', 'limpar', 'arrumar', 'organizar', 'casa', 'mesa'], icone: Sparkles, cor: '#7a4a9e', imagem: IMG_CASA },
+  { chaves: ['treino', 'academia', 'musculação'], icone: Dumbbell, cor: '#b35c1e', imagem: IMG_TREINO },
   { chaves: ['estudo', 'g4', 'aula', 'ler', 'leitura'], icone: BookOpen, cor: '#2f6f8f' },
-  { chaves: ['pagar', 'fatura', 'pix', 'dinheiro', 'boleto', 'aluguel'], icone: Wallet, cor: '#8f7a2f' },
+  { chaves: ['pagar', 'fatura', 'pix', 'dinheiro', 'boleto', 'aluguel'], icone: Wallet, cor: '#8f7a2f', imagem: IMG_FINANCAS },
   { chaves: ['café', 'almoço', 'jantar', 'comida', 'dieta', 'mercado', 'feira'], icone: UtensilsCrossed, cor: '#9e4a5a' },
-  { chaves: ['post', 'reel', 'story', 'stories', 'gravar', 'gravação', 'vídeo', 'video', 'editar', 'arte'], icone: Clapperboard, cor: '#5a3d99' },
+  { chaves: ['post', 'reel', 'story', 'stories', 'gravar', 'gravação', 'vídeo', 'video', 'editar', 'arte'], icone: Clapperboard, cor: '#5a3d99', imagem: IMG_CONTEUDO },
   { chaves: ['psicóloga', 'psicologa', 'médico', 'medico', 'saúde', 'saude', 'dentista'], icone: HeartPulse, cor: '#2f8f6f' },
   { chaves: ['mãe', 'mae', 'família', 'familia'], icone: Home, cor: '#8f5a2f' },
 ]
 // Sem assunto reconhecido NUNCA cai na cara do Muse (era o dinossauro
 // repetido que o Matheus viu): tema genérico variado por título.
-const TEMAS_GENERICOS: { chaves: string[]; icone: LucideIcon; cor: string }[] = [
+const TEMAS_GENERICOS: { chaves: string[]; icone: LucideIcon; cor: string; imagem?: string }[] = [
   { chaves: ['generico-alvo'], icone: Target, cor: '#8f3d5a' },
   { chaves: ['generico-raio'], icone: Zap, cor: '#b35c1e' },
   { chaves: ['generico-calendario'], icone: CalendarClock, cor: '#2f6f8f' },
@@ -85,6 +86,12 @@ const temaDe = (nome: string | null, titulo: string) => {
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-29-visto-oculto-imagem-gerada',
+    titulo: 'Novidade no Hub',
+    resumo: 'Story visto agora fica bem oculto, igual Instagram. E os temas ganharam imagem gerada de verdade: treino, finanças, casa e conteúdo.',
+    publicadaEm: '2026-12-29T21:52:00-03:00',
+  },
   {
     id: 'novidade-2026-12-29-stories-personalizados',
     titulo: 'Novidade no Hub',
@@ -459,7 +466,9 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
         {storiesOrdenados.map((s, i) => (
           <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={!s.proxima && vistos[s.id] ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
             <span className="story-anel2">
-              {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return Icone
+              {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return tema?.imagem
+                ? <img src={tema.imagem} alt="" />
+                : Icone
                 ? <span className="story-tema" style={{ background: `radial-gradient(circle at 35% 30%, ${tema.cor}, #150b3d 130%)` }}><Icone aria-hidden /></span>
                 : <img src={s.carinha} alt="" /> })()}
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
@@ -472,7 +481,9 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
 
       {atual && (
         <div className="flashcard" data-tipo={atual.tipo} data-concluido={atual.tipo === 'feito' && !atual.confirmacao ? true : undefined} role="dialog" aria-modal="true" aria-label={atual.titulo}>
-          {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === atual.tema); const Icone = tema?.icone; return Icone
+          {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === atual.tema); const Icone = tema?.icone; return tema?.imagem
+            ? <img className="flashcard-arte" src={tema.imagem} alt="" aria-hidden />
+            : Icone
             ? <div className="flashcard-tema" style={{ background: `radial-gradient(circle at 50% 32%, ${tema.cor}, #0e0129 78%)` }} aria-hidden><Icone /></div>
             : <img className="flashcard-arte" src={atual.carinha} alt="" aria-hidden /> })()}
           {atual.tipo === 'feito' && !atual.confirmacao && (

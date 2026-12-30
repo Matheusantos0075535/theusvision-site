@@ -146,9 +146,13 @@
 /* Tema do assunto no story + visto apagado + feito concluído de verdade. */
 .story-tema{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;color:#fff}
 .story-tema svg{width:24px;height:24px}
-.story-circulo[data-visto] .story-anel2{border-color:rgba(196,180,255,.16);box-shadow:none}
-.story-circulo[data-visto] .story-anel2 img,.story-circulo[data-visto] .story-tema{filter:grayscale(1) brightness(.55);opacity:.22}
-.story-circulo[data-visto] small{color:rgba(196,180,255,.28)}
+/* Visto = bem oculto, igual Instagram: anel cinza fino, imagem quase
+   sumindo, sem badge nem hora, rotulo apagado. Fim da linha. */
+.story-circulo[data-visto]{opacity:.5}
+.story-circulo[data-visto] .story-anel2{border:2px solid rgba(180,180,195,.28);box-shadow:none;background:#100a2e}
+.story-circulo[data-visto] .story-anel2 img,.story-circulo[data-visto] .story-tema{filter:grayscale(1) brightness(.38);opacity:.14}
+.story-circulo[data-visto] .story-anel2 em,.story-circulo[data-visto] .story-hora{display:none}
+.story-circulo[data-visto] small{color:rgba(196,180,255,.22);font-weight:600}
 .story-circulo[data-concluido] .story-anel2{border-color:rgba(47,230,115,.45);box-shadow:none}
 .story-circulo[data-concluido] .story-anel2 img,.story-circulo[data-concluido] .story-tema{filter:grayscale(.6) brightness(.75);opacity:.7}
 .story-circulo[data-concluido] .story-anel2 em{width:24px;height:24px;background:var(--green);color:#062b16;font-size:14px;right:-5px;top:-5px}
