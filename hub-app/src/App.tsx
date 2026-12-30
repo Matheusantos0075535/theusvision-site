@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './hub/auth'
 import { Inicio } from './hub/inicio/Inicio'
+import { MuseFlutuante } from './hub/MuseFlutuante'
 import { ConfirmeEmail } from './hub/telas/ConfirmeEmail'
 import { Entrar } from './hub/telas/Entrar'
 import { PrimeiroAcesso } from './hub/telas/PrimeiroAcesso'
@@ -24,7 +25,13 @@ function Protegida({ children }: { children: ReactNode }) {
   if (!sessao) return <Navigate to="/entrar" replace state={{ de: local.pathname + local.search }} />
   if (!emailConfirmado) return <Navigate to="/confirme-email" replace />
   if (!acesso) return <Navigate to="/sem-acesso" replace />
-  return <>{children}</>
+  // Muse flutuante em TODAS as telas protegidas, uma vez só.
+  return (
+    <>
+      {children}
+      <MuseFlutuante />
+    </>
+  )
 }
 
 /** Telas de entrada: quem já está dentro vai direto para o início. */

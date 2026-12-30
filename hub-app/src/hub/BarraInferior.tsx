@@ -1,12 +1,10 @@
-import { Apple, CalendarCheck, LayoutGrid, Plus, Users, Wallet, X } from 'lucide-react'
+import { Apple, CalendarCheck, LayoutGrid, Plus, Users, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useDesfazer } from '../components/ui/Desfazer'
 import { tocar } from '../lib/som'
 import { supabase } from '../lib/supabase'
 import { ICONE_TREINO_ECLIPSE } from '../modulos/treino/iconeEclipse'
-import { MUSE } from './carinhas'
-import { Conversa } from './Conversa'
 import './barra.css'
 
 /**
@@ -16,34 +14,27 @@ import './barra.css'
  * + Anotar grava em dia_despejo: o Muse tria no chat e encaixa no plano
  * do dia — nunca fica solto, nunca vira protagonista sem triagem.
  *
- * Muse flutuante (pedido 2026-12-29): carinha fixa acima da barra, igual
- * ele fica na tela do Muse. Clica, abre o chatzinho (Conversa, com voz).
- * A aba Conversa saiu do + pra não duplicar; + é só Anotar.
+ * Muse flutuante mora em MuseFlutuante.tsx, global no App (todas as
+ * telas). A aba Conversa saiu do + pra não duplicar; + é só Anotar.
  */
 export function BarraInferior() {
   const local = useLocation()
   const [aberto, setAberto] = useState(false)
-  const [chatAberto, setChatAberto] = useState(false)
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState(false)
   const [gravando, setGravando] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
-  const folhaChat = useRef<HTMLDivElement>(null)
   const { mostrar, elemento } = useDesfazer()
 
   useEffect(() => {
-    if (!aberto && !chatAberto) return
+    if (!aberto) return
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setAberto(false)
-        setChatAberto(false)
-      }
+      if (e.key === 'Escape') setAberto(false)
     }
     const fora = (e: PointerEvent) => {
       const alvo = e.target as Element
       if (aberto && caixa.current && !caixa.current.contains(alvo) && !alvo.closest('.barra-mais')) setAberto(false)
-      if (chatAberto && folhaChat.current && !folhaChat.current.contains(alvo) && !alvo.closest('.muse-flutuante')) setChatAberto(false)
     }
     window.addEventListener('keydown', aoTeclar)
     document.addEventListener('pointerdown', fora)
@@ -51,7 +42,7 @@ export function BarraInferior() {
       window.removeEventListener('keydown', aoTeclar)
       document.removeEventListener('pointerdown', fora)
     }
-  }, [aberto, chatAberto])
+  }, [aberto])
 
   async function anotar() {
     const t = texto.trim()
@@ -87,30 +78,6 @@ export function BarraInferior() {
   )
   return (
     <>
-      {chatAberto && (
-        <div className="muse-folha" role="dialog" aria-label="Conversa com o Muse" ref={folhaChat}>
-          <div className="muse-folha-topo">
-            <img src={MUSE} alt="" aria-hidden />
-            <strong>Muse</strong>
-            <button className="muse-folha-fechar" onClick={() => setChatAberto(false)} aria-label="Fechar conversa">
-              <X aria-hidden />
-            </button>
-          </div>
-          <Conversa />
-        </div>
-      )}
-      <button
-        className="muse-flutuante"
-        data-aberto={chatAberto || undefined}
-        onClick={() => {
-          setChatAberto((v) => !v)
-          setAberto(false)
-        }}
-        aria-label={chatAberto ? 'Fechar conversa com o Muse' : 'Falar com o Muse'}
-        aria-expanded={chatAberto}
-      >
-        <img src={MUSE} alt="" aria-hidden />
-      </button>
       {aberto && (
         <div className="barra-anotar" role="dialog" aria-label="Anotar" ref={caixa}>
           <textarea aria-label="Anotar" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={500} autoFocus placeholder="Anota aí, do seu jeito…" />
@@ -138,10 +105,7 @@ export function BarraInferior() {
         {item('/dieta', 'Dieta', Apple)}
         <button
           className="barra-mais"
-          onClick={() => {
-            setAberto((v) => !v)
-            setChatAberto(false)
-          }}
+          onClick={() => setAberto((v) => !v)}
           aria-label="Anotar"
           aria-expanded={aberto}
         >
