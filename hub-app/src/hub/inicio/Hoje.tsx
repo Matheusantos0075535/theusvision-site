@@ -1,4 +1,4 @@
-import { ArrowRight, BedDouble, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Target, Trash2, UtensilsCrossed, Wallet, X, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BedDouble, ChevronDown, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Target, Trash2, UtensilsCrossed, Wallet, X, Zap, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
@@ -11,7 +11,8 @@ import { BOHA, ESTRELAR, HOSANA, MUSE } from '../carinhas'
 import { IMG_CASA, IMG_CONTEUDO, IMG_FINANCAS, IMG_TREINO } from './temasImagens'
 import './hoje.css'
 
-export type Bloco = { id: string; titulo: string; hora: string | null; dia: string | null; ordem: number; feito: boolean; cor: string; etiquetas: string[]; criado_em?: string }
+export type ItemChecklist = { id: string; texto: string; feito: boolean }
+export type Bloco = { id: string; titulo: string; hora: string | null; dia: string | null; ordem: number; feito: boolean; cor: string; etiquetas: string[]; checklist?: ItemChecklist[]; criado_em?: string }
 type Etiqueta = { id: string; nome: string }
 type TipoStory = 'acao' | 'feito' | 'aviso'
 type Story = {
@@ -107,6 +108,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-30-bloco-subtarefas',
+    titulo: 'Novidade no Hub',
+    resumo: 'No plano do dia, bloco de trabalho de manhã e à tarde agora abre: dentro dele ficam as tarefas dos clientes daquele período como subtarefas, com caixinha pra marcar feito sem sair do bloco.',
+    publicadaEm: '2026-12-30T02:40:00-03:00',
+  },
   {
     id: 'novidade-2026-12-30-linha-blocos',
     titulo: 'Novidade no Hub',
@@ -271,7 +278,7 @@ export function useBlocos() {
     setAtualizando(true)
     const ini = `${hoje.slice(0, 8)}01`
     const [b, e] = await Promise.all([
-      supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas, criado_em').or(`dia.is.null,and(dia.gte.${somarDias(ini, -7)},dia.lte.${somarDias(ini, 62)})`).order('dia').order('ordem'),
+      supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas, checklist, criado_em').or(`dia.is.null,and(dia.gte.${somarDias(ini, -7)},dia.lte.${somarDias(ini, 62)})`).order('dia').order('ordem'),
       supabase.from('dia_etiquetas').select('id, nome'),
     ])
     if (b.error) {
@@ -279,7 +286,7 @@ export function useBlocos() {
       setBlocos((atual) => atual ?? [])
     } else {
       setErro(false)
-      setBlocos((b.data as Bloco[]).map((x) => ({ ...x, etiquetas: x.etiquetas ?? [] })))
+      setBlocos((b.data as Bloco[]).map((x) => ({ ...x, etiquetas: x.etiquetas ?? [], checklist: Array.isArray(x.checklist) ? x.checklist : [] })))
       setUltimaAtualizacao(new Date())
     }
     if (!e.error) setEtiquetas(e.data as Etiqueta[])
@@ -321,13 +328,25 @@ export function useBlocos() {
     setBlocos((bs) => [...(bs ?? []), { id, titulo, hora: null, dia, ordem: 999, feito: false, cor: 'roxo', etiquetas: [] }])
     return id
   }, [])
+  /** Subtarefa do checklist dentro do bloco de trabalho. */
+  const marcarSubtarefa = useCallback(async (blocoId: string, itemId: string, feito: boolean): Promise<boolean> => {
+    let novoChecklist: ItemChecklist[] = []
+    setBlocos((bs) => bs?.map((b) => {
+      if (b.id !== blocoId) return b
+      novoChecklist = (b.checklist ?? []).map((i) => (i.id === itemId ? { ...i, feito } : i))
+      return { ...b, checklist: novoChecklist }
+    }) ?? bs)
+    const r = await supabase.from('dia_blocos').update({ checklist: novoChecklist }).eq('id', blocoId)
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
+  }, [carregar])
   const remover = useCallback(async (id: string): Promise<boolean> => {
     setBlocos((bs) => bs?.filter((b) => b.id !== id) ?? bs)
     const r = await supabase.from('dia_blocos').delete().eq('id', id)
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, mover, adicionar, remover }
+  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
@@ -729,13 +748,17 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
 
 /** Item do plano com swipe: → feito (verde), ← adia pra amanhã (laranja).
  *  Segue o dedo, não captura o scroll vertical (touch-action: pan-y). */
-function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
+export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; alternar: () => void }
+
+function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas }: {
   b: Bloco
   etiquetas: Etiqueta[]
   marcar: (id: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
   mostrar: (texto: string, desfazer: () => void) => void
+  subtarefas?: Subtarefa[]
 }) {
+  const [aberto, setAberto] = useState(true)
   const [dx, setDx] = useState(0)
   const inicio = useRef<{ x: number; y: number; ativo: boolean; arrastou: boolean; pointerId: number; dx: number }>({ x: 0, y: 0, ativo: false, arrastou: false, pointerId: -1, dx: 0 })
   const LIMIAR = 84
@@ -822,6 +845,27 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
             <b>{b.titulo}</b>
             <small>{nomes.length ? nomes.join(' · ') : b.feito ? 'Feito ✓' : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Sem hora marcada'}</small>
           </Link>
+          {subtarefas && subtarefas.length > 0 && (
+            <>
+              <button data-sem-som type="button" className="plano-sub-toggle" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+                <ChevronDown aria-hidden size={18} style={{ transform: aberto ? 'rotate(180deg)' : undefined }} />
+                {subtarefas.filter((x) => x.feito).length}/{subtarefas.length} subtarefas dos clientes
+              </button>
+              {aberto && (
+                <ul className="plano-subs">
+                  {subtarefas.map((sub) => (
+                    <li key={sub.chave}>
+                      <button data-sem-som type="button" className="plano-sub" data-feito={sub.feito || undefined} aria-pressed={sub.feito} onClick={sub.alternar}>
+                        <span className="plano-sub-caixa" aria-hidden>{sub.feito ? <Check size={15} /> : null}</span>
+                        <span className="plano-sub-texto">{sub.texto}</span>
+                        {sub.hora && <small>{sub.hora.slice(0, 5)}</small>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
           <span className="plano-chips">
             <button data-sem-som className="plano-chip" data-feito={b.feito || undefined} onClick={() => void alternar()} aria-label={b.feito ? `Reabrir ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
               {b.feito ? 'Feito ✓' : 'Feito'}
@@ -838,25 +882,66 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
   )
 }
 
-export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, mover }: {
+/** Bloco de trabalho (manhã/tarde): Boha 6h, clientes 4h/2h, trabalho.
+ *  Dentro dele, as tarefas dos clientes daquele período viram subtarefas:
+ *  o checklist do bloco + tarefas de cliente com hora dentro da janela. */
+const ehBlocoTrabalho = (b: Bloco) =>
+  !!b.hora && /(boha|hosana \+ estrelar|clientes|trabalho)/i.test(b.titulo)
+const ehTarefaCliente = (b: Bloco) =>
+  !ehBlocoTrabalho(b) && /(boha|estrelar|aline|hosana)/i.test(b.titulo)
+const minutosHora = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
+/** Janela do bloco: faixa explícita no título ("8h–14h") ou até o próximo bloco. */
+const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
+  const faixa = b.titulo.match(/(\d{1,2})h\s*[–-]\s*(\d{1,2})h/)
+  const ini = b.hora ? minutosHora(b.hora) : 0
+  if (faixa) return [ini, Number(faixa[2]) * 60]
+  const proximo = fila.find((x) => x.hora && minutosHora(x.hora) > ini)
+  return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
+}
+
+export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, mover }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
   marcar: (id: string, f: boolean) => Promise<boolean>
+  marcarSubtarefa: (blocoId: string, itemId: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
 }) {
   const { mostrar, elemento } = useDesfazer()
   const fila = blocos.filter((b) => b.dia === hoje).slice()
     .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
+  const trabalhos = fila.filter(ehBlocoTrabalho)
+  const subsPorBloco = new Map<string, Subtarefa[]>()
+  const absorvidas = new Set<string>()
+  for (const t of trabalhos) {
+    const [ini, fim] = janelaDe(t, fila)
+    const subs: Subtarefa[] = (t.checklist ?? []).map((i) => ({
+      chave: `check-${i.id}`, texto: i.texto, feito: i.feito,
+      alternar: () => { tocar(i.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcarSubtarefa(t.id, i.id, !i.feito) },
+    }))
+    for (const c of fila) {
+      if (!ehTarefaCliente(c) || !c.hora || absorvidas.has(c.id)) continue
+      const m = minutosHora(c.hora)
+      if (m >= ini && m < fim) {
+        absorvidas.add(c.id)
+        subs.push({
+          chave: `bloco-${c.id}`, texto: c.titulo, feito: c.feito, hora: c.hora,
+          alternar: () => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) },
+        })
+      }
+    }
+    if (subs.length) subsPorBloco.set(t.id, subs)
+  }
+  const visiveis = fila.filter((b) => !absorvidas.has(b.id))
   return (
     <section className="plano-dia" aria-label="Plano do dia">
       <h2>Plano do dia</h2>
-      {fila.length === 0 ? (
+      {visiveis.length === 0 ? (
         <p className="plano-vazio">Dia livre.</p>
       ) : (
         <ul>
-          {fila.map((b) => (
-            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mostrar={mostrar} />
+          {visiveis.map((b) => (
+            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} />
           ))}
         </ul>
       )}

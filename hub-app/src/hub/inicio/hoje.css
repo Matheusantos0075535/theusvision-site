@@ -228,3 +228,12 @@
 .flashcard[data-confirmacao] .flashcard-caixa{border-color:rgba(94,201,141,.6)}
 .flashcard[data-confirmacao] .flashcard-caixa>span{color:#9fe3bb}
 .flashcard[data-confirmacao] .flashcard-botao{background:#2e7d5b;color:#eafff2;border:0}
+
+.plano-sub-toggle{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;border:0;background:none;color:inherit;font-weight:900;font-size:14px;cursor:pointer;opacity:.8;text-align:left}
+.plano-subs{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.plano-sub{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:1px solid rgba(21,2,64,.14);border-radius:14px;background:rgba(21,2,64,.045);color:inherit;font-weight:800;font-size:15px;cursor:pointer;text-align:left}
+.plano-sub-caixa{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid rgba(21,2,64,.35);display:grid;place-items:center;background:#fff;color:#052e16}
+.plano-sub[data-feito] .plano-sub-caixa{background:var(--green);border-color:var(--green)}
+.plano-sub[data-feito] .plano-sub-texto{opacity:.55;text-decoration:line-through}
+.plano-sub-texto{flex:1;min-width:0}
+.plano-sub small{font-weight:900;opacity:.6}

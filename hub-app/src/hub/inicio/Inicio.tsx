@@ -54,7 +54,7 @@ export function Inicio() {
   const nome = acesso ? primeiroNome(acesso.nome) : ''
   const agora = useAgora()
   const dnsmk = useDnsmk()
-  const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, mover, adicionar, remover } = useBlocos()
+  const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, marcarSubtarefa, mover, adicionar, remover } = useBlocos()
   const horaAtualizado = ultimaAtualizacao
     ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Sao_Paulo' }).format(ultimaAtualizacao)
     : null
@@ -141,7 +141,7 @@ export function Inicio() {
             <span className="sub">{dnsmk.linha}</span>
           </Link>
         </div>
-        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} marcar={marcar} mover={mover} />}
+        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} />}
         {blocos && !erro && <SemanaMes blocos={blocos} hoje={hoje} adicionar={adicionar} remover={remover} />}
       </main>
       <BarraInferior />
