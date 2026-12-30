@@ -1,4 +1,5 @@
 import './lib/inicioDaUrl'
+import { instalarRecuperacaoChunk } from './lib/chunk'
 import { instalarSomGlobal } from './lib/som'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,6 +11,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 
 instalarSomGlobal()
+instalarRecuperacaoChunk()
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>

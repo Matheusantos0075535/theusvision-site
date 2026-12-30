@@ -1,4 +1,4 @@
-import { ArrowRight, BedDouble, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Trash2, UtensilsCrossed, Wallet, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BedDouble, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Target, Trash2, UtensilsCrossed, Wallet, X, Zap, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
@@ -57,11 +57,33 @@ const TEMAS: { chaves: string[]; icone: LucideIcon; cor: string }[] = [
   { chaves: ['psicóloga', 'psicologa', 'médico', 'medico', 'saúde', 'saude', 'dentista'], icone: HeartPulse, cor: '#2f8f6f' },
   { chaves: ['mãe', 'mae', 'família', 'familia'], icone: Home, cor: '#8f5a2f' },
 ]
+// Sem assunto reconhecido NUNCA cai na cara do Muse (era o dinossauro
+// repetido que o Matheus viu): tema genérico variado por título.
+const TEMAS_GENERICOS: { chaves: string[]; icone: LucideIcon; cor: string }[] = [
+  { chaves: ['generico-alvo'], icone: Target, cor: '#8f3d5a' },
+  { chaves: ['generico-raio'], icone: Zap, cor: '#b35c1e' },
+  { chaves: ['generico-calendario'], icone: CalendarClock, cor: '#2f6f8f' },
+  { chaves: ['generico-brilho'], icone: Sparkles, cor: '#5a3d99' },
+]
 const temaDe = (nome: string | null, titulo: string) => {
   const t = `${nome ?? ''} ${titulo}`.toLowerCase()
   if (Object.keys(CARINHAS).some((k) => t.includes(k))) return undefined
-  return TEMAS.find((x) => x.chaves.some((k) => t.includes(k)))
+  const achado = TEMAS.find((x) => x.chaves.some((k) => t.includes(k)))
+  if (achado) return achado
+  let soma = 0
+  for (const c of t) soma += c.charCodeAt(0)
+  return TEMAS_GENERICOS[soma % TEMAS_GENERICOS.length]
 }
+/** Cada atualização do Hub vira um story de novidade com resuminho,
+ *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
+const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-29-stories-personalizados',
+    titulo: 'Novidade no Hub',
+    resumo: 'Módulos voltaram a entrar, stories com imagem do assunto, próxima ação pendente no topo e story de novidade a cada atualização.',
+    publicadaEm: '2026-12-29T21:36:00-03:00',
+  },
+]
 const CHAVE_VISTOS = 'hub-stories-vistos'
 const lerVistos = (): Record<string, number> => {
   try {
@@ -183,6 +205,21 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
 
   const stories = useMemo<Story[]>(() => {
     const lista: Story[] = []
+    // Novidade da última atualização (24h), com resuminho do que mudou.
+    for (const n of NOVIDADES) {
+      if (Date.now() - new Date(n.publicadaEm).getTime() < 24 * 3600_000) {
+        lista.push({
+          id: n.id,
+          titulo: n.titulo,
+          subtitulo: n.resumo,
+          tipo: 'aviso',
+          badge: '★',
+          rotulo: 'Novidade',
+          carinha: MUSE,
+          tema: 'generico-brilho',
+        })
+      }
+    }
     // ★ Ano Novo: entra na linha quando cai nesta semana (seg–dom) e ainda não passou.
     const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
     const feriado = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
@@ -379,7 +416,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
         {storiesOrdenados.map((s, i) => (
           <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={!s.proxima && vistos[s.id] ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
             <span className="story-anel2">
-              {(() => { const tema = TEMAS.find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return Icone
+              {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return Icone
                 ? <span className="story-tema" style={{ background: `radial-gradient(circle at 35% 30%, ${tema.cor}, #150b3d 130%)` }}><Icone aria-hidden /></span>
                 : <img src={s.carinha} alt="" /> })()}
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
@@ -392,7 +429,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
 
       {atual && (
         <div className="flashcard" data-tipo={atual.tipo} data-concluido={atual.tipo === 'feito' && !atual.confirmacao ? true : undefined} role="dialog" aria-modal="true" aria-label={atual.titulo}>
-          {(() => { const tema = TEMAS.find((x) => x.chaves[0] === atual.tema); const Icone = tema?.icone; return Icone
+          {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === atual.tema); const Icone = tema?.icone; return Icone
             ? <div className="flashcard-tema" style={{ background: `radial-gradient(circle at 50% 32%, ${tema.cor}, #0e0129 78%)` }} aria-hidden><Icone /></div>
             : <img className="flashcard-arte" src={atual.carinha} alt="" aria-hidden /> })()}
           {atual.tipo === 'feito' && !atual.confirmacao && (

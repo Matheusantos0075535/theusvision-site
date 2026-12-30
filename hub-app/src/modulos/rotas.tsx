@@ -1,4 +1,22 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { recarregarUmaVez } from '../lib/chunk'
+
+/** Chunk antigo (deploy novo) não pode travar o módulo: recarrega uma
+ *  vez pra pegar o mapa novo; se já recarregou, mostra saída manual. */
+class LimiteModulo extends Component<{ children: ReactNode }, { falhou: boolean }> {
+  state = { falhou: false }
+  static getDerivedStateFromError() { return { falhou: true } }
+  componentDidCatch() { recarregarUmaVez() }
+  render() {
+    if (!this.state.falhou) return this.props.children
+    return (
+      <div className="carregando" role="alert">
+        <p>Atualizei o Hub e esta tela ficou na versão antiga.</p>
+        <button type="button" onClick={() => window.location.reload()}>Recarregar</button>
+      </div>
+    )
+  }
+}
 
 const DiaApp = lazy(() => import('./dia/DiaApp'))
 const TreinoApp = lazy(() => import('./treino/TreinoApp'))
@@ -19,15 +37,17 @@ const VisaoApp = lazy(() => import('./work/VisaoApp'))
 
 function Lento({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="carregando" role="status" aria-label="Carregando">
-          <span className="giro" />
-        </div>
-      }
-    >
-      {children}
-    </Suspense>
+    <LimiteModulo>
+      <Suspense
+        fallback={
+          <div className="carregando" role="status" aria-label="Carregando">
+            <span className="giro" />
+          </div>
+        }
+      >
+        {children}
+      </Suspense>
+    </LimiteModulo>
   )
 }
 
