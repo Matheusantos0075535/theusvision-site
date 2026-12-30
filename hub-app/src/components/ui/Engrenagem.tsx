@@ -1,6 +1,7 @@
-import { LogOut, Settings } from 'lucide-react'
+import { LogOut, Settings, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../hub/auth'
+import { definirEducativos, educativosLigados } from '../../lib/preferencias'
 import { primeiroNome } from '../../lib/tempo'
 
 /** Engrenagem "Você": no Hoje e em todos os módulos (Shell), ao lado do som.
@@ -8,6 +9,7 @@ import { primeiroNome } from '../../lib/tempo'
 export function Engrenagem() {
   const { acesso, sair } = useAuth()
   const [aberto, setAberto] = useState(false)
+  const [educativos, setEducativos] = useState(educativosLigados)
   const caixa = useRef<HTMLSpanElement>(null)
   const nome = acesso ? primeiroNome(acesso.nome) : ''
 
@@ -43,6 +45,14 @@ export function Engrenagem() {
         <span className="engrenagem-menu" role="menu">
           <span className="engrenagem-nome">{nome}</span>
           <span className="engrenagem-rotina">Treino 6h–7h · G4 8h–9h · trabalho até 18h · telas off 22h · cama 22h30</span>
+          <button
+            role="menuitemcheckbox"
+            aria-checked={educativos}
+            onClick={() => { const v = !educativos; setEducativos(v); definirEducativos(v) }}
+          >
+            <Sparkles aria-hidden /> Stories educativos
+            <span className="engrenagem-toggle" data-ligado={educativos || undefined} aria-hidden><i /></span>
+          </button>
           <button role="menuitem" onClick={() => void sair()}>
             <LogOut aria-hidden /> Sair
           </button>

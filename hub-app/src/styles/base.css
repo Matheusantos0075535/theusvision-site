@@ -411,3 +411,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .engrenagem-menu button:hover { background: rgba(255, 255, 255, .08); }
 .engrenagem-menu button svg { width: 18px; height: 18px; }
 .engrenagem-rotina { padding: 0 10px 8px; color: var(--texto-2); font-size: 12.5px; font-weight: 700; line-height: 1.45; }
+.engrenagem-toggle { margin-left: auto; width: 40px; height: 24px; border-radius: 999px; background: rgba(255,255,255,.16); display: inline-flex; align-items: center; padding: 3px; flex: none; }
+.engrenagem-toggle i { width: 18px; height: 18px; border-radius: 50%; background: #fff; opacity: .65; transition: transform .18s ease, opacity .18s ease; }
+.engrenagem-toggle[data-ligado] { background: #ff9f11; }
+.engrenagem-toggle[data-ligado] i { transform: translateX(16px); opacity: 1; }

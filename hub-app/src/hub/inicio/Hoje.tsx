@@ -2,6 +2,7 @@ import { ArrowRight, BedDouble, BookOpen, Bookmark, CalendarClock, Check, Clappe
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
+import { EVENTO_EDUCATIVOS, educativosLigados } from '../../lib/preferencias'
 import { rotaDestino } from '../../lib/rotaDestino'
 import { tocar, tremer } from '../../lib/som'
 import { supabase } from '../../lib/supabase'
@@ -90,6 +91,12 @@ const temaDe = (nome: string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-29-stories-educativos',
+    titulo: 'Novidade no Hub',
+    resumo: 'Stories educativos frequentes: o sistema se vendendo pra tu, por que criamos, como funciona e incentivo a usar. Desliga quando quiser na engrenagem.',
+    publicadaEm: '2026-12-29T22:16:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-29-stories-corrigidos',
     titulo: 'Novidade no Hub',
     resumo: 'Stories corrigidos: avatarzinho no canto sem saltar por cima da foto, etiqueta sem sobrepor, badge reto e linha sem lotação. Só a novidade mais recente aparece.',
@@ -157,6 +164,21 @@ const PLANO: Story[] = [
   { id: 'plano-saude', titulo: 'Plano · Compromisso', subtitulo: 'Exemplo · Véspera: "Amanhã 7h, Joelma na UBS Santa Tereza."', tipo: 'aviso', badge: 'i', rotulo: 'Saúde', rotuloCurto: 'Saúde', carinha: MUSE, tema: 'psicóloga', info: { forma: 'passos', itens: ['7h–8h sessão', 'Sair 6h30', 'Dormir cedo hoje'] } },
   { id: 'plano-rotina-manha', titulo: 'Plano · Rotina 5h45', subtitulo: 'Exemplo · "Acorda, mano. Banheiro, escova os dentes, lava a boca. Treino 6h."', tipo: 'acao', badge: '!', rotulo: 'Rotina', rotuloCurto: 'Rotina', carinha: MUSE, tema: 'cama', info: { forma: 'passos', itens: ['5h45 banheiro + dentes', '6h treino', '7h café · 8h G4'] } },
   { id: 'plano-rotina-noite', titulo: 'Plano · Rotina noite', subtitulo: 'Exemplo · Louça, comida de amanhã, jantar, telas fora, dormir.', tipo: 'aviso', badge: 'i', rotulo: 'Rotina', rotuloCurto: 'Noite', carinha: MUSE, tema: 'louça', info: { forma: 'passos', itens: ['18h30 louça', '19h comida de amanhã · 20h jantar', '22h telas fora · 22h30 dormir'] } },
+]
+/** Stories educativos frequentes (29/12): marketing do próprio sistema
+ *  se vendendo pra ele — porquê, como funciona, incentivo a usar.
+ *  Rotativos: 3 por dia, mudando a cada dia, até ele desligar na
+ *  engrenagem. Viu = oculto naquele dia; amanhã volta outro trio. */
+const EDUCATIVOS: Omit<Story, 'id'>[] = [
+  { titulo: 'Por que o Hub existe', subtitulo: 'Tua cabeça não é depósito. O Hub guarda, tu executa.', tipo: 'aviso', badge: '★', rotulo: 'Porquê', rotuloCurto: 'Porquê', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'comparacao', antes: 'Tudo na cabeça', depois: 'Tudo no Hub', legenda: 'cabeça livre pra criar e vender' } },
+  { titulo: 'Caixa de captura: despeja aqui', subtitulo: 'Lembrou de algo? Joga no flutuante. Eu tria e encaixo no dia.', tipo: 'aviso', badge: 'i', rotulo: 'Captura', rotuloCurto: 'Captura', carinha: MUSE, tema: 'generico-raio', info: { forma: 'passos', itens: ['Tu despeja no flutuante', 'Eu encaixo no dia certo', 'Story confirma com horário'] } },
+  { titulo: 'Próxima ação, sempre uma', subtitulo: 'Sem escolher entre 20 coisas: o topo da linha diz a próxima.', tipo: 'aviso', badge: 'i', rotulo: 'Foco', rotuloCurto: 'Foco', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '1', legenda: 'ação por vez · o resto espera no plano' } },
+  { titulo: 'Clientes sem te perder', subtitulo: 'Boha, Estrelar e Hosana: 3 stories de manhã, ação real do dia.', tipo: 'aviso', badge: 'i', rotulo: 'Clientes', rotuloCurto: 'Clientes', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['6h21 os 3 clientes no topo', 'Escopo e calendário por cliente', 'Nada cai no esquecimento'] } },
+  { titulo: 'Finanças sem labuta', subtitulo: 'Tu fala o gasto, eu lanço e categorizo. Pix ou crédito, sem planilha.', tipo: 'aviso', badge: 'i', rotulo: 'Finanças', rotuloCurto: 'Dinheiro', carinha: MUSE, tema: 'pagar', info: { forma: 'comparacao', antes: 'Extrato confuso', depois: 'Entendimento claro', legenda: '3 meses lidos, padrões na tela' } },
+  { titulo: 'Rotina que te carrega', subtitulo: 'Treino, G4, jantar, telas fora: o dia já vem montado.', tipo: 'aviso', badge: 'i', rotulo: 'Rotina', rotuloCurto: 'Rotina', carinha: MUSE, tema: 'cama', info: { forma: 'passos', itens: ['6h treino · 8h G4', 'Trabalho até 18h', '22h telas fora · 22h30 cama'] } },
+  { titulo: 'DuoNoSmkg: um dia de cada vez', subtitulo: 'Registra o resistido e vê a sequência crescer. Sem culpa, com constância.', tipo: 'aviso', badge: '★', rotulo: 'DuoNoSmkg', rotuloCurto: 'Duo', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '+1 dia', legenda: 'cada registro é prova pra ti mesmo' } },
+  { titulo: 'Story visto some, guardado fica', subtitulo: 'Entendi oculta igual Instagram. Bookmark guarda na biblioteca.', tipo: 'aviso', badge: 'i', rotulo: 'Como funciona', rotuloCurto: 'Stories', carinha: MUSE, tema: 'post', info: { forma: 'passos', itens: ['Viu → fica oculto', 'Guardou → biblioteca', '24h → expira sozinho'] } },
+  { titulo: 'Tu captura falando, eu organizo', subtitulo: 'Nunca 100% dependente: a estrutura é tua, eu executo o chato.', tipo: 'aviso', badge: '★', rotulo: 'Porquê', rotuloCurto: 'Sistema', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'comparacao', antes: 'Apagar incêndio', depois: 'Dia planejado', legenda: 'janeiro excepcional, por merecimento' } },
 ]
 const CHAVE_VISTOS = 'hub-stories-vistos'
 const lerVistos = (): Record<string, number> => {
@@ -280,6 +302,12 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   const [salvos, setSalvos] = useState<ReadonlySet<string>>(new Set())
   const [erroSalvar, setErroSalvar] = useState(false)
   const [vistos, setVistos] = useState<Record<string, number>>(lerVistos)
+  const [educativos, setEducativos] = useState(educativosLigados)
+  useEffect(() => {
+    const mudou = (e: Event) => setEducativos(Boolean((e as CustomEvent).detail))
+    window.addEventListener(EVENTO_EDUCATIVOS, mudou)
+    return () => window.removeEventListener(EVENTO_EDUCATIVOS, mudou)
+  }, [])
   const marcarVisto = useCallback((id: string) => {
     setVistos((v) => {
       if (v[id]) return v
@@ -310,6 +338,15 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
           carinha: MUSE,
           tema: 'generico-brilho',
         })
+      }
+    }
+    // Educativos rotativos: trio do dia (gira pela data), até desligar
+    // na engrenagem. Id com a data: visto hoje não apaga o de amanhã.
+    if (educativos) {
+      const diaNumero = Math.floor(Date.parse(`${hoje}T12:00:00Z`) / 86400_000)
+      for (let i = 0; i < 3; i++) {
+        const e = EDUCATIVOS[(diaNumero * 3 + i) % EDUCATIVOS.length]
+        lista.push({ ...e, id: `educativo-${hoje}-${(diaNumero * 3 + i) % EDUCATIVOS.length}` })
       }
     }
     if (Date.now() - new Date(PLANO_LANCADO).getTime() < 24 * 3600_000) lista.push(...PLANO)
@@ -406,7 +443,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     for (const b of resto) lista.push(deBloco(b, tipoDe(b), nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'))
     // Já visto vai pro fim da linha, apagado, pra rever depois. Expira em 24h.
     return lista
-  }, [blocos, hoje, nomeEt])
+  }, [blocos, hoje, nomeEt, educativos])
   const storiesOrdenados = useMemo(
     // Próxima ação fica sempre primeiro e nunca apaga como "vista":
     // enquanto estiver pendente, ela tem que chamar.
