@@ -28,7 +28,7 @@ const CLIENTES_FIXOS = [
 const FATURA: Record<string, { valor: number; nota: string }> = {
   '2026-12': { valor: 1002.59, nota: 'paga 08/12' },
   '2027-01': { valor: 724.63, nota: 'vence 09/01 · parcial, fecha 02/01' },
-  '2027-02': { valor: 455.81, nota: 'estimativa conhecida: últimas parcelas + assinaturas limpas' },
+  '2027-02': { valor: 431.82, nota: 'conhecido: últimas parcelas (refinanciamento 154,50 + Manual 75) + ML 47,49 + assinaturas limpas 154,83' },
 }
 /** Celular da mãe: lista de fixos dele (28/12), última em mar/2027. */
 const MAE = { valor: 550, ate: '2027-03' }
@@ -36,7 +36,8 @@ const SALDO_29_12 = -293.92
 /** Assinaturas que saíram: não somam de jan/2027 em diante. */
 const SAIRAM = [
   { nome: 'Wellhub', nota: 'não renova em janeiro' },
-  { nome: 'Claude', nota: 'cancelado · Adobe também cancelado' },
+  { nome: 'Claude', nota: 'cancelado e estornado' },
+  { nome: 'Adobe', nota: 'cancelado · R$ 109 na fatura de janeiro foi a última' },
 ]
 
 export function Resumo() {
@@ -152,6 +153,15 @@ export function Resumo() {
       </section>
       {erroAcao && <p className="fin-erro" role="alert">{erroAcao}</p>}
 
+      <Secao titulo="Panorama · hábitos com nomes">
+        <ul className="fin-lista">
+          <li><span><b>Delivery picado é o vazamento nº 1</b><small>iFood / Recanto Nordestino R$ 13–19 quase todo dia, Pix e cartão · só novembro no cartão: R$ 244,45 em comida</small></span></li>
+          <li><span><b>Transporte e mercado pingando</b><small>Uber/99 R$ 116,21 em novembro · Lopes, Kacula, Assaí picado · saques = passagem de ônibus</small></span></li>
+          <li><span><b>Fixas no Pix: R$ 1.464/mês</b><small>aluguel 575 · celular da mãe 550 (acaba em março) · Enel 145 · wifi 109 · Sabesp 85</small></span></li>
+          <li><span><b>Consenso de como deve ser</b><small>fixo + cartão primeiro · delivery com teto · nada de assinatura nova · metade da sobra guardada a partir de fevereiro</small></span></li>
+        </ul>
+      </Secao>
+
       <Secao titulo={`Fluxo de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
         {mes === '2027-01' && (
           <p className="fin-alerta">
@@ -242,8 +252,9 @@ export function Resumo() {
           ))}
         </div>
         <ul className="fin-lista">
-          <li><span><b>Parcelas acabando</b><small>refinanciamento {real(154.5)} e Manual {real(75)} terminam em fevereiro · Mercado Livre {real(47.49)} até abril · em maio, parcela tende a zero</small></span></li>
+          <li><span><b>Parcelas acabando</b><small>refinanciamento {real(154.5)} (4/4) e Manual {real(75)} (3/3) terminam em fevereiro · Mercado Livre {real(47.49)} última em maio (6/6) · junho, parcela zero</small></span></li>
           <li><span><b>Assinaturas limpas: {real(154.83)}/mês</b><small>Stoqui 59 (decisão com a Aline) · Claro Flex 39,99 · Google 23,99 · Spotify 23,90 · iFood Club 7,95 — Adobe e Wellhub fora</small></span></li>
+          <li><span><b>Cartão no tempo, só o já contratado</b><small>fev R$ 480,15 (últimas do refinanciamento e Manual) · mar–abr R$ 250,65 · mai R$ 202,32 (última do ML) · jun R$ 154,83, parcela zero</small></span></li>
           <li><span><b>O vazamento é o delivery picado</b><small>R$ 13–19 quase todo dia, Pix e cartão. Não é um gasto grande: é o picado invisível comendo a sobra</small></span></li>
         </ul>
       </Secao>

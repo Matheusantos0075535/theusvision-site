@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-financas-panorama',
+    titulo: 'Novidade no Hub',
+    resumo: 'Finanças com panorama e nomes: hábitos de consumo, fixas no Pix R$ 1.464, janeiro sem Adobe nem Claude daqui pra frente e cartão no tempo até parcela zerar em junho.',
+    publicadaEm: '2026-12-30T02:54:02-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-financas-refeitas',
     titulo: 'Novidade no Hub',
     resumo: 'Finanças refeita pra ajudar de verdade: sobra prevista de janeiro na frente, fluxo dia a dia com o aperto antes do Boha entrar, entra por cliente, sai comprometido sem dupla contagem e cartão caindo. Wellhub e Claude fora da conta.',
