@@ -117,7 +117,7 @@
   color: #c4b5fd;
 }
 .modulos-texto { display: grid; gap: 1px; min-width: 0; flex: 1; }
-.modulos-texto b { font-size: 15px; font-weight: 800; }
+.modulos-texto b { font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
 .modulos-categoria { flex: none; font-size: 11px; font-weight: 750; color: var(--texto-2, #c9c2e8); }
 .modulos-seta { flex: none; color: rgba(239, 234, 247, 0.45); }
 .modulos-icone-treino { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
@@ -136,6 +136,7 @@
   background: rgba(10, 6, 36, 0.4);
 }
 .modulos-limbo summary {
+  flex-wrap: wrap;
   cursor: pointer;
   min-height: 56px;
   display: flex;

@@ -1,3 +1,4 @@
+import { Mic, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { MUSE } from './carinhas'
 import { tocar } from '../lib/som'
@@ -28,7 +29,61 @@ export function Conversa() {
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
+  const [ouvindo, setOuvindo] = useState(false)
   const lista = useRef<HTMLDivElement>(null)
+  const reconhecimento = useRef<{ stop: () => void } | null>(null)
+  const baseVoz = useRef('')
+  // Ditado por voz (Web Speech API). No iPhone/Safari recente existe como
+  // webkitSpeechRecognition; se não houver, o botão fica honesto, desligado.
+  const Reconhecimento =
+    typeof window !== 'undefined'
+      ? ((window as unknown as Record<string, unknown>).SpeechRecognition ??
+        (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
+      : undefined
+  const temVoz = typeof Reconhecimento === 'function'
+
+  function alternarVoz() {
+    if (ouvindo) {
+      reconhecimento.current?.stop()
+      return
+    }
+    if (!temVoz) return
+    type EventoVoz = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }
+    const rec = new (Reconhecimento as new () => {
+      lang: string
+      interimResults: boolean
+      continuous: boolean
+      onresult: ((e: EventoVoz) => void) | null
+      onend: (() => void) | null
+      onerror: (() => void) | null
+      start: () => void
+      stop: () => void
+    })()
+    rec.lang = 'pt-BR'
+    rec.interimResults = true
+    rec.continuous = true
+    baseVoz.current = texto ? `${texto.trimEnd()} ` : ''
+    rec.onresult = (e) => {
+      let ditado = ''
+      for (let i = 0; i < e.results.length; i++) ditado += e.results[i][0].transcript
+      setTexto((baseVoz.current + ditado).slice(0, 480))
+    }
+    rec.onend = () => setOuvindo(false)
+    rec.onerror = () => {
+      setOuvindo(false)
+      setErro('Não consegui ouvir agora. Confere a permissão do microfone ou escreve aí.')
+    }
+    reconhecimento.current = rec
+    setErro('')
+    setOuvindo(true)
+    try {
+      rec.start()
+    } catch {
+      setOuvindo(false)
+    }
+  }
+
+  useEffect(() => () => reconhecimento.current?.stop(), [])
 
   async function carregar() {
     const r = await supabase
@@ -118,6 +173,17 @@ export function Conversa() {
             }
           }}
         />
+        <button
+          type="button"
+          className="conversa-voz"
+          data-ouvindo={ouvindo || undefined}
+          disabled={!temVoz}
+          onClick={alternarVoz}
+          aria-label={temVoz ? (ouvindo ? 'Parar de ditar' : 'Ditar por voz') : 'Voz não suportada neste navegador'}
+          title={temVoz ? (ouvindo ? 'Parar' : 'Ditar por voz') : 'Voz não suportada aqui — usa o microfone do teclado'}
+        >
+          {ouvindo ? <Square aria-hidden /> : <Mic aria-hidden />}
+        </button>
         <button
           data-sem-som
           className="btn conversa-botao"

@@ -76,6 +76,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -755,6 +756,7 @@
   color: var(--apagado);
 }
 .numeros dd {
+  overflow-wrap: anywhere;
   margin-top: 4px;
   font-weight: 800;
   font-size: 26px;
@@ -802,10 +804,18 @@
   position: relative;
   width: 50px;
   height: 30px;
+  /* Sem isto o min-height:44px de botão coarse (base.css) estica a chave
+     pra 50x44 e o botãozinho sai do centro. Toque de 44px pelo ::before. */
+  min-height: 30px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   flex: none;
   transition: background var(--t-curto) var(--curva);
+}
+.chave::before {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
 }
 .chave::after {
   content: '';

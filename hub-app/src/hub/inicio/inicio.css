@@ -12,7 +12,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(10px + var(--seguro-topo)) var(--margem) 10px;
+  /* Mesma altura/padding do .shell-topo dos módulos: som e engrenagem não
+     mudam de lugar nem de tamanho ao trocar Hoje <-> módulo. */
+  padding: calc(6px + var(--seguro-topo)) 12px 6px;
   background: rgba(7, 1, 19, .78);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(196, 181, 253, .16);
@@ -26,31 +28,43 @@
   align-items: center;
   gap: 8px;
 }
-/* Atualizar, engrenagem, som (DOM: atualizar, som, engrenagem). */
-.inicio-topo-acoes > :nth-child(1) { order: 1; }
-.inicio-topo-acoes > :nth-child(2) { order: 3; }
-.inicio-topo-acoes > :nth-child(3) { order: 2; }
+/* Atualizar, som, engrenagem — mesma ordem do shell dos módulos
+   (antes engrenagem e som trocavam de lado ao sair do Hoje). */
 .btn-atualizar {
-  display: inline-flex; align-items: center; gap: 7px;
-  min-height: 48px; padding: 0 14px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  /* Largura reservada: "Atualizar" -> "Atualizando…" e a hora que aparece
+     não empurram som/engrenagem nem a marca. */
+  min-width: 206px;
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
   border: 1px solid rgba(255, 160, 40, .55);
   background: rgba(255, 160, 40, .12); color: #ffd9a0;
   font-weight: 900; font-size: 14px; cursor: pointer; white-space: nowrap;
 }
 .btn-atualizar svg { width: 18px; height: 18px; flex: none; }
-.btn-atualizar small { font-weight: 750; opacity: .75; font-size: 11.5px; }
+.btn-atualizar small { font-weight: 750; opacity: .75; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .btn-atualizar[data-girando] svg { animation: btn-atualizar-gira .8s linear infinite; }
 .btn-atualizar:disabled { opacity: .75; cursor: wait; }
 @keyframes btn-atualizar-gira { to { transform: rotate(360deg); } }
-@media (max-width: 520px) {
-  .btn-atualizar { padding: 0 11px; gap: 5px; font-size: 13px; }
-}
 .inicio-topo .btn-icone {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
-  min-height: 48px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
+}
+.inicio-topo .marca { flex: none; }
+.inicio-topo-acoes { flex: none; }
+/* Mobile: marca + Atualizar com texto + som + engrenagem somavam ~520px e
+   a engrenagem saía da tela (overflow-x hidden só escondia). Atualizar vira
+   só ícone (aria-label já diz), "Hub" sai, marca encolhe. */
+@media (max-width: 640px) {
+  .inicio-topo .marca > span { display: none; }
+  .inicio-topo .marca b { font-size: 15px; }
+  .btn-atualizar { width: 48px; min-width: 48px; padding: 0; }
+  .btn-atualizar > span, .btn-atualizar small { display: none; }
+}
+@media (max-width: 360px) {
+  .inicio-topo .marca b { display: none; }
 }
 /* Compacto: stories + painel + placares + plano na primeira tela. */
 .inicio-miolo {
@@ -72,16 +86,6 @@
 @media (max-width: 640px) {
   .inicio-miolo {
     padding-inline: 16px;
-  }
-}
-@media (max-width: 400px) {
-  .inicio-topo .btn-fantasma {
-    padding: 0 12px;
-  }
-}
-@media (max-width: 340px) {
-  .inicio-topo .marca > span {
-    display: none;
   }
 }
 

@@ -59,7 +59,16 @@
   --fonte: 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --margem: 20px;
   --largura: 1080px;
-  --nav-altura: 64px;
+  /* Altura REAL da barra inferior (barra.css): 9 + item do + (56-12+20+8) + 9.
+     Era 64px e todo fixo calculado por ela nascia atrás da barra. */
+  --nav-altura: 90px;
   --seguro-baixo: env(safe-area-inset-bottom, 0px);
   --seguro-topo: env(safe-area-inset-top, 0px);
+}
+
+/* Margem estreita vale desde a primeira tela: antes só existia no CSS do
+   shell dos módulos, então o Hoje mudava de margem depois de visitar um
+   módulo (chunk carregado fica). */
+@media (max-width: 400px) {
+  :root { --margem: 16px; }
 }

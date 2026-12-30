@@ -25,7 +25,7 @@
 }
 .fin-hero-botoes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 6px;
 }
@@ -375,10 +375,11 @@
 .fin-linha {
   gap: 6px !important;
 }
+/* 36px virava 36x44 (min-height coarse) e alvo pequeno: 44 redondo. */
 .fin-linha .btn-icone {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
 }
 .fin-linha .pt-valor {
   white-space: nowrap;
@@ -410,7 +411,7 @@
 .fin-hero .dia-hero-data span[data-negativo] { color: #ff8a8a; }
 .fin-mini { position: relative; z-index: 1; }
 .fin-mini b { font-size: 19px; }
-.fin-hero-botoes .btn { min-height: 60px; border-radius: 999px; font-size: 18px; }
+.fin-hero-botoes .btn { min-height: 60px; border-radius: 999px; font-size: 18px; min-width: 0; padding-inline: 12px; }
 .fin-pag, .fin-fixa { border: 1px solid rgba(196,181,253,.16); background: rgba(255,255,255,.032); border-radius: 20px; }
 .fin-pag b { font-size: 22px; }
 .fin-cal-dia { min-height: 52px; border-radius: 16px; }
@@ -418,3 +419,5 @@
 .fin-cal-dia[aria-pressed='true'] { background: #fff; color: #12002e; }
 .fin-tipo { min-height: 64px; border-radius: 18px; }
 .fin-tipo[aria-pressed='true'] { background: #fff; color: #12002e; }
+
+@media (max-width: 380px) { .fin-mini b { font-size: 16.5px; } }

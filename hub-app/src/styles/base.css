@@ -23,8 +23,14 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   touch-action: manipulation;
-  /* Respiro único: a barra inferior fixa não cobre o fim do conteúdo. */
-  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  /* Respiro único: barra inferior (90px) + lane do Muse flutuante
+     (bottom 104px + 58px de altura = topo a 162px) não cobrem o fim do
+     conteúdo nem o último botão da página. Sem barra (acesso), respiro curto. */
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+body:has(.barra-inferior) {
+  padding-bottom: calc(172px + env(safe-area-inset-bottom));
 }
 
 img,
@@ -340,14 +346,15 @@ textarea.entrada {
 /* ---------- toast ---------- */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: calc(24px + var(--seguro-baixo));
-  transform: translateX(-50%);
+  /* Faixa esquerda acima da barra: centralizado ele caía em cima da barra
+     (bottom 24px) e do Muse flutuante (canto direito, bottom 104-162px). */
+  left: 14px;
+  bottom: calc(var(--nav-altura) + 12px + var(--seguro-baixo));
   z-index: 100;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(420px, calc(100vw - 32px));
+  max-width: min(420px, calc(100vw - 96px));
   padding: 13px 16px;
   border-radius: var(--raio);
   background: var(--superf-2);
@@ -363,9 +370,9 @@ textarea.entrada {
   color: var(--laranja);
   flex: none;
 }
-.toast.com-nav {
-  bottom: calc(var(--nav-altura) + 18px + var(--seguro-baixo));
-}
+/* com-nav e sem-nav moram no mesmo lugar: Diário/Studio também têm barra,
+   e toast mudando de lugar entre telas é o "flutuando" que ele reclamou. */
+.toast > span { min-width: 0; overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -391,7 +398,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .engrenagem { position: relative; display: inline-flex; }
 .engrenagem-menu {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 70;
-  display: grid; gap: 2px; min-width: 220px; max-width: 280px; padding: 10px;
+  display: grid; gap: 2px; min-width: min(220px, calc(100vw - 24px)); max-width: min(280px, calc(100vw - 24px)); padding: 10px;
   border-radius: 18px; border: 1px solid rgba(196, 181, 253, .3);
   background: rgba(21, 2, 64, .97); box-shadow: 0 24px 54px -18px rgba(0, 0, 0, .8);
 }

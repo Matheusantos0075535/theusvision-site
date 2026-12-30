@@ -1047,11 +1047,14 @@
   }
 }
 
+/* Fora da lane do Muse flutuante (direita, bottom 104-162px) e acima da
+   barra real: antes right:14px/bottom:78px = atrás da barra (z 35 < 60)
+   e embaixo da carinha. */
 .pomo-flutuante {
   --pomo-cor: var(--laranja);
   position: fixed;
-  right: 14px;
-  bottom: calc(var(--nav-altura) + var(--seguro-baixo) + 14px);
+  right: 84px;
+  bottom: calc(var(--nav-altura) + var(--seguro-baixo) + 12px);
   z-index: 35;
   display: flex;
   align-items: center;
@@ -1089,8 +1092,8 @@
 .pomo-flut-play {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--pomo-cor);
   color: #1c0752;
@@ -1103,10 +1106,11 @@
 .pomo-flutuante:not([data-rodando]) .pomo-flut-tempo b {
   opacity: 0.7;
 }
+/* Desktop também tem barra + Muse: bottom:24px escondia o pomo atrás dela. */
 @media (min-width: 900px) {
   .pomo-flutuante {
-    right: 24px;
-    bottom: 24px;
+    right: 84px;
+    bottom: calc(var(--nav-altura) + var(--seguro-baixo) + 12px);
   }
 }
 

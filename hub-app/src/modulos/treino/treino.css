@@ -530,7 +530,7 @@
   align-items: center;
   gap: 4px;
   color: #b35f00;
-  min-height: 40px;
+  min-height: 44px;
 }
 .tr-bloco-acoes svg {
   width: 16px;
@@ -649,12 +649,15 @@
   width: 18px;
   height: 18px;
 }
-/* cronômetro de descanso: preso acima da barra de abas */
+/* Cronômetro de descanso: acima da barra REAL (90px; com o token antigo
+   de 64px ele nascia 16px atrás dela, z 40 < 60) e fora da lane do Muse
+   flutuante à direita (right 84px = 14 + 58 + 12), senão o ✕ fica embaixo
+   da carinha. */
 .tr-descanso {
   position: fixed;
   left: 12px;
-  right: 12px;
-  bottom: calc(var(--nav-altura) + var(--seguro-baixo) + 10px);
+  right: 84px;
+  bottom: calc(var(--nav-altura) + var(--seguro-baixo) + 12px);
   z-index: 40;
   display: flex;
   align-items: center;
@@ -677,6 +680,7 @@
 }
 .tr-descanso-textos {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   line-height: 1.1;
@@ -912,8 +916,8 @@
 }
 .tr-reps {
   width: auto;
-  min-height: 40px;
-  height: 40px;
+  min-height: 44px;
+  height: 44px;
   padding: 0 8px;
   background: #f6f2fc;
   border-color: #d9cdef;

@@ -1,4 +1,4 @@
-import { Apple, CalendarCheck, LayoutGrid, Plus, Users, Wallet } from 'lucide-react'
+import { Apple, CalendarCheck, LayoutGrid, Plus, Users, Wallet, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useDesfazer } from '../components/ui/Desfazer'
@@ -15,26 +15,35 @@ import './barra.css'
  * "Você" é a engrenagem no topo. Treino usa o ícone eclipse aprovado.
  * + Anotar grava em dia_despejo: o Muse tria no chat e encaixa no plano
  * do dia — nunca fica solto, nunca vira protagonista sem triagem.
+ *
+ * Muse flutuante (pedido 2026-12-29): carinha fixa acima da barra, igual
+ * ele fica na tela do Muse. Clica, abre o chatzinho (Conversa, com voz).
+ * A aba Conversa saiu do + pra não duplicar; + é só Anotar.
  */
 export function BarraInferior() {
   const local = useLocation()
   const [aberto, setAberto] = useState(false)
-  const [aba, setAba] = useState<'anotar' | 'conversa'>('conversa')
+  const [chatAberto, setChatAberto] = useState(false)
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState(false)
   const [gravando, setGravando] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
+  const folhaChat = useRef<HTMLDivElement>(null)
   const { mostrar, elemento } = useDesfazer()
 
   useEffect(() => {
-    if (!aberto) return
+    if (!aberto && !chatAberto) return
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAberto(false)
+      if (e.key === 'Escape') {
+        setAberto(false)
+        setChatAberto(false)
+      }
     }
     const fora = (e: PointerEvent) => {
       const alvo = e.target as Element
-      if (caixa.current && !caixa.current.contains(alvo) && !alvo.closest('.barra-mais')) setAberto(false)
+      if (aberto && caixa.current && !caixa.current.contains(alvo) && !alvo.closest('.barra-mais')) setAberto(false)
+      if (chatAberto && folhaChat.current && !folhaChat.current.contains(alvo) && !alvo.closest('.muse-flutuante')) setChatAberto(false)
     }
     window.addEventListener('keydown', aoTeclar)
     document.addEventListener('pointerdown', fora)
@@ -42,7 +51,7 @@ export function BarraInferior() {
       window.removeEventListener('keydown', aoTeclar)
       document.removeEventListener('pointerdown', fora)
     }
-  }, [aberto])
+  }, [aberto, chatAberto])
 
   async function anotar() {
     const t = texto.trim()
@@ -78,36 +87,46 @@ export function BarraInferior() {
   )
   return (
     <>
-      {aberto && (
-        <div className="barra-anotar" role="dialog" aria-label="Anotar ou conversar com o Muse" ref={caixa}>
-          <div className="barra-abas" role="tablist" aria-label="Anotar ou conversa">
-            <button role="tab" aria-selected={aba === 'conversa'} data-ativo={aba === 'conversa' || undefined} onClick={() => setAba('conversa')}>
-              <img src={MUSE} alt="" aria-hidden /> Conversa
+      {chatAberto && (
+        <div className="muse-folha" role="dialog" aria-label="Conversa com o Muse" ref={folhaChat}>
+          <div className="muse-folha-topo">
+            <img src={MUSE} alt="" aria-hidden />
+            <strong>Muse</strong>
+            <button className="muse-folha-fechar" onClick={() => setChatAberto(false)} aria-label="Fechar conversa">
+              <X aria-hidden />
             </button>
-            <button role="tab" aria-selected={aba === 'anotar'} data-ativo={aba === 'anotar' || undefined} onClick={() => setAba('anotar')}>
+          </div>
+          <Conversa />
+        </div>
+      )}
+      <button
+        className="muse-flutuante"
+        data-aberto={chatAberto || undefined}
+        onClick={() => {
+          setChatAberto((v) => !v)
+          setAberto(false)
+        }}
+        aria-label={chatAberto ? 'Fechar conversa com o Muse' : 'Falar com o Muse'}
+        aria-expanded={chatAberto}
+      >
+        <img src={MUSE} alt="" aria-hidden />
+      </button>
+      {aberto && (
+        <div className="barra-anotar" role="dialog" aria-label="Anotar" ref={caixa}>
+          <textarea aria-label="Anotar" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={500} autoFocus placeholder="Anota aí, do seu jeito…" />
+          {aviso && (
+            <p role="status" data-erro={erro || undefined}>
+              {aviso}
+            </p>
+          )}
+          <div>
+            <button className="btn btn-secundario" onClick={() => setAberto(false)}>
+              Fechar
+            </button>
+            <button data-sem-som className="btn barra-anotar-salvar" disabled={gravando || !texto.trim()} onClick={() => void anotar()}>
               Anotar
             </button>
           </div>
-          {aba === 'conversa' ? (
-            <Conversa />
-          ) : (
-            <>
-              <textarea aria-label="Anotar" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={500} autoFocus placeholder="Anota aí, do seu jeito…" />
-              {aviso && (
-                <p role="status" data-erro={erro || undefined}>
-                  {aviso}
-                </p>
-              )}
-              <div>
-                <button className="btn btn-secundario" onClick={() => setAberto(false)}>
-                  Fechar
-                </button>
-                <button data-sem-som className="btn barra-anotar-salvar" disabled={gravando || !texto.trim()} onClick={() => void anotar()}>
-                  Anotar
-                </button>
-              </div>
-            </>
-          )}
         </div>
       )}
       <nav className="barra-inferior" aria-label="Navegação principal">
@@ -117,7 +136,15 @@ export function BarraInferior() {
           <span>Treino</span>
         </Link>
         {item('/dieta', 'Dieta', Apple)}
-        <button className="barra-mais" onClick={() => setAberto((v) => !v)} aria-label="Anotar" aria-expanded={aberto}>
+        <button
+          className="barra-mais"
+          onClick={() => {
+            setAberto((v) => !v)
+            setChatAberto(false)
+          }}
+          aria-label="Anotar"
+          aria-expanded={aberto}
+        >
           <span className="barra-mais-circulo">
             <Plus aria-hidden />
           </span>

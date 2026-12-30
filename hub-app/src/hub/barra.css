@@ -90,7 +90,7 @@
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  bottom: calc(172px + env(safe-area-inset-bottom));
   z-index: 61;
   width: min(430px, calc(100vw - 28px));
   display: grid;
@@ -133,3 +133,77 @@
   font-weight: 850;
 }
 
+
+/* Muse flutuante: carinha fixa acima da barra, canto direito, sem cobrir
+   o + central. Clica, abre o chatzinho. */
+.muse-flutuante {
+  position: fixed;
+  right: 14px;
+  bottom: calc(104px + env(safe-area-inset-bottom));
+  z-index: 62;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--sinal, #ff9f11);
+  background: #150240;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(255, 159, 17, 0.18);
+  cursor: pointer;
+  overflow: hidden;
+}
+.muse-flutuante img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.muse-flutuante[data-aberto] {
+  opacity: 0;
+  pointer-events: none;
+}
+.muse-folha {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 63;
+  width: min(430px, calc(100vw - 20px));
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 24px;
+  background: rgba(18, 4, 52, 0.97);
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.9);
+}
+.muse-folha-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+}
+.muse-folha-topo img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--sinal, #ff9f11);
+}
+.muse-folha-topo strong {
+  flex: 1;
+  font-size: 17px;
+}
+.muse-folha-fechar {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}

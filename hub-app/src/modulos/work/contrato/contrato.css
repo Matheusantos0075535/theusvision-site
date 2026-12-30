@@ -602,7 +602,7 @@
   align-items: center;
   gap: 6px;
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 7px 13px;
   border-radius: 999px;
   border: 2px solid var(--cor-item, rgba(255, 255, 255, 0.35));
