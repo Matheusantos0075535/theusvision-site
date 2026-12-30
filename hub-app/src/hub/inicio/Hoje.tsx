@@ -108,6 +108,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-barrinhas-imagens-proxima',
+    titulo: 'Novidade no Hub',
+    resumo: 'Barrinhas só dos stories que faltam ver, imagem sem corte nem emenda, e próxima ação vista fica oculta até a pendente mudar.',
+    publicadaEm: '2026-12-30T01:16:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-hero-saudacao-hora',
     titulo: 'Novidade no Hub',
     resumo: 'Saudação e hora encaixadas no topo do eclipse, sem apertar. E as instruções antigas de stories saíram do teu plano: eram pra mim, já cumpridas.',
@@ -501,7 +507,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     return [...proxima, ...acoes, ...confirmacoes, ...resto, ...feriados, ...novidades, ...educativosStories, ...testes]
   }, [blocos, hoje, nomeEt, nomesEt, educativos])
   const ehVisto = useCallback(
-    (st: Story) => !st.proxima && vistoValido(vistos[st.id]),
+    (st: Story) => vistoValido(vistos[st.id]),
     [vistos],
   )
   const storiesOrdenados = useMemo(
@@ -543,7 +549,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   // Lista vazia não mata o toast Desfazer que acabou de aparecer.
   if (!storiesOrdenados.length) return <>{elemento}</>
   const avancar = () => {
-    if (atual && !atual.proxima) marcarVisto(atual.id)
+    if (atual) marcarVisto(atual.id)
     tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
     setAberto(indiceAtual == null || indiceAtual + 1 >= navegacao.length ? null : indiceAtual + 1)
@@ -557,7 +563,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     // Story só avisa: botão é sempre Entendi. Marcar feito é no plano.
     if (!atual) return
     tocar('fechar')
-    if (!atual.proxima) marcarVisto(atual.id)
+    marcarVisto(atual.id)
     setMenuAberto(false); setErroSalvar(false)
     setAberto(indiceAtual == null || indiceAtual + 1 >= navegacao.length ? null : indiceAtual + 1)
   }
@@ -610,7 +616,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     <>
       <section className="stories-linha" aria-label="Stories do dia">
         {storiesOrdenados.map((s, i) => (
-          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={ehVisto(s) ? true : undefined} data-confirmacao={s.confirmacao ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); setOrdemAberta(storiesOrdenados.map((x) => x.id)); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
+          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={ehVisto(s) ? true : undefined} data-confirmacao={s.confirmacao ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); const sequencia = storiesOrdenados.slice(i).filter((x, j) => j === 0 || !ehVisto(x)); setOrdemAberta(sequencia.map((x) => x.id)); marcarVisto(s.id); setAberto(0); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
             <span className="story-anel2">
               {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return tema?.imagem
                 ? <img className="story-foto" src={tema.imagem} alt="" />
@@ -631,7 +637,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
           {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === atual.tema); const Icone = tema?.icone; return tema?.imagem
             ? <img className="flashcard-arte" src={tema.imagem} alt="" aria-hidden />
             : Icone
-            ? <div className="flashcard-tema" style={{ background: `radial-gradient(circle at 50% 32%, ${tema.cor}, #0e0129 78%)` }} aria-hidden><Icone /></div>
+            ? <div className="flashcard-tema" style={{ background: `radial-gradient(circle at 50% 32%, ${tema.cor}, transparent 78%)` }} aria-hidden><Icone /></div>
             : <img className="flashcard-arte" src={atual.carinha} alt="" aria-hidden /> })()}
           {atual.tipo === 'feito' && !atual.confirmacao && (
             <div className="flashcard-concluido" aria-hidden><span><Check /></span><b>FEITO</b></div>

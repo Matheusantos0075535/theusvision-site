@@ -9,7 +9,7 @@
 .story-anel2{position:relative;flex:0 0 52px;width:52px;height:52px;min-width:52px;min-height:52px;max-width:52px;max-height:52px;border-radius:50%;padding:0;display:block;border:3px solid var(--orange);background:#150b3d;box-shadow:0 0 0 3px rgba(255,160,40,.35),0 0 24px rgba(255,160,40,.45)}
 .story-circulo[data-tipo='feito'] .story-anel2{border:2px solid rgba(180,180,195,.28);box-shadow:none;background:#100a2e}
 .story-circulo[data-tipo='aviso'] .story-anel2{border-color:#5eb2ff;box-shadow:0 0 0 3px rgba(94,178,255,.32),0 0 22px rgba(94,178,255,.42)}
-.story-anel2 .story-foto{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;border-radius:50%;object-fit:cover;object-position:center;background:#1c0752;overflow:hidden}
+.story-anel2 .story-foto{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;border-radius:50%;object-fit:cover;object-position:center 35%;background:#1c0752;overflow:hidden}
 .story-anel2 em{position:absolute;right:-3px;top:-3px;width:19px;height:19px;background:var(--orange);color:#150240;font-style:normal;font-weight:900;font-size:11px;display:grid;place-items:center;border:2px solid #0e0129;transform:none;border-radius:50%}
 .story-anel2 em[data-forma='feito']{background:rgba(120,125,140,.85);color:#e8e8ef;transform:none;border-radius:50%;width:16px;height:16px;font-size:10px}
 .story-anel2 em[data-forma='aviso']{background:#5eb2ff;transform:none;border-radius:4px}
@@ -116,7 +116,7 @@
 /* Zonas laterais largas, sem chevron permanente. */
 .flashcard-lado{position:absolute;top:16%;bottom:28%;width:min(30%,140px);border:0;background:none;cursor:pointer;z-index:1}
 .flashcard-lado.esq{left:0}.flashcard-lado.dir{right:0}
-.flashcard-arte{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.flashcard-arte{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center 35%}
 .flashcard-veu{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,4,28,.55),transparent 34%,rgba(6,4,28,.35) 58%,rgba(6,4,28,.94) 86%)}
 /* Conteúdo longo rola dentro do flashcard; Entendi fica grudado embaixo. */
 .flashcard-texto{position:relative;z-index:2;margin-top:auto;max-height:calc(100dvh - 118px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:24px 22px calc(28px + env(safe-area-inset-bottom));color:#fff;display:grid;gap:12px}
@@ -165,7 +165,7 @@
 .story-circulo[data-concluido] .story-anel2 em{width:16px;height:16px;background:rgba(120,125,140,.85);color:#e8e8ef;font-size:10px;right:-3px;top:-3px}
 .story-circulo[data-concluido] .story-hora{display:none}
 .story-circulo[data-concluido] small{color:rgba(196,180,255,.55);font-weight:600}
-.flashcard-tema{position:absolute;top:0;left:0;right:0;height:40%;z-index:0;display:grid;place-items:center;color:rgba(255,255,255,.5);pointer-events:none;overflow:hidden}
+.flashcard-tema{position:absolute;inset:0;z-index:0;display:grid;place-items:start center;padding-top:18dvh;color:rgba(255,255,255,.5);pointer-events:none;overflow:hidden}
 .flashcard-tema svg{width:84px;height:84px;transform:none;opacity:.55}
 .flashcard[data-concluido] .flashcard-arte,.flashcard[data-concluido] .flashcard-tema{filter:grayscale(.85) brightness(.5);opacity:.55}
 .flashcard-concluido{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:10px;pointer-events:none;transform:translateY(-14%)}
