@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-financas-refeitas',
+    titulo: 'Novidade no Hub',
+    resumo: 'Finanças refeita pra ajudar de verdade: sobra prevista de janeiro na frente, fluxo dia a dia com o aperto antes do Boha entrar, entra por cliente, sai comprometido sem dupla contagem e cartão caindo. Wellhub e Claude fora da conta.',
+    publicadaEm: '2026-12-30T02:40:25-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-dia-24h-subtarefas',
     titulo: 'Novidade no Hub',
     resumo: 'O cartão do dia agora é 24h: sono, livre, treino, G4, Boha e outros clientes preenchendo o quanto gastam no dia. E no plano, bloco de trabalho abre com as tarefas dos clientes como subtarefas pra marcar feito.',

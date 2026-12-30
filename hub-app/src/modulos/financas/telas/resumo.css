@@ -72,3 +72,30 @@
   .fin-resumo b{font-size:12.5px}
   .fin-resumo small{font-size:10px}
 }
+
+/* ===== Finanças refeita 30/12: sobra protagonista + fluxo ===== */
+.fin-meses{flex-wrap:wrap}
+.fin-sobra{position:relative;overflow:hidden;margin:14px 0 4px;padding:22px 20px;border:1px solid rgba(196,181,253,.25);background:rgba(21,2,64,.55);border-radius:24px}
+.fin-sobra::after{content:'';position:absolute;pointer-events:none;width:320px;aspect-ratio:1;border-radius:50%;right:-120px;top:-190px;background:var(--eclipse-disco,#150240);border:1px solid var(--eclipse-anel,rgba(255,159,17,.5));box-shadow:0 0 54px 10px var(--eclipse-halo,rgba(255,159,17,.18))}
+.fin-sobra small{position:relative;z-index:1;color:var(--laranja,#ffa028);font-weight:900;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase}
+.fin-sobra b{position:relative;z-index:1;display:block;color:#3ddc97;font-size:clamp(44px,13vw,68px);line-height:1.02;letter-spacing:-.03em;margin:4px 0 8px}
+.fin-sobra b[data-negativo]{color:#ff8a8a}
+.fin-sobra p{position:relative;z-index:1;margin:0;color:var(--texto-2);font-weight:700;line-height:1.5;max-width:56ch}
+.fin-sobra p strong{color:#fff}
+.fin-sobra-barra{position:relative;z-index:1;display:block;height:10px;margin-top:16px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.fin-sobra-barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#ffa028)}
+.fin-sobra em{position:relative;z-index:1;display:block;margin-top:8px;font-style:normal;color:var(--texto-2);font-weight:750;font-size:13px}
+.fin-alerta{margin:14px 0 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,138,138,.45);background:rgba(255,90,90,.1);color:#ffd9d4;font-weight:700;line-height:1.5}
+.fin-alerta b{color:#fff}
+.fin-fluxo{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.fin-fluxo li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(21,2,64,.45);border:1px solid rgba(196,181,253,.16);color:#fff}
+.fin-fluxo-dia{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(255,159,17,.18);color:#ffb84d;font-weight:900}
+.fin-fluxo li[data-entra] .fin-fluxo-dia{background:rgba(61,220,151,.18);color:#3ddc97}
+.fin-fluxo-rotulo{flex:1;min-width:0;font-weight:750;overflow-wrap:anywhere}
+.fin-fluxo strong{white-space:nowrap;color:#ffb84d}
+.fin-fluxo li[data-entra] strong{color:#3ddc97}
+.fin-fluxo em{flex:none;min-width:86px;text-align:right;font-style:normal;font-weight:800;color:var(--texto-2);white-space:nowrap}
+.fin-fluxo em[data-negativo]{color:#ff8a8a}
+.fin-positivo{color:#3ddc97}
+.fin-nota-rodape{margin:12px 0 0;color:var(--texto-2);font-weight:700;font-size:13.5px;line-height:1.5}
+@media (max-width:420px){.fin-fluxo{gap:5px}.fin-fluxo li{gap:8px;padding:9px 11px}.fin-fluxo em{min-width:74px;font-size:13px}.fin-fluxo strong{font-size:14px}}
