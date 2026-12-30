@@ -1,4 +1,4 @@
-import { ArrowRight, Bookmark, CalendarClock, Check, MoreHorizontal, X } from 'lucide-react'
+import { ArrowRight, BedDouble, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Trash2, UtensilsCrossed, Wallet, X, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
@@ -21,6 +21,7 @@ type Story = {
   rotulo: string
   hora?: string
   carinha: string
+  tema?: string
   bloco?: Bloco
   agrupados?: Bloco[]
   /** Verde de confirmação: Muse colocou no dia (futuro), só pra saber. */
@@ -39,6 +40,33 @@ const CARINHAS: Record<string, string> = {
 const carinhaDe = (nome: string | null, titulo: string) => {
   const t = `${nome ?? ''} ${titulo}`.toLowerCase()
   return Object.entries(CARINHAS).find(([k]) => t.includes(k))?.[1] ?? MUSE
+}
+/** Imagem do assunto: tarefa pessoal ganha tema próprio (ícone+cor),
+ *  cliente ganha a carinha dele, aviso do Muse ganha a carinha atual. */
+const TEMAS: { chaves: string[]; icone: LucideIcon; cor: string }[] = [
+  { chaves: ['lixo'], icone: Trash2, cor: '#2e7d5b' },
+  { chaves: ['cama', 'dormir'], icone: BedDouble, cor: '#3b4a8f' },
+  { chaves: ['louça', 'panela', 'limpar', 'arrumar', 'organizar', 'casa', 'mesa'], icone: Sparkles, cor: '#7a4a9e' },
+  { chaves: ['treino', 'academia', 'musculação'], icone: Dumbbell, cor: '#b35c1e' },
+  { chaves: ['estudo', 'g4', 'aula', 'ler', 'leitura'], icone: BookOpen, cor: '#2f6f8f' },
+  { chaves: ['pagar', 'fatura', 'pix', 'dinheiro', 'boleto', 'aluguel'], icone: Wallet, cor: '#8f7a2f' },
+  { chaves: ['café', 'almoço', 'jantar', 'comida', 'dieta', 'mercado', 'feira'], icone: UtensilsCrossed, cor: '#9e4a5a' },
+  { chaves: ['post', 'reel', 'story', 'stories', 'gravar', 'gravação', 'vídeo', 'video', 'editar', 'arte'], icone: Clapperboard, cor: '#5a3d99' },
+  { chaves: ['psicóloga', 'psicologa', 'médico', 'medico', 'saúde', 'saude', 'dentista'], icone: HeartPulse, cor: '#2f8f6f' },
+  { chaves: ['mãe', 'mae', 'família', 'familia'], icone: Home, cor: '#8f5a2f' },
+]
+const temaDe = (nome: string | null, titulo: string) => {
+  const t = `${nome ?? ''} ${titulo}`.toLowerCase()
+  if (Object.keys(CARINHAS).some((k) => t.includes(k))) return undefined
+  return TEMAS.find((x) => x.chaves.some((k) => t.includes(k)))
+}
+const CHAVE_VISTOS = 'hub-stories-vistos'
+const lerVistos = (): Record<string, number> => {
+  try {
+    const bruto = JSON.parse(localStorage.getItem(CHAVE_VISTOS) ?? '{}') as Record<string, number>
+    const limite = Date.now() - 24 * 3600_000
+    return Object.fromEntries(Object.entries(bruto).filter(([, ts]) => ts > limite))
+  } catch { return {} }
 }
 /** Hora em que o bloco foi jogado/postado (criado_em), no fuso dele. */
 const horaPostado = (b: Bloco) => b.criado_em
@@ -136,6 +164,15 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
   const [menuAberto, setMenuAberto] = useState(false)
   const [salvos, setSalvos] = useState<ReadonlySet<string>>(new Set())
   const [erroSalvar, setErroSalvar] = useState(false)
+  const [vistos, setVistos] = useState<Record<string, number>>(lerVistos)
+  const marcarVisto = useCallback((id: string) => {
+    setVistos((v) => {
+      if (v[id]) return v
+      const novo = { ...v, [id]: Date.now() }
+      try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify(novo)) } catch { /* sem storage, vale na sessão */ }
+      return novo
+    })
+  }, [])
   const { mostrar, elemento } = useDesfazer()
   const nomeEt = useCallback(
     (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean)[0] ?? null,
@@ -162,7 +199,8 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     }
     // cor 'laranja' = colocado pelo Muse (captura/flutuante/chat): vira
     // story mesmo sem hora/etiqueta, pra ele ver que entrou no dia.
-    const doDia = blocos.filter((b) => b.dia === hoje && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
+    const naoExpirou = (b: Bloco) => !b.criado_em || Date.now() - new Date(b.criado_em).getTime() < 24 * 3600_000
+    const doDia = blocos.filter((b) => b.dia === hoje && naoExpirou(b) && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
       .sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
     const acoes = doDia.filter((b) => tipoDe(b) === 'acao')
     const resto = doDia.filter((b) => tipoDe(b) !== 'acao')
@@ -176,6 +214,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
       rotulo,
       hora: b.hora?.slice(0, 5) ?? (b.cor === 'laranja' ? horaPostado(b) ?? undefined : undefined),
       carinha: carinhaDe(nomeEt(b), b.titulo),
+      tema: temaDe(nomeEt(b), b.titulo)?.chaves[0],
       bloco: b,
     })
     // Teto de 3 laranjas: excedente vira um resumo +N (também TUA AÇÃO).
@@ -195,7 +234,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     // entrou. Teto de 3, excedente agrupa num +N verde, sem lotar a linha.
     const limite = somarDias(hoje, 7)
     const confirmacoes = blocos
-      .filter((b) => b.dia && b.dia > hoje && b.dia <= limite && b.cor === 'laranja' && !b.feito)
+      .filter((b) => b.dia && b.dia > hoje && b.dia <= limite && b.cor === 'laranja' && !b.feito && naoExpirou(b))
       .sort((a, b) => a.dia!.localeCompare(b.dia!) || a.ordem - b.ordem)
     const deConfirmacao = (b: Bloco): Story => ({
       ...deBloco(b, 'feito', `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`),
@@ -215,10 +254,15 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
       })
     }
     for (const b of resto) lista.push(deBloco(b, tipoDe(b), nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'))
+    // Já visto vai pro fim da linha, apagado, pra rever depois. Expira em 24h.
     return lista
   }, [blocos, hoje, nomeEt])
+  const storiesOrdenados = useMemo(
+    () => [...stories].sort((a, b) => Number(Boolean(vistos[a.id])) - Number(Boolean(vistos[b.id]))),
+    [stories, vistos],
+  )
 
-  const atual = aberto != null && stories.length ? stories[Math.min(aberto, stories.length - 1)] : null
+  const atual = aberto != null && storiesOrdenados.length ? storiesOrdenados[Math.min(aberto, storiesOrdenados.length - 1)] : null
 
   const fechar = useCallback(() => {
     tocar('fechar')
@@ -231,11 +275,12 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     return () => window.removeEventListener('keydown', tecla)
   }, [aberto, fechar])
 
-  if (!stories.length) return null
+  if (!storiesOrdenados.length) return null
   const avancar = () => {
+    if (atual) marcarVisto(atual.id)
     tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
-    setAberto((i) => (i == null || i + 1 >= stories.length ? null : i + 1))
+    setAberto((i) => (i == null || i + 1 >= storiesOrdenados.length ? null : i + 1))
   }
   const voltar = () => {
     tocar('abrir')
@@ -254,7 +299,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
       tocar('fechar')
     }
     setMenuAberto(false); setErroSalvar(false)
-    setAberto((i) => (i == null || i + 1 >= stories.length ? null : i + 1))
+    setAberto((i) => (i == null || i + 1 >= storiesOrdenados.length ? null : i + 1))
   }
   /** Bookmark discreto: guarda na Caixa de Captura (dia_despejo) pro Muse triar.
    *  Não duplica; escondido em feriado e no resumo +N. */
@@ -288,7 +333,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
         () => { for (const b of alvos) void mover(b.id, hoje) },
       )
     }
-    if (aberto != null && aberto >= stories.length - 1) { setAberto(null) }
+    if (aberto != null && aberto >= storiesOrdenados.length - 1) { setAberto(null) }
     setErroSalvar(false)
   }
   const podeSalvar = Boolean(atual?.bloco && !atual.agrupados)
@@ -296,26 +341,33 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
   return (
     <>
       <section className="stories-linha" aria-label="Stories do dia">
-        {stories.map((s, i) => (
-          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} onClick={() => { tocar('abrir'); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.titulo}>
+        {storiesOrdenados.map((s, i) => (
+          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={vistos[s.id] ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.titulo}>
             <span className="story-anel2">
-              <img src={s.carinha} alt="" />
+              {(() => { const tema = TEMAS.find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return Icone
+                ? <span className="story-tema" style={{ background: `radial-gradient(circle at 35% 30%, ${tema.cor}, #150b3d 130%)` }}><Icone aria-hidden /></span>
+                : <img src={s.carinha} alt="" /> })()}
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
               {s.hora && <span className="story-hora">{s.hora}</span>}
             </span>
-            <small>{s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito' : 'Aviso'}</small>
+            <small>{s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito ✓' : 'Aviso'}</small>
           </button>
         ))}
       </section>
 
       {atual && (
-        <div className="flashcard" data-tipo={atual.tipo} role="dialog" aria-modal="true" aria-label={atual.titulo}>
-          <img className="flashcard-arte" src={atual.carinha} alt="" aria-hidden />
+        <div className="flashcard" data-tipo={atual.tipo} data-concluido={atual.tipo === 'feito' && !atual.confirmacao ? true : undefined} role="dialog" aria-modal="true" aria-label={atual.titulo}>
+          {(() => { const tema = TEMAS.find((x) => x.chaves[0] === atual.tema); const Icone = tema?.icone; return Icone
+            ? <div className="flashcard-tema" style={{ background: `radial-gradient(circle at 50% 32%, ${tema.cor}, #0e0129 78%)` }} aria-hidden><Icone /></div>
+            : <img className="flashcard-arte" src={atual.carinha} alt="" aria-hidden /> })()}
+          {atual.tipo === 'feito' && !atual.confirmacao && (
+            <div className="flashcard-concluido" aria-hidden><span><Check /></span><b>FEITO</b></div>
+          )}
           <div className="flashcard-veu" aria-hidden />
           <div className="flashcard-barras" aria-hidden>
-            {stories.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
+            {storiesOrdenados.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
           </div>
-          <span className="flashcard-etiqueta">{atual.tipo === 'acao' ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
+          <span className="flashcard-etiqueta">{atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
           <div className="flashcard-acoes">
             {podeSalvar && (
               <button
@@ -350,10 +402,10 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
             <h2>{atual.titulo}</h2>
             <p className="flashcard-frase">{atual.subtitulo}</p>
             <div className="flashcard-caixa">
-              <span>{atual.tipo === 'acao' ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
+              <span>{atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
               {atual.agrupados
                 ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
-                : <p>{atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.subtitulo}</p>}
+                : <p>{atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.tipo === 'feito' && !atual.confirmacao ? 'Concluído. Pode desligar disso.' : atual.subtitulo}</p>}
             </div>
             {erroSalvar && <p className="flashcard-erro" role="status">Não consegui salvar agora.</p>}
             <div className="flashcard-cta">
