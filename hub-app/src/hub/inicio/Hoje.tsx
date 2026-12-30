@@ -26,6 +26,8 @@ type Story = {
   agrupados?: Bloco[]
   /** Verde de confirmação: Muse colocou no dia (futuro), só pra saber. */
   confirmacao?: boolean
+  /** Laranja fixo no início: a próxima ação pendente do plano. */
+  proxima?: boolean
 }
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -202,7 +204,13 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     const naoExpirou = (b: Bloco) => !b.criado_em || Date.now() - new Date(b.criado_em).getTime() < 24 * 3600_000
     const doDia = blocos.filter((b) => b.dia === hoje && naoExpirou(b) && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
       .sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
-    const acoes = doDia.filter((b) => tipoDe(b) === 'acao')
+    // Próxima ação: primeira pendente do plano de hoje (ordem do plano:
+    // hora, depois ordem), mesmo sem hora/etiqueta e mesmo se o bloco é
+    // antigo — pendente não expira. Aviso azul não é ação.
+    const proximaBloco = blocos
+      .filter((b) => b.dia === hoje && !b.feito && b.cor !== 'azul')
+      .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)[0]
+    const acoes = doDia.filter((b) => tipoDe(b) === 'acao' && b.id !== proximaBloco?.id)
     const resto = doDia.filter((b) => tipoDe(b) !== 'acao')
     const deBloco = (b: Bloco, tipo: TipoStory, rotulo: string): Story => ({
       id: b.id,
@@ -217,6 +225,17 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
       tema: temaDe(nomeEt(b), b.titulo)?.chaves[0],
       bloco: b,
     })
+    // Story fixo da próxima ação, sempre primeiro na linha: ele abre,
+    // marca Feito e já cai na seguinte. Id por bloco pra visto de uma
+    // não apagar a próxima.
+    if (proximaBloco) {
+      lista.unshift({
+        ...deBloco(proximaBloco, 'acao', 'próxima'),
+        id: `proxima-${proximaBloco.id}`,
+        subtitulo: `Pendente${proximaBloco.hora ? ` · às ${proximaBloco.hora.slice(0, 5)}` : ''} — marca que já fez`,
+        proxima: true,
+      })
+    }
     // Teto de 3 laranjas: excedente vira um resumo +N (também TUA AÇÃO).
     for (const b of acoes.slice(0, 3)) lista.push(deBloco(b, 'acao', nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'))
     if (acoes.length > 3) {
@@ -258,7 +277,11 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     return lista
   }, [blocos, hoje, nomeEt])
   const storiesOrdenados = useMemo(
-    () => [...stories].sort((a, b) => Number(Boolean(vistos[a.id])) - Number(Boolean(vistos[b.id]))),
+    // Próxima ação fica sempre primeiro e nunca apaga como "vista":
+    // enquanto estiver pendente, ela tem que chamar.
+    () => [...stories].sort((a, b) =>
+      Number(Boolean(b.proxima)) - Number(Boolean(a.proxima))
+      || Number(Boolean(vistos[a.id])) - Number(Boolean(vistos[b.id]))),
     [stories, vistos],
   )
 
@@ -292,8 +315,20 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     if (atual.tipo === 'acao' && atual.bloco && !atual.agrupados) {
       const b = atual.bloco
       tocar('marcar'); tremer(14)
-      if (await marcar(b.id, true)) {
+      const ok = await marcar(b.id, true)
+      if (ok) {
         mostrar(`Feito: ${b.titulo}`, () => void marcar(b.id, false))
+      }
+      setMenuAberto(false); setErroSalvar(false)
+      if (atual.proxima) {
+        // Fica no mesmo lugar: a lista recalcula sozinha e a seguinte
+        // pendente entra como nova próxima ação neste mesmo story.
+        // Se não sobrou pendente, cai no próximo story ou fecha.
+        if (!ok) return
+        const restantes = blocos.filter((x) => x.dia === hoje && !x.feito && x.cor !== 'azul' && x.id !== b.id)
+        if (restantes.length) return
+        setAberto((i) => (i == null || storiesOrdenados.length <= 1 ? null : Math.min(i, storiesOrdenados.length - 2)))
+        return
       }
     } else {
       tocar('fechar')
@@ -342,7 +377,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     <>
       <section className="stories-linha" aria-label="Stories do dia">
         {storiesOrdenados.map((s, i) => (
-          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={vistos[s.id] ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.titulo}>
+          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={!s.proxima && vistos[s.id] ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
             <span className="story-anel2">
               {(() => { const tema = TEMAS.find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return Icone
                 ? <span className="story-tema" style={{ background: `radial-gradient(circle at 35% 30%, ${tema.cor}, #150b3d 130%)` }}><Icone aria-hidden /></span>
@@ -350,7 +385,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
               {s.hora && <span className="story-hora">{s.hora}</span>}
             </span>
-            <small>{s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito ✓' : 'Aviso'}</small>
+            <small>{s.proxima ? 'Próxima ação' : s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito ✓' : 'Aviso'}</small>
           </button>
         ))}
       </section>
@@ -367,7 +402,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
           <div className="flashcard-barras" aria-hidden>
             {storiesOrdenados.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
           </div>
-          <span className="flashcard-etiqueta">{atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
+          <span className="flashcard-etiqueta">{atual.proxima ? 'PRÓXIMA AÇÃO' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
           <div className="flashcard-acoes">
             {podeSalvar && (
               <button
@@ -402,15 +437,15 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
             <h2>{atual.titulo}</h2>
             <p className="flashcard-frase">{atual.subtitulo}</p>
             <div className="flashcard-caixa">
-              <span>{atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
+              <span>{atual.proxima ? 'PRÓXIMA AÇÃO' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
               {atual.agrupados
                 ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
-                : <p>{atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.tipo === 'feito' && !atual.confirmacao ? 'Concluído. Pode desligar disso.' : atual.subtitulo}</p>}
+                : <p>{atual.proxima ? `Próxima ação pendente: ${atual.titulo}. Marca que já fez pra avançar pra seguinte.` : atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.tipo === 'feito' && !atual.confirmacao ? 'Concluído. Pode desligar disso.' : atual.subtitulo}</p>}
             </div>
             {erroSalvar && <p className="flashcard-erro" role="status">Não consegui salvar agora.</p>}
             <div className="flashcard-cta">
               <button data-sem-som className="flashcard-botao" onClick={() => void agir()}>
-                {atual.tipo === 'acao' && !atual.agrupados ? 'Feito ✓' : 'Entendi'}
+                {atual.proxima ? 'Feito ✓ — próxima' : atual.tipo === 'acao' && !atual.agrupados ? 'Feito ✓' : 'Entendi'}
               </button>
               {atual.bloco && (
                 <button
