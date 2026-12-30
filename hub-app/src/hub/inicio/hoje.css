@@ -241,3 +241,13 @@
 .plano-sub[data-feito] .plano-sub-texto{opacity:.55;text-decoration:line-through}
 .plano-sub-texto{flex:1;min-width:0}
 .plano-sub small{font-weight:900;opacity:.6}
+.plano-bloco-topo{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:2px}
+.plano-bloco-topo b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#7c3aed}
+.plano-bloco-topo small{font-weight:900;opacity:.65}
+.plano-sub-vazio{margin:0;padding:10px 12px;border:1px dashed rgba(21,2,64,.25);border-radius:14px;font-weight:750;opacity:.75}
+.linha-dia-trabalho{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.linha-dia-trabalho span{display:grid;gap:1px;padding:10px 12px;border-radius:14px;background:rgba(255,159,17,.14);box-shadow:inset 0 0 0 1px rgba(255,159,17,.4)}
+.linha-dia-trabalho small{color:var(--mut);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.linha-dia-trabalho b{color:#fff;font-size:26px;line-height:1.05;font-weight:950}
+.mes-dia-blocos li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mes-dia-blocos small{opacity:.7;font-weight:800}

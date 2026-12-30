@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { dataBrasiliaPorExtenso, horaBrasilia, primeiroNome, saudacao } from '../../lib/tempo'
 import { useAuth } from '../auth'
 import { Marca } from '../LayoutAcesso'
-import { PlanoDoDia, SemanaMes, StoriesDia, useBlocos, ProximaAcaoHero, ProgressoHero, LinhaDoDia } from './Hoje'
+import { PlanoDoDia, SemanaMes, StoriesDia, useBlocos, ProximaAcaoHero, ProgressoHero, LinhaDoDia, ehTarefaCliente } from './Hoje'
 import { BarraInferior } from '../BarraInferior'
 import './inicio.css'
 
@@ -66,7 +66,8 @@ export function Inicio() {
   const pctDia = filaHoje.length ? Math.round((feitosHoje / filaHoje.length) * 100) : 0
   // Próxima ação: só pendente futuro (hora ainda não passou) e nunca
   // aviso azul. Sem hora entra depois dos com hora futura.
-  const pendentes = filaHoje.filter((b) => !b.feito && b.cor !== 'azul')
+  // Próxima ação nunca é tarefa específica de cliente: ela mora dentro do bloco.
+  const pendentes = filaHoje.filter((b) => !b.feito && b.cor !== 'azul' && !ehTarefaCliente(b))
   const futuros = pendentes.filter((b) => b.hora && b.hora.slice(0, 5) > horaAgora)
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const proximo = futuros[0] ?? pendentes.find((b) => !b.hora)

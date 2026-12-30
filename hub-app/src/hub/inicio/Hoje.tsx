@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-bloco-trabalho-obvio',
+    titulo: 'Novidade no Hub',
+    resumo: 'Hoje agora é bloco de trabalho: Bloco 1, Bloco 2, com as tarefas dos clientes dentro como subtarefas — nenhuma tarefa de cliente vira card solto. No cartão 24h fica óbvio quanto tempo de trabalho tu tem de manhã e de tarde, e a semana ficou enxuta: só Bloco 1 e Bloco 2 de trabalho.',
+    publicadaEm: '2026-12-30T03:53:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-financas-trilha-guardar',
     titulo: 'Novidade no Hub',
     resumo: 'Finanças ganhou trilha do mês dia a dia marcável (dia 05 Boha entra e paga a mãe, sequência até o fim), aba Custos Pix do que tu vai falando, aba Guardar com metade da sobra e saldo anterior que tu preenche. Tênis corrigido no cartão.',
@@ -780,13 +786,14 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
  *  Segue o dedo, não captura o scroll vertical (touch-action: pan-y). */
 export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; alternar: () => void }
 
-function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas }: {
+function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrabalho }: {
   b: Bloco
   etiquetas: Etiqueta[]
   marcar: (id: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
   mostrar: (texto: string, desfazer: () => void) => void
   subtarefas?: Subtarefa[]
+  blocoTrabalho?: { numero: number; periodo: string; duracao: string; faixa: string }
 }) {
   const [aberto, setAberto] = useState(true)
   const [dx, setDx] = useState(0)
@@ -871,19 +878,25 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas }: {
           <small>{b.hora ? b.hora.slice(0, 5) : '—'}</small>
         </span>
         <span className="plano-corpo">
+          {blocoTrabalho && (
+            <span className="plano-bloco-topo">
+              <b>Bloco {blocoTrabalho.numero} de trabalho</b>
+              <small>{blocoTrabalho.periodo} · {blocoTrabalho.faixa} · {blocoTrabalho.duracao}</small>
+            </span>
+          )}
           <Link to={rotaDestino(b.titulo, nomes)} className="plano-texto">
             <b>{b.titulo}</b>
             <small>{nomes.length ? nomes.join(' · ') : b.feito ? 'Feito ✓' : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Sem hora marcada'}</small>
           </Link>
-          {subtarefas && subtarefas.length > 0 && (
+          {(blocoTrabalho || (subtarefas && subtarefas.length > 0)) && (
             <>
               <button data-sem-som type="button" className="plano-sub-toggle" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
                 <ChevronDown aria-hidden size={18} style={{ transform: aberto ? 'rotate(180deg)' : undefined }} />
-                {subtarefas.filter((x) => x.feito).length}/{subtarefas.length} subtarefas dos clientes
+                {(subtarefas ?? []).filter((x) => x.feito).length}/{(subtarefas ?? []).length} dentro do bloco
               </button>
               {aberto && (
                 <ul className="plano-subs">
-                  {subtarefas.map((sub) => (
+                  {(subtarefas ?? []).map((sub) => (
                     <li key={sub.chave}>
                       <button data-sem-som type="button" className="plano-sub" data-feito={sub.feito || undefined} aria-pressed={sub.feito} onClick={sub.alternar}>
                         <span className="plano-sub-caixa" aria-hidden>{sub.feito ? <Check size={15} /> : null}</span>
@@ -893,6 +906,9 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas }: {
                     </li>
                   ))}
                 </ul>
+              )}
+              {aberto && (subtarefas ?? []).length === 0 && (
+                <p className="plano-sub-vazio">Nada de cliente dentro ainda — foco livre do bloco. Tarefa de cliente mora aqui dentro, nunca como card solto.</p>
               )}
             </>
           )}
@@ -917,7 +933,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas }: {
  *  o checklist do bloco + tarefas de cliente com hora dentro da janela. */
 const ehBlocoTrabalho = (b: Bloco) =>
   !!b.hora && /(boha|hosana \+ estrelar|clientes|trabalho)/i.test(b.titulo)
-const ehTarefaCliente = (b: Bloco) =>
+export const ehTarefaCliente = (b: Bloco) =>
   !ehBlocoTrabalho(b) && /(boha|estrelar|aline|hosana)/i.test(b.titulo)
 const minutosHora = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
 /** Janela do bloco: faixa explícita no título ("8h–14h") ou até o próximo bloco. */
@@ -925,7 +941,9 @@ const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
   const faixa = b.titulo.match(/(\d{1,2})h\s*[–-]\s*(\d{1,2})h/)
   const ini = b.hora ? minutosHora(b.hora) : 0
   if (faixa) return [ini, Number(faixa[2]) * 60]
-  const proximo = fila.find((x) => x.hora && minutosHora(x.hora) > ini)
+  // Janela vai até o próximo bloco que NÃO é tarefa de cliente:
+  // tarefa de cliente dentro da janela é subtarefa, não corta o bloco.
+  const proximo = fila.find((x) => x.hora && minutosHora(x.hora) > ini && !ehTarefaCliente(x))
   return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
 }
 
@@ -950,9 +968,21 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, m
       alternar: () => { tocar(i.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcarSubtarefa(t.id, i.id, !i.feito) },
     }))
     for (const c of fila) {
-      if (!ehTarefaCliente(c) || !c.hora || absorvidas.has(c.id)) continue
-      const m = minutosHora(c.hora)
-      if (m >= ini && m < fim) {
+      if (!ehTarefaCliente(c) || absorvidas.has(c.id)) continue
+      // Tarefa de cliente NUNCA vira card: entra no bloco da janela;
+      // fora de janela, no bloco de trabalho mais próximo (antes/depois).
+      const m = c.hora ? minutosHora(c.hora) : ini
+      const dentro = m >= ini && m < fim
+      const janelas = trabalhos.map((x) => janelaDe(x, fila))
+      const algumaJanela = janelas.some(([a, z]) => m >= a && m < z)
+      const maisProximo = trabalhos.reduce((melhor, x) => {
+        const [a, z] = janelaDe(x, fila)
+        const dist = m < a ? a - m : m >= z ? m - z : 0
+        const [ba, bz] = janelaDe(melhor, fila)
+        const distMelhor = m < ba ? ba - m : m >= bz ? m - bz : 0
+        return dist < distMelhor ? x : melhor
+      }, trabalhos[0])
+      if (dentro || (!algumaJanela && maisProximo.id === t.id)) {
         absorvidas.add(c.id)
         subs.push({
           chave: `bloco-${c.id}`, texto: c.titulo, feito: c.feito, hora: c.hora,
@@ -960,19 +990,54 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, m
         })
       }
     }
-    if (subs.length) subsPorBloco.set(t.id, subs)
+    subsPorBloco.set(t.id, subs)
   }
-  const visiveis = fila.filter((b) => !absorvidas.has(b.id))
+  // Sem bloco de trabalho no dia: tarefa de cliente ainda não vira card,
+  // agrupa num Bloco 1 de trabalho derivado.
+  const orfas = trabalhos.length === 0 ? fila.filter(ehTarefaCliente) : []
+  const visiveis = fila.filter((b) => !absorvidas.has(b.id) && !orfas.includes(b))
+  const infoBloco = (b: Bloco) => {
+    const idx = trabalhos.findIndex((x) => x.id === b.id)
+    if (idx < 0) return undefined
+    const [ini, fim] = janelaDe(b, fila)
+    const dur = Math.max(0, fim - ini)
+    const duracao = dur >= 60 ? `${Math.floor(dur / 60)}h${dur % 60 ? `${String(dur % 60).padStart(2, '0')}` : ''}` : `${dur}min`
+    return {
+      numero: idx + 1,
+      periodo: ini < 720 ? 'manhã' : 'tarde',
+      duracao,
+      faixa: `${String(Math.floor(ini / 60)).padStart(2, '0')}h–${String(Math.floor(fim / 60)).padStart(2, '0')}h`,
+    }
+  }
   return (
     <section className="plano-dia" aria-label="Plano do dia">
       <h2>Plano do dia</h2>
-      {visiveis.length === 0 ? (
+      {visiveis.length === 0 && orfas.length === 0 ? (
         <p className="plano-vazio">Dia livre.</p>
       ) : (
         <ul>
           {visiveis.map((b) => (
-            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} />
+            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} blocoTrabalho={infoBloco(b)} />
           ))}
+          {orfas.length > 0 && (
+            <li className="plano-swipe"><div className="plano-item">
+              <span className="plano-hora"><i className="led" aria-hidden /><small>{orfas[0].hora ? orfas[0].hora.slice(0, 5) : '—'}</small></span>
+              <span className="plano-corpo">
+                <span className="plano-bloco-topo"><b>Bloco 1 de trabalho</b><small>{orfas.length} tarefa{orfas.length > 1 ? 's' : ''} de cliente dentro</small></span>
+                <ul className="plano-subs">
+                  {orfas.map((c) => (
+                    <li key={c.id}>
+                      <button data-sem-som type="button" className="plano-sub" data-feito={c.feito || undefined} aria-pressed={c.feito} onClick={() => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) }}>
+                        <span className="plano-sub-caixa" aria-hidden>{c.feito ? <Check size={15} /> : null}</span>
+                        <span className="plano-sub-texto">{c.titulo}</span>
+                        {c.hora && <small>{c.hora.slice(0, 5)}</small>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </span>
+            </div></li>
+          )}
         </ul>
       )}
       <p className="planejamento-legenda">
@@ -1067,7 +1132,8 @@ const fmtHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0'
 
 export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
   const INI = 0, FIM = 1440 // 24h: sono e livre também aparecem
-  const comHora = blocosHoje.filter((b) => b.hora).slice()
+  // Cartão 24h mostra bloco, não tarefa de cliente: ela vive dentro do bloco.
+  const comHora = blocosHoje.filter((b) => b.hora && !ehTarefaCliente(b)).slice()
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const semHora = blocosHoje.length - comHora.length
   const [sel, setSel] = useState<string | null>(null)
@@ -1098,11 +1164,26 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
   const minAgora = agora.getHours() * 60 + agora.getMinutes()
   const pct = (min: number) => ((min - INI) / (FIM - INI)) * 100
   const tiposPresentes = [...new Set(segmentos.map((x) => x.tipo))]
+  // Óbvio: quanto tempo de trabalho de manhã e de tarde.
+  const trabalho = segmentos.filter((x) => x.tipo === 'boha' || x.tipo === 'clientes')
+  const minManha = trabalho.reduce((acc, x) => acc + Math.max(0, Math.min(x.fim, 720) - x.ini), 0)
+  const minTarde = trabalho.reduce((acc, x) => acc + Math.max(0, x.fim - Math.max(x.ini, 720)), 0)
+  const fmtDur = (min: number) => min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}` : `${min}min`
+  const faixaTrabalho = (antes: boolean) => {
+    const partes = trabalho
+      .map((x) => ({ ini: antes ? x.ini : Math.max(x.ini, 720), fim: antes ? Math.min(x.fim, 720) : x.fim }))
+      .filter((x) => x.fim > x.ini)
+    return partes.length ? partes.map((x) => `${fmtHora(x.ini)}–${fmtHora(x.fim)}`).join(' · ') : 'sem bloco'
+  }
   return (
     <div className="linha-dia">
       <div className="linha-dia-topo">
         <p className="linha-dia-titulo">Seu dia em 24h</p>
         <span className="linha-dia-faixa">0h — 24h</span>
+      </div>
+      <div className="linha-dia-trabalho" aria-label={`Trabalho de manhã ${fmtDur(minManha)}, de tarde ${fmtDur(minTarde)}`}>
+        <span><small>Trabalho · manhã</small><b>{fmtDur(minManha)}</b><small>{faixaTrabalho(true)}</small></span>
+        <span><small>Trabalho · tarde</small><b>{fmtDur(minTarde)}</b><small>{faixaTrabalho(false)}</small></span>
       </div>
       <div className="linha-dia-blocos" role="group" aria-label="Blocos do dia em 24 horas">
         {segmentos.map(({ chave, titulo, ini, fim, tipo, feito }) => {
@@ -1121,7 +1202,7 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
               aria-label={`${fmtHora(ini)} às ${fmtHora(fim)} ${titulo}${feito ? ', feito' : ''}`}
               aria-pressed={atual?.chave === chave}
             >
-              {largura > 11 && <span className="linha-dia-bloco-nome">{ROTULO_TIPO[tipo]}{dur >= 120 ? ` · ${Math.round(dur / 60)}h` : ''}</span>}
+              {largura > 7 && <span className="linha-dia-bloco-nome">{ROTULO_TIPO[tipo]}{(tipo === 'boha' || tipo === 'clientes') && dur >= 60 ? ` ${fmtDur(dur)}` : dur >= 120 ? ` · ${Math.round(dur / 60)}h` : ''}</span>}
               {feito && largura > 6 && <span className="linha-dia-bloco-check" aria-hidden>✓</span>}
             </button>
           )
@@ -1188,15 +1269,43 @@ export function SemanaMes({ blocos, hoje, adicionar, remover }: {
     mostrar(`Incluído ${diaAberto.slice(8)}/${diaAberto.slice(5, 7)}: ${t}`, () => void remover(id))
   }
 
-  const listaDia = (d: string) => (
+  // Semana enxuta: só Bloco 1 / Bloco 2 de trabalho. Tarefa de cliente
+  // mora dentro do bloco (contagem), nunca na lista do dia.
+  const listaDia = (d: string) => {
+    const fila = doDia(d)
+    const trabalhos = fila.filter(ehBlocoTrabalho)
+    const clientes = fila.filter(ehTarefaCliente)
+    const dentroDe = (t: Bloco) => {
+      const [ini, fim] = janelaDe(t, fila)
+      return clientes.filter((c) => {
+        const m = c.hora ? minutosHora(c.hora) : ini
+        const alguma = trabalhos.some((x) => { const [a, z] = janelaDe(x, fila); return m >= a && m < z })
+        if (m >= ini && m < fim) return true
+        if (alguma) return false
+        const dist = (x: Bloco) => { const [a, z] = janelaDe(x, fila); return m < a ? a - m : m >= z ? m - z : 0 }
+        return trabalhos.every((x) => dist(t) <= dist(x))
+      }).length + (t.checklist?.length ?? 0)
+    }
+    return (
     <>
-      <ul className="mes-dia">
+      <ul className="mes-dia mes-dia-blocos">
         {ehFeriado(d) && <li className="semana-molde">★ Ano Novo</li>}
-        {doDia(d).length === 0
-          ? <li className="vazio">Dia livre.</li>
-          : doDia(d).map((b) => (
-            <li key={b.id} data-feito={b.feito || undefined}><i className="led" data-verde={b.feito || undefined} aria-hidden />{b.hora ? `${b.hora.slice(0, 5)} ` : ''}{b.titulo}</li>
-          ))}
+        {trabalhos.length === 0 && clientes.length === 0
+          ? <li className="vazio">Sem bloco de trabalho.</li>
+          : trabalhos.length === 0
+            ? <li><i className="led" aria-hidden /><b>Bloco 1 de trabalho</b><small>{clientes.length} dentro</small></li>
+            : trabalhos.map((b, i) => {
+              const [ini, fim] = janelaDe(b, fila)
+              const dur = fim - ini
+              const n = dentroDe(b)
+              return (
+                <li key={b.id} data-feito={b.feito || undefined}>
+                  <i className="led" data-verde={b.feito || undefined} aria-hidden />
+                  <b>Bloco {i + 1} de trabalho</b>
+                  <small>{ini < 720 ? 'manhã' : 'tarde'} · {String(Math.floor(ini / 60)).padStart(2, '0')}h–{String(Math.floor(fim / 60)).padStart(2, '0')}h · {dur >= 60 ? `${Math.floor(dur / 60)}h${dur % 60 ? String(dur % 60).padStart(2, '0') : ''}` : `${dur}min`}{n > 0 ? ` · ${n} dentro` : ''}</small>
+                </li>
+              )
+            })}
       </ul>
       <form
         className="dia-captura"
@@ -1212,7 +1321,8 @@ export function SemanaMes({ blocos, hoje, adicionar, remover }: {
         <button type="submit" data-sem-som disabled={!novo.trim() || gravando}>Incluir</button>
       </form>
     </>
-  )
+    )
+  }
   const botaoDia = (d: string, rotulo: string) => {
     const n = doDia(d).length
     const feitos = doDia(d).filter((b) => b.feito).length
