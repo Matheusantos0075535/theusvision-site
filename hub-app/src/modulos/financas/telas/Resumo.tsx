@@ -15,20 +15,20 @@ import { Entendimento } from './Entendimento'
  * quanto entra por cliente, quanto sai comprometido, o cartão caindo.
  * Base real: análise Pix + cartão 29/12 (out–dez/2026) + fixas do banco.
  * Sem dupla contagem: assinatura/parcela no crédito mora dentro da fatura;
- * só o Tênis Mizuno (fora da fatura Itaú) soma separado.
+ * Tênis está incluso no Mercado Livre do cartão: conta de cartão, dentro da fatura, nunca soma duas vezes.
  */
 const CLIENTES_FIXOS = [
-  { nome: 'Boha Fitness', busca: 'boha', valor: (mes: string) => (mes >= '2027-02' ? 2500 : 1500), dia: (mes: string) => (mes === '2027-01' ? 12 : mes === '2027-02' ? 9 : 5), detalhe: (mes: string) => (mes >= '2027-02' ? '7º dia útil · valor novo' : '7º dia útil · R$ 2.500 a partir de fev/2027') },
-  { nome: 'Estrelar Perfumaria', busca: 'estrelar', valor: () => 700, dia: () => 11, detalhe: () => 'dia 11 · os R$ 360 de tráfego entram e saem, não são renda' },
-  { nome: 'Dra. Hosana Moura', busca: 'hosana', valor: () => 600, dia: () => 16, detalhe: () => '~dia 16 (confirmar)' },
-  { nome: 'Thaís', busca: 'thais', valor: () => 300, dia: (mes: string) => (mes.endsWith('-02') ? 26 : 29), detalhe: () => 'fim do mês · variável, conto R$ 300' },
+  { nome: 'Boha Fitness', busca: 'boha', valor: (mes: string) => (mes >= '2027-02' ? 2500 : 1500), dia: (_mes: string) => 5, detalhe: (mes: string) => (mes >= '2027-02' ? 'dia 05 · valor novo' : 'dia 05 · R$ 2.500 a partir de fev/2027') },
+  { nome: 'Estrelar Perfumaria', busca: 'estrelar', valor: () => 700, dia: (_mes: string) => 11, detalhe: () => 'dia 11 · os R$ 360 de tráfego entram e saem, não são renda' },
+  { nome: 'Dra. Hosana Moura', busca: 'hosana', valor: () => 600, dia: (_mes: string) => 10, detalhe: () => 'dia 10' },
+  { nome: 'Thaís', busca: 'thais', valor: () => 300, dia: (_mes: string) => 25, detalhe: () => 'entre dia 20 e 30 · variável, conto R$ 300' },
 ]
 
 /** Fatura do cartão por mês (análise 29/12). Fev = só o já conhecido. */
 const FATURA: Record<string, { valor: number; nota: string }> = {
   '2026-12': { valor: 1002.59, nota: 'paga 08/12' },
-  '2027-01': { valor: 724.63, nota: 'vence 09/01 · parcial, fecha 02/01' },
-  '2027-02': { valor: 431.82, nota: 'conhecido: últimas parcelas (refinanciamento 154,50 + Manual 75) + ML 47,49 + assinaturas limpas 154,83' },
+  '2027-01': { valor: 724.63, nota: 'fecha dia 09 · pagar e não gastar mais no cartão nesse ciclo' },
+  '2027-02': { valor: 880.15, nota: 'R$ 480,15 já contratado + R$ 400 de comida de janeiro no cartão' },
 }
 /** Celular da mãe: lista de fixos dele (28/12), última em mar/2027. */
 const MAE = { valor: 550, ate: '2027-03' }
@@ -61,13 +61,14 @@ export function Resumo() {
   const pagasMes = new Set(pagas.filter((p) => p.mes === mes).map((p) => p.fixa_id))
   const fatura = FATURA[mes]
   const saiu = (nome: string) => mes >= '2027-01' && SAIRAM.some((s) => semAcento(nome).includes(semAcento(s.nome)))
-  // Sai da conta: fixas no Pix + fatura + mãe + crédito fora da fatura (Tênis).
+  // Sai da conta: fixas no Pix + fatura + mãe + Vinícius. Fixos do cartão (assinaturas, parcelas, tênis no Mercado Livre) moram dentro da fatura.
   const fixasPix = fixasMes.filter((f) => f.pagamento === 'pix')
-  const creditoForaFatura = fixasMes.filter((f) => f.pagamento === 'credito' && !saiu(f.nome) && semAcento(f.nome).includes('tenis'))
-  const creditoNaFatura = fixasMes.filter((f) => f.pagamento === 'credito' && !saiu(f.nome) && !semAcento(f.nome).includes('tenis'))
+  const creditoForaFatura = fixasMes.filter(() => false)
+  const creditoNaFatura = fixasMes.filter((f) => f.pagamento === 'credito' && !saiu(f.nome))
   const totalPix = fixasPix.reduce((t, f) => t + f.valor, 0)
   const totalCreditoFora = creditoForaFatura.reduce((t, f) => t + f.valor, 0)
-  const mae = mes <= MAE.ate ? MAE.valor : 0
+  const mae = mes === '2027-01' ? 810 : mes <= MAE.ate ? MAE.valor : 0
+  const vinicius = mes === '2027-01' ? 100 : 0
 
   const duplicado = (g: (typeof lancamentos)[number]) =>
     fixasMes.some((f) => pagasMes.has(f.id) && f.valor === g.valor &&
@@ -75,7 +76,7 @@ export function Resumo() {
   const gastosMes = lancamentos.filter((l) => l.tipo === 'gasto' && l.dia.startsWith(mes))
   const totalGastos = gastosMes.filter((g) => !duplicado(g)).reduce((t, g) => t + g.valor, 0)
 
-  const saiComprometido = totalPix + (fatura?.valor ?? 0) + mae + totalCreditoFora
+  const saiComprometido = totalPix + (fatura?.valor ?? 0) + mae + vinicius + totalCreditoFora
   const sobra = entraClientes + entradasExtras - saiComprometido - totalGastos
   const pctSai = entraClientes > 0 ? Math.min(100, (saiComprometido / entraClientes) * 100) : 0
 
@@ -84,7 +85,12 @@ export function Resumo() {
   const eventos: Evento[] = [
     ...CLIENTES_FIXOS.map((c) => ({ dia: c.dia(mes), rotulo: `${c.nome} entra`, valor: c.valor(mes) })),
     ...fixasPix.filter((f) => f.dia_vencimento).map((f) => ({ dia: f.dia_vencimento as number, rotulo: f.nome, valor: -f.valor })),
-    ...(fatura && mes !== '2026-12' ? [{ dia: 9, rotulo: 'Fatura do cartão', valor: -fatura.valor }] : []),
+    ...(fatura && mes !== '2026-12' ? [{ dia: 9, rotulo: 'Fatura do cartão (fecha dia 09)', valor: -fatura.valor }] : []),
+    ...(mes === '2027-01' ? [
+      { dia: 5, rotulo: 'Mãe · metade (550 celular + 260 Natal)', valor: -405 },
+      { dia: 12, rotulo: 'Vinícius', valor: -100 },
+      { dia: 30, rotulo: 'Mãe · outra metade', valor: -405 },
+    ] : mae > 0 ? [{ dia: 5, rotulo: 'Celular da mãe · metade', valor: -mae / 2 }, { dia: 28, rotulo: 'Celular da mãe · metade', valor: -mae / 2 }] : []),
   ].sort((a, b) => a.dia - b.dia || b.valor - a.valor)
   let acumulado = mes === '2027-01' ? SALDO_29_12 : 0
   const fluxo = eventos.map((e) => { acumulado += e.valor; return { ...e, acumulado } })
@@ -153,20 +159,78 @@ export function Resumo() {
       </section>
       {erroAcao && <p className="fin-erro" role="alert">{erroAcao}</p>}
 
-      <Secao titulo="Panorama · hábitos com nomes">
+      <Secao titulo="Recebimentos">
         <ul className="fin-lista">
-          <li><span><b>Delivery picado é o vazamento nº 1</b><small>iFood / Recanto Nordestino R$ 13–19 quase todo dia, Pix e cartão · só novembro no cartão: R$ 244,45 em comida</small></span></li>
-          <li><span><b>Transporte e mercado pingando</b><small>Uber/99 R$ 116,21 em novembro · Lopes, Kacula, Assaí picado · saques = passagem de ônibus</small></span></li>
-          <li><span><b>Fixas no Pix: R$ 1.464/mês</b><small>aluguel 575 · celular da mãe 550 (acaba em março) · Enel 145 · wifi 109 · Sabesp 85</small></span></li>
-          <li><span><b>Consenso de como deve ser</b><small>fixo + cartão primeiro · delivery com teto · nada de assinatura nova · metade da sobra guardada a partir de fevereiro</small></span></li>
+          {CLIENTES_FIXOS.map((c) => {
+            const valor = c.valor(mes)
+            const recebido = recebidoDe(c.busca)
+            const falta = Math.max(0, valor - recebido)
+            return (
+              <li key={c.nome}>
+                <span>
+                  <b>{c.nome}</b>
+                  <small>{c.detalhe(mes)} · {recebido > 0 ? `recebido ${real(recebido)}${falta > 0 ? ` · falta ${real(falta)}` : ' ✓'}` : 'previsto'}</small>
+                </span>
+                <span className="fin-dia">dia {String(c.dia(mes)).padStart(2,'0')}</span><strong className="fin-positivo">{real(valor)}</strong>
+              </li>
+            )
+          })}
+          {entradasExtras > 0 && (
+            <li><span><b>Extras lançados</b><small>fora dos fixos, pelo chat</small></span><strong className="fin-positivo">{real(entradasExtras)}</strong></li>
+          )}
         </ul>
+        <div className="fin-total"><span><small>Total que entra</small><b>{real(entraClientes + entradasExtras)}</b></span><span><small>Sequência</small><b>05 Boha · 10 Hosana · 11 Aline</b></span></div>
+      </Secao>
+
+      <Secao titulo="Gastos no Pix">
+        <p className="fin-nota-rodape">Contas fixas e Pix descontando no dia de cada uma. É o Pix que paga as contas; comida vai no cartão.</p>
+        <ul className="fin-lista">
+          {fixasPix.map((f) => linhaFixa(f, f.dia_vencimento ? `desconta dia ${f.dia_vencimento}` : 'sem vencimento'))}
+          {mae > 0 && (
+            <li>
+              <span><b>Mãe</b><small>{mes === '2027-01' ? 'R$ 550 celular + R$ 260 Natal/investimento · metade dia 05, metade no fim do mês' : 'celular · metade dia 05, metade no fim do mês · última em mar/2027'}</small></span>
+              {etiqueta('pix')}<strong>{real(mae)}</strong>
+            </li>
+          )}
+          {vinicius > 0 && (
+            <li><span><b>Vinícius</b><small>dia 12 · dívida de janeiro</small></span>{etiqueta('pix')}<strong>{real(vinicius)}</strong></li>
+          )}
+        </ul>
+        <div className="fin-total"><span><small>Total no Pix</small><b>{real(totalPix + mae + vinicius)}</b></span><span><small>Sobra depois do Pix</small><b>{real(entraClientes + entradasExtras - totalPix - mae - vinicius)}</b></span></div>
+      </Secao>
+
+      <Secao titulo="Cartão · diferenciado">
+        <div className="fin-cartao-regra">
+          <b>A fatura fecha dia 09.</b>
+          <span>Pagou a fatura, libera o limite — mas nesse ciclo não gasta mais no cartão depois do fechamento (dia 09/10). Comida entra no ciclo seguinte e cai na fatura do mês que vem.</span>
+        </div>
+        <ul className="fin-lista">
+          {fatura && (
+            <li>
+              <span><b>Fatura do cartão</b><small>{fatura.nota} · já inclui assinaturas e parcelas do crédito</small></span>
+              {etiqueta('credito')}<strong>{real(fatura.valor)}</strong>
+            </li>
+          )}
+          {mes === '2027-01' && (
+            <li><span><b>Comida no cartão</b><small>R$ 100/semana · usa o limite liberado e cai na fatura de fevereiro (R$ 880,15), sem descontar duas vezes</small></span>{etiqueta('credito')}<strong>{real(400)}</strong></li>
+          )}
+          {creditoForaFatura.map((f) => linhaFixa(f, 'no crédito'))}
+          <li><span><b>Tênis · Mercado Livre</b><small>conta de cartão, incluso na fatura — não desconta no Pix nem conta duas vezes</small></span>{etiqueta('credito')}<strong>dentro da fatura</strong></li>
+        </ul>
+        <div className="fin-total"><span><small>Fatura do mês</small><b>{real((fatura?.valor ?? 0) + totalCreditoFora)}</b></span><span><small>Fecha</small><b>dia 09</b></span></div>
+        {mes >= '2027-01' && (
+          <p className="fin-nota-rodape">
+            Saíram da conta: {SAIRAM.map((x) => `${x.nome} (${x.nota})`).join(' · ')}.
+            {creditoNaFatura.length > 0 && <> Dentro da fatura: {creditoNaFatura.map((f) => f.nome).join(', ')}.</>}
+          </p>
+        )}
       </Secao>
 
       <Secao titulo={`Fluxo de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
         {mes === '2027-01' && (
           <p className="fin-alerta">
             Começa do saldo de 29/12: <b>{real(SALDO_29_12)}</b> no limite.
-            {aperto && <> O aperto é dia <b>{aperto.dia}</b> ({aperto.rotulo.toLowerCase()}): acumulado <b>{real(aperto.acumulado)}</b> antes do Boha entrar dia 12. Segura o Pix até lá.</>}
+            {aperto && <> O aperto é dia <b>{aperto.dia}</b> ({aperto.rotulo.toLowerCase()}): acumulado <b>{real(aperto.acumulado)}</b> depois de pagar a fatura que fecha dia 09. É o único aperto: dia 10 a Hosana entra e respira.</>}
           </p>
         )}
         <ul className="fin-fluxo">
@@ -179,61 +243,16 @@ export function Resumo() {
             </li>
           ))}
         </ul>
-        <p className="fin-nota-rodape">Celular da mãe ({real(MAE.valor)}) entra no comprometido, mas sem dia certo não entra no fluxo. Tênis e assinaturas moram no cartão.</p>
+        <p className="fin-nota-rodape">Mãe metade dia 05, metade no fim do mês depois da Thaís. Comida de janeiro (R$ 400) vai no cartão e cai na fatura de fevereiro, sem descontar duas vezes.</p>
       </Secao>
 
-      <Secao titulo="Quanto entra">
+      <Secao titulo="Panorama · hábitos com nomes">
         <ul className="fin-lista">
-          {CLIENTES_FIXOS.map((c) => {
-            const valor = c.valor(mes)
-            const recebido = recebidoDe(c.busca)
-            const falta = Math.max(0, valor - recebido)
-            return (
-              <li key={c.nome}>
-                <span>
-                  <b>{c.nome}</b>
-                  <small>{c.detalhe(mes)} · {recebido > 0 ? `recebido ${real(recebido)}${falta > 0 ? ` · falta ${real(falta)}` : ' ✓'}` : 'previsto'}</small>
-                </span>
-                <strong className="fin-positivo">{real(valor)}</strong>
-              </li>
-            )
-          })}
-          {entradasExtras > 0 && (
-            <li><span><b>Extras lançados</b><small>fora dos fixos, pelo chat</small></span><strong className="fin-positivo">{real(entradasExtras)}</strong></li>
-          )}
+          <li><span><b>Delivery picado é o vazamento nº 1</b><small>iFood / Recanto Nordestino R$ 13–19 quase todo dia, Pix e cartão · só novembro no cartão: R$ 244,45 em comida</small></span></li>
+          <li><span><b>Transporte e mercado pingando</b><small>Uber/99 R$ 116,21 em novembro · Lopes, Kacula, Assaí picado · saques = passagem de ônibus</small></span></li>
+          <li><span><b>Fixas no Pix: R$ 1.464/mês</b><small>aluguel 575 · celular da mãe 550 (acaba em março) · Enel 145 · wifi 109 · Sabesp 85</small></span></li>
+          <li><span><b>Consenso de como deve ser</b><small>fixo + cartão primeiro · delivery com teto · nada de assinatura nova · metade da sobra guardada a partir de fevereiro</small></span></li>
         </ul>
-      </Secao>
-
-      <Secao titulo="Quanto sai comprometido">
-        <ul className="fin-lista">
-          {fixasPix.map((f) => linhaFixa(f, f.dia_vencimento ? `vence dia ${f.dia_vencimento}` : 'sem vencimento'))}
-          {mae > 0 && (
-            <li>
-              <span><b>Celular da mãe</b><small>tua lista de fixos · última em mar/2027, depois some</small></span>
-              {etiqueta('pix')}<strong>{real(mae)}</strong>
-            </li>
-          )}
-          {fatura && (
-            <li>
-              <span>
-                <b>Fatura do cartão</b>
-                <small>{fatura.nota} · já inclui assinaturas e parcelas do crédito</small>
-              </span>
-              {etiqueta('credito')}<strong>{real(fatura.valor)}</strong>
-            </li>
-          )}
-          {creditoForaFatura.map((f) => linhaFixa(f, 'no crédito, fora da fatura Itaú'))}
-        </ul>
-        <div className="fin-total">
-          <span><small>Comprometido no Pix</small><b>{real(totalPix + mae)}</b></span>
-          <span><small>Comprometido no cartão</small><b>{real((fatura?.valor ?? 0) + totalCreditoFora)}</b></span>
-        </div>
-        {mes >= '2027-01' && (
-          <p className="fin-nota-rodape">
-            Saíram da conta: {SAIRAM.map((s) => `${s.nome} (${s.nota})`).join(' · ')}.
-            {creditoNaFatura.length > 0 && <> Dentro da fatura: {creditoNaFatura.map((f) => f.nome).join(', ')}.</>}
-          </p>
-        )}
       </Secao>
 
       <Secao titulo="Cartão caindo">

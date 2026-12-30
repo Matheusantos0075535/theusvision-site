@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-financas-layout',
+    titulo: 'Novidade no Hub',
+    resumo: 'Finanças no teu design: recebimentos em cima com a data certinha (05 Boha, 10 Hosana, 11 Aline), gastos no Pix com as fixas descontando no dia, e cartão diferenciado — fatura fecha dia 09 e depois não gasta mais naquele ciclo.',
+    publicadaEm: '2026-12-30T03:36:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-financas-panorama',
     titulo: 'Novidade no Hub',
     resumo: 'Finanças com panorama e nomes: hábitos de consumo, fixas no Pix R$ 1.464, janeiro sem Adobe nem Claude daqui pra frente e cartão no tempo até parcela zerar em junho.',
