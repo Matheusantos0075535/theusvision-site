@@ -93,8 +93,8 @@ const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: stri
   {
     id: 'novidade-2026-12-29-foto-story-travada',
     titulo: 'Novidade no Hub',
-    resumo: 'Foto do story travada dentro do círculo, sem gota nem esticar pra baixo, rótulo inteiro. E o vetor do flashcard ficou menor e atrás, sem cobrir o título.',
-    publicadaEm: '2026-12-29T22:42:00-03:00',
+    resumo: 'Foto travada no círculo sem gota, vetor do flashcard menor atrás do título, navegação igual Instagram tocando pro próximo, e visto apagado mas reconhecível.',
+    publicadaEm: '2026-12-29T22:45:00-03:00',
   },
   {
     id: 'novidade-2026-12-29-stories-educativos',
@@ -304,6 +304,9 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   mover: (id: string, dia: string) => Promise<boolean>
 }) {
   const [aberto, setAberto] = useState<number | null>(null)
+  // Ordem congelada ao abrir: marcar visto não reordena no meio da
+  // sequência, toca e vai pro próximo não visto igual Instagram.
+  const [ordemAberta, setOrdemAberta] = useState<string[]>([])
   const [menuAberto, setMenuAberto] = useState(false)
   const [salvos, setSalvos] = useState<ReadonlySet<string>>(new Set())
   const [erroSalvar, setErroSalvar] = useState(false)
@@ -459,7 +462,13 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     [stories, vistos],
   )
 
-  const atual = aberto != null && storiesOrdenados.length ? storiesOrdenados[Math.min(aberto, storiesOrdenados.length - 1)] : null
+  const navegacao = useMemo(() => {
+    if (!ordemAberta.length) return storiesOrdenados
+    const porId = new Map(storiesOrdenados.map((s) => [s.id, s]))
+    const lista = ordemAberta.map((id) => porId.get(id)).filter(Boolean) as typeof storiesOrdenados
+    return lista.length ? lista : storiesOrdenados
+  }, [ordemAberta, storiesOrdenados])
+  const atual = aberto != null && navegacao.length ? navegacao[Math.min(aberto, navegacao.length - 1)] : null
 
   const fechar = useCallback(() => {
     tocar('fechar')
@@ -477,7 +486,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     if (atual && !atual.proxima) marcarVisto(atual.id)
     tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
-    setAberto((i) => (i == null || i + 1 >= storiesOrdenados.length ? null : i + 1))
+    setAberto((i) => (i == null || i + 1 >= navegacao.length ? null : i + 1))
   }
   const voltar = () => {
     tocar('abrir')
@@ -490,7 +499,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     tocar('fechar')
     if (!atual.proxima) marcarVisto(atual.id)
     setMenuAberto(false); setErroSalvar(false)
-    setAberto((i) => (i == null || i + 1 >= storiesOrdenados.length ? null : i + 1))
+    setAberto((i) => (i == null || i + 1 >= navegacao.length ? null : i + 1))
   }
   /** Bookmark discreto: guarda na Caixa de Captura (dia_despejo) pro Muse triar.
    *  Não duplica; escondido em feriado e no resumo +N. */
@@ -524,7 +533,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
         () => { for (const b of alvos) void mover(b.id, hoje) },
       )
     }
-    if (aberto != null && aberto >= storiesOrdenados.length - 1) { setAberto(null) }
+    if (aberto != null && aberto >= navegacao.length - 1) { setAberto(null) }
     setErroSalvar(false)
   }
   const podeSalvar = Boolean(atual && !atual.agrupados && (atual.bloco || atual.info))
@@ -533,7 +542,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     <>
       <section className="stories-linha" aria-label="Stories do dia">
         {storiesOrdenados.map((s, i) => (
-          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={vistos[s.id] && !s.proxima ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
+          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={vistos[s.id] && !s.proxima ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); setOrdemAberta(storiesOrdenados.map((x) => x.id)); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
             <span className="story-anel2">
               {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return tema?.imagem
                 ? <img className="story-foto" src={tema.imagem} alt="" />
@@ -561,7 +570,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
           )}
           <div className="flashcard-veu" aria-hidden />
           <div className="flashcard-barras" aria-hidden>
-            {storiesOrdenados.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
+            {navegacao.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
           </div>
           <span className="flashcard-perfil"><img src={atual.carinha} alt="" aria-hidden /><b>{atual.rotulo}</b></span>
           <span className="flashcard-etiqueta">{atual.proxima ? 'PRÓXIMA AÇÃO' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>

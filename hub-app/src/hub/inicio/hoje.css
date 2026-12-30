@@ -148,17 +148,17 @@
 .story-tema svg{width:24px;height:24px}
 /* Visto = bem oculto, igual Instagram: anel cinza fino, imagem quase
    sumindo, sem badge nem hora, rotulo apagado. Fim da linha. */
-.story-circulo[data-visto]{opacity:.5}
+.story-circulo[data-visto]{opacity:.85}
 .story-circulo[data-visto] .story-anel2{border:2px solid rgba(180,180,195,.28);box-shadow:none;background:#100a2e}
-.story-circulo[data-visto] .story-anel2 img,.story-circulo[data-visto] .story-tema{filter:grayscale(1) brightness(.38);opacity:.14}
+.story-circulo[data-visto] .story-anel2 img,.story-circulo[data-visto] .story-tema{filter:grayscale(.75) brightness(.72);opacity:.48}
 .story-circulo[data-visto] .story-anel2 em,.story-circulo[data-visto] .story-hora{display:none}
-.story-circulo[data-visto] small{color:rgba(196,180,255,.22);font-weight:600}
-.story-circulo[data-concluido]{opacity:.5}
+.story-circulo[data-visto] small{color:rgba(196,180,255,.55);font-weight:600}
+.story-circulo[data-concluido]{opacity:.85}
 .story-circulo[data-concluido] .story-anel2{border:2px solid rgba(180,180,195,.28);box-shadow:none;background:#100a2e}
-.story-circulo[data-concluido] .story-anel2 img,.story-circulo[data-concluido] .story-tema{filter:grayscale(1) brightness(.38);opacity:.14}
+.story-circulo[data-concluido] .story-anel2 img,.story-circulo[data-concluido] .story-tema{filter:grayscale(.75) brightness(.72);opacity:.45}
 .story-circulo[data-concluido] .story-anel2 em{width:16px;height:16px;background:rgba(120,125,140,.85);color:#e8e8ef;font-size:10px;right:-3px;top:-3px}
 .story-circulo[data-concluido] .story-hora{display:none}
-.story-circulo[data-concluido] small{color:rgba(196,180,255,.22);font-weight:600}
+.story-circulo[data-concluido] small{color:rgba(196,180,255,.55);font-weight:600}
 .flashcard-tema{position:absolute;top:0;left:0;right:0;height:40%;z-index:0;display:grid;place-items:center;color:rgba(255,255,255,.5);pointer-events:none;overflow:hidden}
 .flashcard-tema svg{width:84px;height:84px;transform:none;opacity:.55}
 .flashcard[data-concluido] .flashcard-arte,.flashcard[data-concluido] .flashcard-tema{filter:grayscale(.85) brightness(.5);opacity:.55}
