@@ -108,6 +108,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-semana-a-b',
+    titulo: 'Novidade no Hub',
+    resumo: 'Regra semana A/B resgatada e visível nos stories educativos: semana A Boha manhã seg/qua/sex e tarde ter/qui, semana B inverte. Janeiro conferido bloco a bloco, tudo batendo.',
+    publicadaEm: '2026-12-30T01:34:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-barrinhas-imagens-proxima',
     titulo: 'Novidade no Hub',
     resumo: 'Barrinhas só dos stories que faltam ver, imagem sem corte nem emenda, e próxima ação vista fica oculta até a pendente mudar.',
@@ -211,6 +217,7 @@ const PLANO: Story[] = [
  *  Rotativos: 3 por dia, mudando a cada dia, até ele desligar na
  *  engrenagem. Viu = oculto naquele dia; amanhã volta outro trio. */
 const EDUCATIVOS: Omit<Story, 'id'>[] = [
+  { titulo: 'Boha: semana A e semana B', subtitulo: 'Semana A: Boha manhã seg/qua/sex, tarde ter/qui. Semana B inverte. Hosana + Aline sempre no bloco oposto.', tipo: 'aviso', badge: '★', rotulo: 'Semana A/B', rotuloCurto: 'Semana A/B', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['A · manhã 8h–14h seg/qua/sex · tarde 15h–21h ter/qui', 'B · inverte: tarde seg/qua/sex · manhã ter/qui', 'Quarta gravação Aline · sábado livre · domingo planejar'] } },
   { titulo: 'Por que o Hub existe', subtitulo: 'Tua cabeça não é depósito. O Hub guarda, tu executa.', tipo: 'aviso', badge: '★', rotulo: 'Porquê', rotuloCurto: 'Porquê', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'comparacao', antes: 'Tudo na cabeça', depois: 'Tudo no Hub', legenda: 'cabeça livre pra criar e vender' } },
   { titulo: 'Caixa de captura: despeja aqui', subtitulo: 'Lembrou de algo? Joga no flutuante. Eu tria e encaixo no dia.', tipo: 'aviso', badge: 'i', rotulo: 'Captura', rotuloCurto: 'Captura', carinha: MUSE, tema: 'generico-raio', info: { forma: 'passos', itens: ['Tu despeja no flutuante', 'Eu encaixo no dia certo', 'Story confirma com horário'] } },
   { titulo: 'Próxima ação, sempre uma', subtitulo: 'Sem escolher entre 20 coisas: o topo da linha diz a próxima.', tipo: 'aviso', badge: 'i', rotulo: 'Foco', rotuloCurto: 'Foco', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '1', legenda: 'ação por vez · o resto espera no plano' } },
