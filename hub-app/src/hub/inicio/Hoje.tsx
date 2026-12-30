@@ -33,6 +33,8 @@ type Story = {
   /** Story de teste profissional: mini infográfico no flashcard. */
   info?: Info
   rotuloCurto?: string
+  /** Ordem na linha: 0 próxima, 1 ações, 2 confirmações, 3 resto, 4 novidade, 5 educativos, 6 plano/testes. */
+  grupo?: number
 }
 type Info =
   | { forma: 'barras'; itens: { rotulo: string; valor: string; pct: number }[] }
@@ -43,15 +45,24 @@ type Info =
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const FERIADO_ANO_NOVO = '01-01'
 // Carinha de quem avisa: Muse (padrão), Muse da Boha, Muse da Aline/Estrelar, mascote da Hosana.
-const CARINHAS: Record<string, string> = {
-  boha: BOHA,
-  estrelar: ESTRELAR,
-  aline: ESTRELAR,
-  hosana: HOSANA,
+/** Normaliza acento/caixa e quebra em palavras: "louca" não vira louça,
+ *  "casamento" não vira casa, "musculacao" casa com musculação. */
+const normalizar = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const palavrasDe = (t: string) => normalizar(t).split(/[^a-z0-9]+/).filter(Boolean)
+const temPalavra = (texto: string, chave: string) => {
+  const c = normalizar(chave)
+  return palavrasDe(texto).some((w) => w === c || w === `${c}s` || w === `${c}es`)
 }
-const carinhaDe = (nome: string | null, titulo: string) => {
-  const t = `${nome ?? ''} ${titulo}`.toLowerCase()
-  return Object.entries(CARINHAS).find(([k]) => t.includes(k))?.[1] ?? MUSE
+const CLIENTES: [string, string][] = [['boha', BOHA], ['estrelar', ESTRELAR], ['aline', ESTRELAR], ['hosana', HOSANA]]
+/** Etiqueta manda: cliente da etiqueta ganha do título, e qualquer
+ *  etiqueta ganha do assunto citado no título. */
+const carinhaDe = (nomes: string[] | string | null, titulo: string) => {
+  const etiquetas = Array.isArray(nomes) ? nomes : nomes ? [nomes] : []
+  for (const nome of etiquetas) {
+    const achado = CLIENTES.find(([k]) => temPalavra(nome, k))
+    if (achado) return achado[1]
+  }
+  return CLIENTES.find(([k]) => temPalavra(titulo, k))?.[1] ?? MUSE
 }
 /** Imagem do assunto: tarefa pessoal ganha tema próprio (ícone+cor),
  *  cliente ganha a carinha dele, aviso do Muse ganha a carinha atual. */
@@ -75,21 +86,33 @@ const TEMAS_GENERICOS: { chaves: string[]; icone: LucideIcon; cor: string; image
   { chaves: ['generico-calendario'], icone: CalendarClock, cor: '#2f6f8f' },
   { chaves: ['generico-brilho'], icone: Sparkles, cor: '#5a3d99' },
 ]
-const temaDe = (nome: string | null, titulo: string) => {
-  const t = `${nome ?? ''} ${titulo}`.toLowerCase()
-  // Cliente: fundo é imagem do assunto, carinha só avatarzinho no canto.
-  if (t.includes('boha')) return TEMAS.find((x) => x.chaves[0] === 'treino')
-  if (t.includes('estrelar') || t.includes('aline')) return TEMAS.find((x) => x.chaves[0] === 'post')
-  if (t.includes('hosana')) return TEMAS.find((x) => x.chaves[0] === 'psicóloga')
-  const achado = TEMAS.find((x) => x.chaves.some((k) => t.includes(k)))
+const temaDe = (nomes: string[] | string | null, titulo: string) => {
+  const etiquetas = Array.isArray(nomes) ? nomes : nomes ? [nomes] : []
+  const temaCliente = (texto: string) =>
+    temPalavra(texto, 'boha') ? TEMAS.find((x) => x.chaves[0] === 'treino')
+    : temPalavra(texto, 'estrelar') || temPalavra(texto, 'aline') ? TEMAS.find((x) => x.chaves[0] === 'post')
+    : temPalavra(texto, 'hosana') ? TEMAS.find((x) => x.chaves[0] === 'psicóloga')
+    : undefined
+  const temaAssunto = (texto: string) => TEMAS.find((x) => x.chaves.some((k) => temPalavra(texto, k)))
+  for (const nome of etiquetas) {
+    const achado = temaCliente(nome) ?? temaAssunto(nome)
+    if (achado) return achado
+  }
+  const achado = temaCliente(titulo) ?? temaAssunto(titulo)
   if (achado) return achado
   let soma = 0
-  for (const c of t) soma += c.charCodeAt(0)
+  for (const c of normalizar(titulo)) soma += c.charCodeAt(0)
   return TEMAS_GENERICOS[soma % TEMAS_GENERICOS.length]
 }
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-29-correcoes-stories-conversa',
+    titulo: 'Novidade no Hub',
+    resumo: 'Correções: stories na ordem certa (próxima, ações, confirmações, novidade por último), confirmação em verde suave, flashcard rola texto longo, swipe e desfazer arrumados, e a conversa não congela mais.',
+    publicadaEm: '2026-12-29T22:54:00-03:00',
+  },
   {
     id: 'novidade-2026-12-29-foto-story-travada',
     titulo: 'Novidade no Hub',
@@ -187,11 +210,17 @@ const EDUCATIVOS: Omit<Story, 'id'>[] = [
   { titulo: 'Tu captura falando, eu organizo', subtitulo: 'Nunca 100% dependente: a estrutura é tua, eu executo o chato.', tipo: 'aviso', badge: '★', rotulo: 'Porquê', rotuloCurto: 'Sistema', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'comparacao', antes: 'Apagar incêndio', depois: 'Dia planejado', legenda: 'janeiro excepcional, por merecimento' } },
 ]
 const CHAVE_VISTOS = 'hub-stories-vistos'
+/** Visto vale 24h da idade real: carimbo futuro (relógio trocado) não vale. */
+const vistoValido = (ts: unknown): ts is number =>
+  typeof ts === 'number' && Number.isFinite(ts) && ts <= Date.now() && Date.now() - ts < 24 * 3600_000
 const lerVistos = (): Record<string, number> => {
   try {
     const bruto = JSON.parse(localStorage.getItem(CHAVE_VISTOS) ?? '{}') as Record<string, number>
-    const limite = Date.now() - 24 * 3600_000
-    return Object.fromEntries(Object.entries(bruto).filter(([, ts]) => ts > limite))
+    const limpo = Object.fromEntries(Object.entries(bruto).filter(([, ts]) => vistoValido(ts)))
+    if (Object.keys(limpo).length !== Object.keys(bruto).length) {
+      try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify(limpo)) } catch { /* sem storage */ }
+    }
+    return limpo
   } catch { return {} }
 }
 /** Hora em que o bloco foi jogado/postado (criado_em), no fuso dele. */
@@ -309,6 +338,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   const [ordemAberta, setOrdemAberta] = useState<string[]>([])
   const [menuAberto, setMenuAberto] = useState(false)
   const [salvos, setSalvos] = useState<ReadonlySet<string>>(new Set())
+  const salvandoRef = useRef<Set<string>>(new Set())
   const [erroSalvar, setErroSalvar] = useState(false)
   const [vistos, setVistos] = useState<Record<string, number>>(lerVistos)
   const [educativos, setEducativos] = useState(educativosLigados)
@@ -320,75 +350,24 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   const marcarVisto = useCallback((id: string) => {
     setVistos((v) => {
       if (v[id]) return v
-      const novo = { ...v, [id]: Date.now() }
+      const novo = { ...Object.fromEntries(Object.entries(v).filter(([, ts]) => vistoValido(ts))), [id]: Date.now() }
       try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify(novo)) } catch { /* sem storage, vale na sessão */ }
       return novo
     })
   }, [])
   const { mostrar, elemento } = useDesfazer()
-  const nomeEt = useCallback(
-    (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean)[0] ?? null,
+  const nomesEt = useCallback(
+    (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[],
     [etiquetas],
   )
+  const nomeEt = useCallback((b: Bloco) => nomesEt(b)[0] ?? null, [nomesEt])
 
   const stories = useMemo<Story[]>(() => {
-    const lista: Story[] = []
-    // Novidade da última atualização (24h), com resuminho do que mudou.
-    const ultimaNovidade = NOVIDADES.find((n) => Date.now() - new Date(n.publicadaEm).getTime() < 24 * 3600_000)
-    for (const n of ultimaNovidade ? [ultimaNovidade] : []) {
-      if (true) {
-        lista.push({
-          id: n.id,
-          titulo: n.titulo,
-          subtitulo: n.resumo,
-          tipo: 'aviso',
-          badge: '★',
-          rotulo: 'Novidade',
-          carinha: MUSE,
-          tema: 'generico-brilho',
-        })
-      }
-    }
-    // Educativos rotativos: trio do dia (gira pela data), até desligar
-    // na engrenagem. Id com a data: visto hoje não apaga o de amanhã.
-    if (educativos) {
-      const diaNumero = Math.floor(Date.parse(`${hoje}T12:00:00Z`) / 86400_000)
-      for (let i = 0; i < 3; i++) {
-        const e = EDUCATIVOS[(diaNumero * 3 + i) % EDUCATIVOS.length]
-        lista.push({ ...e, id: `educativo-${hoje}-${(diaNumero * 3 + i) % EDUCATIVOS.length}` })
-      }
-    }
-    if (Date.now() - new Date(PLANO_LANCADO).getTime() < 24 * 3600_000) lista.push(...PLANO)
-    if (Date.now() - new Date(TESTES_LANCADO).getTime() < 24 * 3600_000) lista.push(...TESTES)
-    // ★ Ano Novo: entra na linha quando cai nesta semana (seg–dom) e ainda não passou.
-    const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
-    const feriado = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
-      .find((d) => ehFeriado(d) && d >= hoje)
-    if (feriado) {
-      lista.push({
-        id: `feriado-${feriado}`,
-        titulo: 'Ano Novo',
-        subtitulo: `★ ${feriado.slice(8)}/${feriado.slice(5, 7)}`,
-        tipo: 'aviso',
-        badge: '★',
-        rotulo: `${feriado.slice(8)}/${feriado.slice(5, 7)}`,
-        hora: `${feriado.slice(8)}/${feriado.slice(5, 7)}`,
-        carinha: MUSE,
-      })
-    }
-    // cor 'laranja' = colocado pelo Muse (captura/flutuante/chat): vira
-    // story mesmo sem hora/etiqueta, pra ele ver que entrou no dia.
-    const naoExpirou = (b: Bloco) => !b.criado_em || Date.now() - new Date(b.criado_em).getTime() < 24 * 3600_000
-    const doDia = blocos.filter((b) => b.dia === hoje && naoExpirou(b) && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
-      .sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
-    // Próxima ação: primeira pendente do plano de hoje (ordem do plano:
-    // hora, depois ordem), mesmo sem hora/etiqueta e mesmo se o bloco é
-    // antigo — pendente não expira. Aviso azul não é ação.
-    const proximaBloco = blocos
-      .filter((b) => b.dia === hoje && !b.feito && b.cor !== 'azul')
-      .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)[0]
-    const acoes = doDia.filter((b) => tipoDe(b) === 'acao' && b.id !== proximaBloco?.id)
-    const resto = doDia.filter((b) => tipoDe(b) !== 'acao')
+    const agora = Date.now()
+    // Novidade/teste com data futura ainda não aparece; expira em 24h.
+    const dentro24 = (iso: string) => { const idade = agora - new Date(iso).getTime(); return idade >= 0 && idade < 24 * 3600_000 }
+    // Bloco recém-criado com relógio adiantado não some da linha.
+    const naoExpirou = (b: Bloco) => !b.criado_em || dentro24(b.criado_em) || new Date(b.criado_em).getTime() > agora
     const deBloco = (b: Bloco, tipo: TipoStory, rotulo: string): Story => ({
       id: b.id,
       titulo: b.titulo,
@@ -398,38 +377,43 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       badge: badgeDe(tipo),
       rotulo,
       hora: b.hora?.slice(0, 5) ?? (b.cor === 'laranja' ? horaPostado(b) ?? undefined : undefined),
-      carinha: carinhaDe(nomeEt(b), b.titulo),
-      tema: temaDe(nomeEt(b), b.titulo)?.chaves[0],
+      carinha: carinhaDe(nomesEt(b), b.titulo),
+      tema: temaDe(nomesEt(b), b.titulo)?.chaves[0],
       bloco: b,
     })
-    // Story fixo da próxima ação, sempre primeiro na linha: ele abre,
-    // marca Feito e já cai na seguinte. Id por bloco pra visto de uma
-    // não apagar a próxima.
-    if (proximaBloco) {
-      lista.unshift({
-        ...deBloco(proximaBloco, 'acao', 'próxima'),
-        id: `proxima-${proximaBloco.id}`,
-        subtitulo: `Pendente${proximaBloco.hora ? ` · às ${proximaBloco.hora.slice(0, 5)}` : ''} — marca feito lá no plano`,
-        proxima: true,
-      })
-    }
-    // Teto de 3 laranjas: excedente vira um resumo +N (também TUA AÇÃO).
-    for (const b of acoes.slice(0, 3)) lista.push(deBloco(b, 'acao', nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'))
-    if (acoes.length > 3) {
-      const agrupados = acoes.slice(3)
-      lista.push({
+    const doDia = blocos.filter((b) => b.dia === hoje && naoExpirou(b) && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
+      .sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
+    // Próxima ação: primeira pendente do plano de hoje, mesmo sem
+    // hora/etiqueta e mesmo se antiga — pendente não expira. Azul não é ação.
+    const proximaBloco = blocos
+      .filter((b) => b.dia === hoje && !b.feito && b.cor !== 'azul')
+      .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)[0]
+    const proxima: Story[] = proximaBloco ? [{
+      ...deBloco(proximaBloco, 'acao', 'próxima'),
+      id: `proxima-${proximaBloco.id}`,
+      subtitulo: `Pendente${proximaBloco.hora ? ` · às ${proximaBloco.hora.slice(0, 5)}` : ''} — marca feito lá no plano`,
+      proxima: true,
+      grupo: 0,
+    }] : []
+    // Teto de 3 ações: excedente vira resumo +N (também TUA AÇÃO).
+    const acoesBlocos = doDia.filter((b) => tipoDe(b) === 'acao' && b.id !== proximaBloco?.id)
+    const acoes: Story[] = acoesBlocos.slice(0, 3).map((b) => ({ ...deBloco(b, 'acao', nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'), grupo: 1 }))
+    if (acoesBlocos.length > 3) {
+      const agrupados = acoesBlocos.slice(3)
+      acoes.push({
         ...deBloco(agrupados[0], 'acao', `+${agrupados.length}`),
         id: `agrupados-${agrupados[0].id}`,
         titulo: `Mais ${agrupados.length} pra hoje`,
         subtitulo: 'Hoje',
+        rotuloCurto: `+${agrupados.length}`,
         agrupados,
+        grupo: 1,
       })
     }
-    // Confirmação verde: o que o Muse colocou num dia futuro (até 7 dias)
-    // aparece como "Colocado no teu dia" — ele pediu pela caixa e vê que
-    // entrou. Teto de 3, excedente agrupa num +N verde, sem lotar a linha.
+    // Confirmação verde suave: o que o Muse colocou num dia futuro (até
+    // 7 dias). Teto de 3, excedente agrupa num +N, sem lotar a linha.
     const limite = somarDias(hoje, 7)
-    const confirmacoes = blocos
+    const confirmBlocos = blocos
       .filter((b) => b.dia && b.dia > hoje && b.dia <= limite && b.cor === 'laranja' && !b.feito && naoExpirou(b))
       .sort((a, b) => a.dia!.localeCompare(b.dia!) || a.ordem - b.ordem)
     const deConfirmacao = (b: Bloco): Story => ({
@@ -437,29 +421,90 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       subtitulo: `Colocado no teu dia · ${DIAS[diaDaSemana(b.dia!)]} ${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}${b.hora ? ` às ${b.hora.slice(0, 5)}` : ''}${horaPostado(b) ? ` · jogado às ${horaPostado(b)}` : ''}`,
       hora: horaPostado(b) ?? `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`,
       confirmacao: true,
+      grupo: 2,
     })
-    for (const b of confirmacoes.slice(0, 3)) lista.push(deConfirmacao(b))
-    if (confirmacoes.length > 3) {
-      const agrupados = confirmacoes.slice(3)
-      lista.push({
+    const confirmacoes: Story[] = confirmBlocos.slice(0, 3).map(deConfirmacao)
+    if (confirmBlocos.length > 3) {
+      const agrupados = confirmBlocos.slice(3)
+      confirmacoes.push({
         ...deConfirmacao(agrupados[0]),
         id: `confirmacoes-${agrupados[0].id}`,
         titulo: `Mais ${agrupados.length} colocados no teu dia`,
         subtitulo: 'Colocado no teu dia',
+        rotuloCurto: `+${agrupados.length}`,
         agrupados,
       })
     }
-    for (const b of resto) lista.push(deBloco(b, tipoDe(b), nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'))
-    // Já visto vai pro fim da linha, apagado, pra rever depois. Expira em 24h.
-    return lista
-  }, [blocos, hoje, nomeEt, educativos])
+    // Resto (feito/aviso de hoje): teto de 3 + resumo +N, sem lotar.
+    const restoBlocos = doDia.filter((b) => tipoDe(b) !== 'acao')
+    const resto: Story[] = restoBlocos.slice(0, 3).map((b) => ({ ...deBloco(b, tipoDe(b), nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'), grupo: 3 }))
+    if (restoBlocos.length > 3) {
+      const agrupados = restoBlocos.slice(3)
+      resto.push({
+        ...deBloco(agrupados[0], tipoDe(agrupados[0]), `+${agrupados.length}`),
+        id: `resto-${agrupados[0].id}`,
+        titulo: `Mais ${agrupados.length} de hoje`,
+        subtitulo: 'Hoje',
+        rotuloCurto: `+${agrupados.length}`,
+        agrupados,
+        grupo: 3,
+      })
+    }
+    // ★ Ano Novo: entra quando cai nesta semana (seg–dom) e não passou.
+    const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
+    const feriado = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
+      .find((d) => ehFeriado(d) && d >= hoje)
+    const feriados: Story[] = feriado ? [{
+      id: `feriado-${feriado}`,
+      titulo: 'Ano Novo',
+      subtitulo: `★ ${feriado.slice(8)}/${feriado.slice(5, 7)}`,
+      tipo: 'aviso',
+      badge: '★',
+      rotulo: `${feriado.slice(8)}/${feriado.slice(5, 7)}`,
+      rotuloCurto: 'Ano Novo',
+      hora: `${feriado.slice(8)}/${feriado.slice(5, 7)}`,
+      carinha: MUSE,
+      grupo: 3,
+    }] : []
+    // Só depois do que importa: novidade, educativos, plano/testes.
+    const ultimaNovidade = NOVIDADES.find((n) => dentro24(n.publicadaEm))
+    const novidades: Story[] = ultimaNovidade ? [{
+      id: ultimaNovidade.id,
+      titulo: ultimaNovidade.titulo,
+      subtitulo: ultimaNovidade.resumo,
+      tipo: 'aviso',
+      badge: '★',
+      rotulo: 'Novidade',
+      rotuloCurto: 'Novidade',
+      carinha: MUSE,
+      tema: 'generico-brilho',
+      grupo: 4,
+    }] : []
+    const educativosStories: Story[] = []
+    if (educativos) {
+      const diaNumero = Math.floor(Date.parse(`${hoje}T12:00:00Z`) / 86400_000)
+      for (let i = 0; i < 3; i++) {
+        const e = EDUCATIVOS[(diaNumero * 3 + i) % EDUCATIVOS.length]
+        educativosStories.push({ ...e, id: `educativo-${hoje}-${(diaNumero * 3 + i) % EDUCATIVOS.length}`, grupo: 5 })
+      }
+    }
+    const testes: Story[] = [
+      ...(dentro24(PLANO_LANCADO) ? PLANO.map((t) => ({ ...t, grupo: 6 })) : []),
+      ...(dentro24(TESTES_LANCADO) ? TESTES.map((t) => ({ ...t, grupo: 6 })) : []),
+    ]
+    return [...proxima, ...acoes, ...confirmacoes, ...resto, ...feriados, ...novidades, ...educativosStories, ...testes]
+  }, [blocos, hoje, nomeEt, nomesEt, educativos])
+  const ehVisto = useCallback(
+    (st: Story) => !st.proxima && vistoValido(vistos[st.id]),
+    [vistos],
+  )
   const storiesOrdenados = useMemo(
-    // Próxima ação fica sempre primeiro e nunca apaga como "vista":
-    // enquanto estiver pendente, ela tem que chamar.
+    // Próxima sempre primeiro e nunca "vista"; visto válido vai pro fim;
+    // no meio, grupo manda: ações → confirmações → resto → novidade…
     () => [...stories].sort((a, b) =>
-      Number(Boolean(b.proxima)) - Number(Boolean(a.proxima))
-      || Number(Boolean(vistos[a.id])) - Number(Boolean(vistos[b.id]))),
-    [stories, vistos],
+      Number(ehVisto(a)) - Number(ehVisto(b))
+      || (a.grupo ?? 3) - (b.grupo ?? 3)),
+    [stories, ehVisto],
   )
 
   const navegacao = useMemo(() => {
@@ -468,7 +513,15 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     const lista = ordemAberta.map((id) => porId.get(id)).filter(Boolean) as typeof storiesOrdenados
     return lista.length ? lista : storiesOrdenados
   }, [ordemAberta, storiesOrdenados])
-  const atual = aberto != null && navegacao.length ? navegacao[Math.min(aberto, navegacao.length - 1)] : null
+  const indiceAtual = aberto == null || !navegacao.length ? null : Math.min(aberto, navegacao.length - 1)
+  const atual = indiceAtual != null ? navegacao[indiceAtual] : null
+  // Lista encolheu com o flashcard aberto (moveu/agrupou/expirou):
+  // o índice volta pro último válido em vez de travar fora da lista.
+  useEffect(() => {
+    if (aberto != null && aberto >= navegacao.length) {
+      setAberto(navegacao.length ? navegacao.length - 1 : null)
+    }
+  }, [aberto, navegacao.length])
 
   const fechar = useCallback(() => {
     tocar('fechar')
@@ -481,17 +534,18 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     return () => window.removeEventListener('keydown', tecla)
   }, [aberto, fechar])
 
-  if (!storiesOrdenados.length) return null
+  // Lista vazia não mata o toast Desfazer que acabou de aparecer.
+  if (!storiesOrdenados.length) return <>{elemento}</>
   const avancar = () => {
     if (atual && !atual.proxima) marcarVisto(atual.id)
     tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
-    setAberto((i) => (i == null || i + 1 >= navegacao.length ? null : i + 1))
+    setAberto(indiceAtual == null || indiceAtual + 1 >= navegacao.length ? null : indiceAtual + 1)
   }
   const voltar = () => {
     tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
-    setAberto((i) => (i && i > 0 ? i - 1 : i))
+    if (indiceAtual != null && indiceAtual > 0) setAberto(indiceAtual - 1)
   }
   const agir = () => {
     // Story só avisa: botão é sempre Entendi. Marcar feito é no plano.
@@ -499,23 +553,28 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     tocar('fechar')
     if (!atual.proxima) marcarVisto(atual.id)
     setMenuAberto(false); setErroSalvar(false)
-    setAberto((i) => (i == null || i + 1 >= navegacao.length ? null : i + 1))
+    setAberto(indiceAtual == null || indiceAtual + 1 >= navegacao.length ? null : indiceAtual + 1)
   }
   /** Bookmark discreto: guarda na Caixa de Captura (dia_despejo) pro Muse triar.
    *  Não duplica; escondido em feriado e no resumo +N. */
   const salvar = async () => {
-    if (!atual || atual.agrupados || salvos.has(atual.id) || (!atual.bloco && !atual.info)) return
+    if (!atual || atual.agrupados || (!atual.bloco && !atual.info)) return
+    const storyId = atual.id
+    const titulo = atual.titulo
+    // Guarda síncrona: toque duplo não insere duas vezes esperando o banco.
+    if (salvos.has(storyId) || salvandoRef.current.has(storyId)) return
+    salvandoRef.current.add(storyId)
     setErroSalvar(false)
     const r = await supabase.from('dia_despejo')
-      .insert({ texto: `Salvo do story: ${atual.titulo}`.slice(0, 500), origem: 'manual' })
+      .insert({ texto: `Salvo do story: ${titulo}`.slice(0, 500), origem: 'manual' })
       .select('id').single()
-    if (r.error || !r.data) { tocar('erro'); setErroSalvar(true); return }
+    if (r.error || !r.data) { salvandoRef.current.delete(storyId); tocar('erro'); setErroSalvar(true); return }
     tocar('marcar')
     const salvoId = (r.data as { id: string }).id
-    const storyId = atual.id
     setSalvos((s) => new Set(s).add(storyId))
-    mostrar(`Salvo: ${atual.titulo}`, () => {
+    mostrar(`Salvo: ${titulo}`, () => {
       void supabase.from('dia_despejo').delete().eq('id', salvoId)
+      salvandoRef.current.delete(storyId)
       setSalvos((s) => { const n = new Set(s); n.delete(storyId); return n })
     })
   }
@@ -523,6 +582,9 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   const incluirNumDia = async (dia: string) => {
     if (!atual?.bloco) return
     const alvos = atual.agrupados ?? [atual.bloco]
+    // Dia original de cada um (confirmação já estava num dia futuro):
+    // desfazer volta pra lá, não pra hoje.
+    const origens = alvos.map((b) => ({ id: b.id, dia: b.dia ?? hoje }))
     const rotulo = dia === somarDias(hoje, 1) ? 'amanhã' : `${DIAS[diaDaSemana(dia)]} ${dia.slice(8)}/${dia.slice(5, 7)}`
     setMenuAberto(false)
     const oks = await Promise.all(alvos.map((b) => mover(b.id, dia)))
@@ -530,19 +592,19 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       tocar('marcar')
       mostrar(
         alvos.length > 1 ? `${alvos.length} pra ${rotulo}` : `Pra ${rotulo}: ${alvos[0].titulo}`,
-        () => { for (const b of alvos) void mover(b.id, hoje) },
+        () => { for (const o of origens) void mover(o.id, o.dia) },
       )
     }
-    if (aberto != null && aberto >= navegacao.length - 1) { setAberto(null) }
     setErroSalvar(false)
   }
   const podeSalvar = Boolean(atual && !atual.agrupados && (atual.bloco || atual.info))
+  const etiquetaAtual = !atual ? '' : atual.proxima ? 'PRÓXIMA AÇÃO' : atual.confirmacao ? 'COLOCADO ✓' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' ? 'FEITO ✓' : 'SÓ PRA SABER'
 
   return (
     <>
       <section className="stories-linha" aria-label="Stories do dia">
         {storiesOrdenados.map((s, i) => (
-          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={vistos[s.id] && !s.proxima ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); setOrdemAberta(storiesOrdenados.map((x) => x.id)); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
+          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={ehVisto(s) ? true : undefined} data-confirmacao={s.confirmacao ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); setOrdemAberta(storiesOrdenados.map((x) => x.id)); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
             <span className="story-anel2">
               {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return tema?.imagem
                 ? <img className="story-foto" src={tema.imagem} alt="" />
@@ -559,7 +621,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       </section>
 
       {atual && (
-        <div className="flashcard" data-tipo={atual.tipo} data-concluido={atual.tipo === 'feito' && !atual.confirmacao ? true : undefined} role="dialog" aria-modal="true" aria-label={atual.titulo}>
+        <div className="flashcard" data-tipo={atual.tipo} data-confirmacao={atual.confirmacao ? true : undefined} data-concluido={atual.tipo === 'feito' && !atual.confirmacao ? true : undefined} role="dialog" aria-modal="true" aria-label={atual.titulo}>
           {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === atual.tema); const Icone = tema?.icone; return tema?.imagem
             ? <img className="flashcard-arte" src={tema.imagem} alt="" aria-hidden />
             : Icone
@@ -570,10 +632,10 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
           )}
           <div className="flashcard-veu" aria-hidden />
           <div className="flashcard-barras" aria-hidden>
-            {navegacao.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
+            {navegacao.map((s, i) => <span key={s.id} data-visto={i <= (indiceAtual ?? 0) || undefined} />)}
           </div>
           <span className="flashcard-perfil"><img src={atual.carinha} alt="" aria-hidden /><b>{atual.rotulo}</b></span>
-          <span className="flashcard-etiqueta">{atual.proxima ? 'PRÓXIMA AÇÃO' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
+          <span className="flashcard-etiqueta">{etiquetaAtual}</span>
           <div className="flashcard-acoes">
             {podeSalvar && (
               <button
@@ -608,7 +670,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
             <h2>{atual.titulo}</h2>
             <p className="flashcard-frase">{atual.subtitulo}</p>
             <div className="flashcard-caixa">
-              <span>{atual.proxima ? 'PRÓXIMA AÇÃO' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
+              <span>{etiquetaAtual}</span>
               {atual.info && <InfoGrafico info={atual.info} />}
               {!atual.info && (atual.agrupados
                 ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
@@ -650,7 +712,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
   mostrar: (texto: string, desfazer: () => void) => void
 }) {
   const [dx, setDx] = useState(0)
-  const inicio = useRef<{ x: number; y: number; ativo: boolean; arrastou: boolean }>({ x: 0, y: 0, ativo: false, arrastou: false })
+  const inicio = useRef<{ x: number; y: number; ativo: boolean; arrastou: boolean; pointerId: number; dx: number }>({ x: 0, y: 0, ativo: false, arrastou: false, pointerId: -1, dx: 0 })
   const LIMIAR = 84
   const nomes = b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
 
@@ -668,27 +730,47 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
     }
   }
   function down(e: EventoPonteiro<HTMLLIElement>) {
-    inicio.current = { x: e.clientX, y: e.clientY, ativo: true, arrastou: false }
+    if (inicio.current.ativo) return
+    inicio.current = { x: e.clientX, y: e.clientY, ativo: true, arrastou: false, pointerId: e.pointerId, dx: 0 }
+    // Captura o ponteiro: arrastar pra fora do cartão não perde o gesto.
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* navegador sem captura */ }
   }
   function move(e: EventoPonteiro<HTMLLIElement>) {
-    if (!inicio.current.ativo) return
+    if (!inicio.current.ativo || e.pointerId !== inicio.current.pointerId) return
     const x = e.clientX - inicio.current.x
     const y = e.clientY - inicio.current.y
-    if (Math.abs(y) > Math.abs(x) && Math.abs(y) > 14) {
+    if (!inicio.current.arrastou && Math.abs(y) > Math.abs(x) && Math.abs(y) > 14) {
       inicio.current.ativo = false
+      inicio.current.dx = 0
       setDx(0)
       return
     }
-    if (Math.abs(x) > 10) {
-      inicio.current.arrastou = true
-      setDx(Math.max(-160, Math.min(160, x)))
+    // Só vira arrasto depois de 18px: tap com tremida de 11px continua tap.
+    if (Math.abs(x) > 18) inicio.current.arrastou = true
+    if (inicio.current.arrastou) {
+      const limitado = Math.max(-160, Math.min(160, x))
+      inicio.current.dx = limitado
+      setDx(limitado)
     }
   }
-  function up() {
-    if (!inicio.current.ativo) return
+  function up(e: EventoPonteiro<HTMLLIElement>) {
+    if (!inicio.current.ativo || e.pointerId !== inicio.current.pointerId) return
     inicio.current.ativo = false
-    if (dx > LIMIAR && !b.feito) void alternar()
-    else if (dx < -LIMIAR) void adiar()
+    const final = inicio.current.dx
+    inicio.current.dx = 0
+    // Voltou pra perto da origem: foi tap, não engole o clique.
+    if (Math.abs(final) <= 11) inicio.current.arrastou = false
+    // → alterna (pendente vira feito, feito reabre); ← adia só pendente,
+    // igual aos chips — swipe e botão contam a mesma história.
+    if (final > LIMIAR) void alternar()
+    else if (final < -LIMIAR && !b.feito) void adiar()
+    setDx(0)
+  }
+  function cancel(e: EventoPonteiro<HTMLLIElement>) {
+    if (e.pointerId !== inicio.current.pointerId) return
+    inicio.current.ativo = false
+    inicio.current.arrastou = false
+    inicio.current.dx = 0
     setDx(0)
   }
   return (
@@ -697,11 +779,11 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar }: {
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerCancel={() => { inicio.current.ativo = false; setDx(0) }}
+      onPointerCancel={cancel}
       onClickCapture={(e) => { if (inicio.current.arrastou) { e.preventDefault(); e.stopPropagation(); inicio.current.arrastou = false } }}
     >
-      <span className="plano-fundo plano-fundo-feito" style={{ opacity: dx > 0 ? Math.min(1, dx / LIMIAR) : 0 }} aria-hidden><Check /> Feito</span>
-      <span className="plano-fundo plano-fundo-adiar" style={{ opacity: dx < 0 ? Math.min(1, -dx / LIMIAR) : 0 }} aria-hidden>Adiar pra amanhã</span>
+      <span className="plano-fundo plano-fundo-feito" style={{ opacity: dx > 0 ? Math.min(1, dx / LIMIAR) : 0 }} aria-hidden><Check /> {b.feito ? 'Reabrir' : 'Feito'}</span>
+      <span className="plano-fundo plano-fundo-adiar" style={{ opacity: dx < 0 && !b.feito ? Math.min(1, -dx / LIMIAR) : 0 }} aria-hidden>Adiar pra amanhã</span>
       <div
         className={b.feito ? 'plano-item feito' : 'plano-item'}
         style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform 240ms ease' : 'none' }}

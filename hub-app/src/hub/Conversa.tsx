@@ -85,15 +85,21 @@ export function Conversa() {
 
   useEffect(() => () => reconhecimento.current?.stop(), [])
 
+  const carregandoRef = useRef(false)
   async function carregar() {
+    if (carregandoRef.current) return
+    carregandoRef.current = true
+    // Últimas 50 (desc + reverse): ascending+limit congelava a caixa
+    // nas 50 mais antigas e mensagem/resposta nova nunca aparecia.
     const r = await supabase
       .from('dia_despejo')
       .select('id, texto, proxima_acao, resolvido, criado_em')
       .like('texto', `${PREFIXO}%`)
-      .order('criado_em', { ascending: true })
+      .order('criado_em', { ascending: false })
       .limit(50)
+    carregandoRef.current = false
     setCarregando(false)
-    if (!r.error && r.data) setMensagens(r.data as Mensagem[])
+    if (!r.error && r.data) setMensagens((r.data as Mensagem[]).slice().reverse())
   }
 
   useEffect(() => {
@@ -102,9 +108,11 @@ export function Conversa() {
     return () => window.clearInterval(t)
   }, [])
 
+  const ultima = mensagens[mensagens.length - 1]
+  const chaveUltima = ultima ? `${ultima.id}:${ultima.proxima_acao ?? ''}:${mensagens.length}` : ''
   useEffect(() => {
     lista.current?.scrollTo({ top: lista.current.scrollHeight })
-  }, [mensagens.length])
+  }, [chaveUltima])
 
   async function enviar() {
     const t = texto.trim()

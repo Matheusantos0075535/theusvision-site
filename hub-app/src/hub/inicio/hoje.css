@@ -3,7 +3,7 @@
 .inicio{--bg:#06041c;--line:rgba(168,148,255,.32);--line2:rgba(196,180,255,.55);--ink:#f7f5ff;--mut:#c6c0e8;--vio2:#c9c0ff;--orange:#ffa028;--orange2:#ffb84d;--green:#2fe673}
 
 /* Stories: linha discreta no topo, anel por tipo, carinha sem cortar. */
-.stories-linha{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:none}
+.stories-linha{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;overflow-y:hidden;padding:7px 2px 8px;scrollbar-width:none}
 .stories-linha::-webkit-scrollbar{display:none}
 .story-circulo{display:flex;flex-direction:column;align-items:center;gap:15px;background:none;border:0;color:#fff;cursor:pointer;min-width:62px;width:62px;flex:0 0 62px;min-height:64px;padding:2px;overflow:visible}
 .story-anel2{position:relative;flex:0 0 52px;width:52px;height:52px;min-width:52px;min-height:52px;max-width:52px;max-height:52px;border-radius:50%;padding:0;display:block;border:3px solid var(--orange);background:#150b3d;box-shadow:0 0 0 3px rgba(255,160,40,.35),0 0 24px rgba(255,160,40,.45)}
@@ -46,9 +46,10 @@
 .linha-dia{max-width:640px;margin:14px auto 0;text-align:left;border:1px solid rgba(196,180,255,.3);border-radius:20px;padding:16px;background:rgba(19,9,60,.55)}
 .linha-dia-titulo{margin:0 0 18px;font-weight:900;color:#fff}
 .linha-dia-trilho{position:relative;height:4px;border-radius:99px;background:rgba(255,255,255,.22);margin:0 10px}
-/* min-height:20px desfaz o min-height:44px de botão coarse (base.css), que esticava o LED pra 20x44 em cima da escala; o toque continua 48px pelo ::after. */
+/* min-height:20px desfaz o min-height:44px de botão coarse (base.css), que esticava o LED pra 20x44 em cima da escala; o toque é o ::after. */
 .linha-dia-led{position:absolute;top:50%;width:20px;height:20px;min-width:20px;min-height:20px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #0e0129;background:var(--orange);box-shadow:0 0 14px rgba(255,160,40,.8);cursor:pointer;padding:0}
-.linha-dia-led::after{content:"";position:absolute;inset:-14px}
+/* Alvo menor (inset -6): LEDs vizinhos não roubam o toque um do outro. */
+.linha-dia-led::after{content:"";position:absolute;inset:-6px}
 .linha-dia-led[data-verde]{background:var(--green);box-shadow:0 0 14px rgba(47,230,115,.85)}
 .linha-dia-led[data-sel]{outline:2px solid #fff;outline-offset:2px}
 .linha-dia-escala{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;font-weight:800;margin-top:12px}
@@ -115,7 +116,10 @@
 .flashcard-lado.esq{left:0}.flashcard-lado.dir{right:0}
 .flashcard-arte{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center}
 .flashcard-veu{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,4,28,.55),transparent 34%,rgba(6,4,28,.35) 58%,rgba(6,4,28,.94) 86%)}
-.flashcard-texto{position:relative;z-index:2;margin-top:auto;padding:24px 22px calc(28px + env(safe-area-inset-bottom));color:#fff;display:grid;gap:12px}
+/* Conteúdo longo rola dentro do flashcard; Entendi fica grudado embaixo. */
+.flashcard-texto{position:relative;z-index:2;margin-top:auto;max-height:calc(100dvh - 118px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:24px 22px calc(28px + env(safe-area-inset-bottom));color:#fff;display:grid;gap:12px}
+.flashcard-texto::-webkit-scrollbar{display:none}
+.flashcard-texto h2,.flashcard-caixa p,.flashcard-caixa li{overflow-wrap:anywhere}
 .flashcard-etiqueta{position:absolute;top:calc(82px + env(safe-area-inset-top));left:14px;z-index:3;padding:8px 14px;border-radius:999px;background:var(--orange);color:#150240;font-weight:900;letter-spacing:.08em;font-size:13px}
 .flashcard[data-tipo='feito'] .flashcard-etiqueta{background:rgba(120,125,140,.9);color:#f2f2f6}
 .flashcard[data-tipo='aviso'] .flashcard-etiqueta{background:#5eb2ff}
@@ -126,7 +130,7 @@
 .flashcard[data-tipo='aviso'] .flashcard-caixa{border-color:#5eb2ff}
 .flashcard-caixa>span{font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--orange2)}
 .flashcard-caixa p,.flashcard-caixa ul{font-size:19.5px;font-weight:800;color:#fff}
-.flashcard-cta{display:flex;gap:10px;align-items:stretch}
+.flashcard-cta{display:flex;gap:10px;align-items:stretch;position:sticky;bottom:0;padding-top:12px;background:linear-gradient(180deg,transparent,rgba(6,4,28,.94) 38%)}
 .flashcard-mais{width:58px;flex:none;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.4);color:#fff;display:grid;place-items:center;cursor:pointer}
 .flashcard-texto p,.flashcard-texto ul{margin:0;color:rgba(255,255,255,.85);font-size:17px}
 .flashcard-texto ul{padding-left:20px;display:grid;gap:6px}
@@ -184,7 +188,19 @@
 .info-comparacao span{display:block;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.65)}
 .info-comparacao strong{font-size:18px;font-weight:900}
 .info-comparacao small{grid-column:1/-1;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.75)}
-.story-anel2 .story-avatar{position:absolute;left:2px;bottom:2px;display:block;width:22px;height:22px;min-width:22px;min-height:22px;max-width:22px;max-height:22px;border-radius:50%;object-fit:cover;border:2px solid #150b3d;z-index:2}
+/* Avatar no canto de cima: nunca por cima da pílula da hora (embaixo). */
+.story-anel2 .story-avatar{position:absolute;left:-3px;top:-3px;bottom:auto;display:block;width:22px;height:22px;min-width:22px;min-height:22px;max-width:22px;max-height:22px;border-radius:50%;object-fit:cover;border:2px solid #150b3d;z-index:2}
 .story-anel2{position:relative}
 .flashcard-perfil{position:absolute;top:calc(env(safe-area-inset-top,0px) + 34px);left:16px;display:flex;align-items:center;gap:8px;z-index:5;color:#fff;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 .flashcard-perfil img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.85)}
+
+/* Confirmação (Muse colocou no dia): verde suave e reconhecível, sem
+   verde aceso. Feito comum continua cinza discreto, como ele pediu. */
+.story-circulo[data-confirmacao]:not([data-visto]) .story-anel2{border:2px solid rgba(94,201,141,.7);box-shadow:0 0 0 3px rgba(94,201,141,.16),0 0 16px rgba(94,201,141,.28);background:#0d2418}
+.story-circulo[data-confirmacao]:not([data-visto]) .story-anel2 em{background:#3f9e6b;color:#eafff2;width:18px;height:18px;font-size:10.5px}
+.story-circulo[data-confirmacao]:not([data-visto]) small{color:#9fe3bb}
+.flashcard[data-confirmacao]{background:radial-gradient(90% 70% at 50% 0%,rgba(94,201,141,.28),transparent 60%),linear-gradient(180deg,#0d2a1c,#0e0129)}
+.flashcard[data-confirmacao] .flashcard-etiqueta{background:#2e7d5b;color:#eafff2}
+.flashcard[data-confirmacao] .flashcard-caixa{border-color:rgba(94,201,141,.6)}
+.flashcard[data-confirmacao] .flashcard-caixa>span{color:#9fe3bb}
+.flashcard[data-confirmacao] .flashcard-botao{background:#2e7d5b;color:#eafff2;border:0}
