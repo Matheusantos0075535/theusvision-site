@@ -76,7 +76,10 @@ const TEMAS_GENERICOS: { chaves: string[]; icone: LucideIcon; cor: string; image
 ]
 const temaDe = (nome: string | null, titulo: string) => {
   const t = `${nome ?? ''} ${titulo}`.toLowerCase()
-  if (Object.keys(CARINHAS).some((k) => t.includes(k))) return undefined
+  // Cliente: fundo é imagem do assunto, carinha só avatarzinho no canto.
+  if (t.includes('boha')) return TEMAS.find((x) => x.chaves[0] === 'treino')
+  if (t.includes('estrelar') || t.includes('aline')) return TEMAS.find((x) => x.chaves[0] === 'post')
+  if (t.includes('hosana')) return TEMAS.find((x) => x.chaves[0] === 'psicóloga')
   const achado = TEMAS.find((x) => x.chaves.some((k) => t.includes(k)))
   if (achado) return achado
   let soma = 0
@@ -86,6 +89,12 @@ const temaDe = (nome: string | null, titulo: string) => {
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-29-plano-stories',
+    titulo: 'Novidade no Hub',
+    resumo: 'Plano de notificações de story na linha pra tu aprovar: bom dia, clientes, treino, jantar, boa noite, resumo da semana e mais. Cada um com horário e exemplo.',
+    publicadaEm: '2026-12-29T22:02:00-03:00',
+  },
   {
     id: 'novidade-2026-12-29-story-so-entendi',
     titulo: 'Novidade no Hub',
@@ -117,15 +126,29 @@ const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: stri
  *  guardar na biblioteca pelo bookmark. Expiram em 24h do lançamento. */
 const TESTES_LANCADO = '2026-12-29T21:40:00-03:00'
 const TESTES: Story[] = [
-  { id: 'teste-boha', titulo: 'Boha: janeiro em 3 faixas', subtitulo: 'Exemplo · Campanha pronta pra aprovar. Foco nos 3 primeiros dias de cada semana.', tipo: 'acao', badge: '!', rotulo: 'Boha', rotuloCurto: 'Boha', carinha: BOHA, info: { forma: 'passos', itens: ['01–15/01 · R$ 69,99 + avaliação', '16–23/01 · R$ 49,99 recorrente', '24–31/01 · R$ 19,99 pra fechar o mês'] } },
-  { id: 'teste-estrelar', titulo: 'Estrelar: confra no ar', subtitulo: 'Exemplo · Publicado 18:15 no Instagram e no Facebook, sem duplicar.', tipo: 'feito', badge: '✓', rotulo: 'Estrelar', rotuloCurto: 'Estrelar', carinha: ESTRELAR, info: { forma: 'numero', grande: '18:15', legenda: 'horário de publicação · leitura de performance amanhã à tarde' } },
-  { id: 'teste-hosana', titulo: 'Hosana: botox amanhã', subtitulo: 'Exemplo · Carrossel pronto, capa e assinatura no padrão dela.', tipo: 'aviso', badge: 'i', rotulo: 'Hosana', rotuloCurto: 'Hosana', carinha: HOSANA, info: { forma: 'passos', itens: ['10h · publicar o carrossel', 'Legenda com naturalidade, sem promessa', 'Depois: facetas 02/01 · clareamento 05/01'] } },
+  { id: 'teste-boha', titulo: 'Boha: janeiro em 3 faixas', subtitulo: 'Exemplo · Campanha pronta pra aprovar. Foco nos 3 primeiros dias de cada semana.', tipo: 'acao', badge: '!', rotulo: 'Boha', rotuloCurto: 'Boha', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['01–15/01 · R$ 69,99 + avaliação', '16–23/01 · R$ 49,99 recorrente', '24–31/01 · R$ 19,99 pra fechar o mês'] } },
+  { id: 'teste-estrelar', titulo: 'Estrelar: confra no ar', subtitulo: 'Exemplo · Publicado 18:15 no Instagram e no Facebook, sem duplicar.', tipo: 'feito', badge: '✓', rotulo: 'Estrelar', rotuloCurto: 'Estrelar', carinha: ESTRELAR, tema: 'post', info: { forma: 'numero', grande: '18:15', legenda: 'horário de publicação · leitura de performance amanhã à tarde' } },
+  { id: 'teste-hosana', titulo: 'Hosana: botox amanhã', subtitulo: 'Exemplo · Carrossel pronto, capa e assinatura no padrão dela.', tipo: 'aviso', badge: 'i', rotulo: 'Hosana', rotuloCurto: 'Hosana', carinha: HOSANA, tema: 'psicóloga', info: { forma: 'passos', itens: ['10h · publicar o carrossel', 'Legenda com naturalidade, sem promessa', 'Depois: facetas 02/01 · clareamento 05/01'] } },
   { id: 'teste-financas', titulo: 'Finanças: fatura caindo', subtitulo: 'Exemplo · Três meses de cartão, queda consistente.', tipo: 'aviso', badge: 'i', rotulo: 'Finanças', rotuloCurto: 'Finanças', carinha: MUSE, tema: 'pagar', info: { forma: 'barras', itens: [{ rotulo: 'Nov', valor: 'R$ 1.219', pct: 100 }, { rotulo: 'Dez', valor: 'R$ 1.003', pct: 82 }, { rotulo: 'Jan', valor: 'R$ 725', pct: 59 }] } },
   { id: 'teste-treino', titulo: 'Treino: semana em andamento', subtitulo: 'Exemplo · Constância vence motivação.', tipo: 'acao', badge: '!', rotulo: 'Treino', rotuloCurto: 'Treino', carinha: MUSE, tema: 'treino', info: { forma: 'barras', itens: [{ rotulo: 'Seg', valor: 'feito', pct: 100 }, { rotulo: 'Ter', valor: 'feito', pct: 100 }, { rotulo: 'Qua', valor: '6h', pct: 35 }] } },
   { id: 'teste-proxima', titulo: 'Próxima ação: lavar a louça', subtitulo: 'Exemplo · Pendente agora. Marca feito lá no plano.', tipo: 'acao', badge: '!', rotulo: 'Próxima', rotuloCurto: 'Exemplo ação', carinha: MUSE, tema: 'louça', info: { forma: 'comparacao', antes: 'Pendente', depois: 'Feito ✓', legenda: 'feito se marca no plano' } },
   { id: 'teste-novidade', titulo: 'Novidade: stories profissionais', subtitulo: 'Exemplo · Cada atualização vira um story com resuminho do que mudou.', tipo: 'aviso', badge: '★', rotulo: 'Novidade', rotuloCurto: 'Novidade', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'passos', itens: ['Imagem do assunto, nunca repetida', 'Mini infográfico explicando', 'Entendi oculta · bookmark guarda'] } },
   { id: 'teste-feito', titulo: 'Feito: mais um dia resistido', subtitulo: 'Exemplo · Concluído. Pode desligar disso.', tipo: 'feito', badge: '✓', rotulo: 'DuoNoSmkg', rotuloCurto: 'Resisti ✓', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '+1 dia', legenda: 'sequência mantida · registrado no DuoNoSmkg' } },
   { id: 'teste-aviso', titulo: 'Aviso: Ano Novo 00:01', subtitulo: 'Exemplo · Estrelar confirmado no Instagram e Facebook. Nada no feed dia 31.', tipo: 'aviso', badge: 'i', rotulo: 'Aviso', rotuloCurto: 'Aviso', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'comparacao', antes: '31/12 · silêncio', depois: '01/01 00:01 · no ar', legenda: 'agendado, sem duplicar' } },
+]
+
+/** Plano de notificações de story pra aprovar (29/12): exemplos com
+ *  horário/gatilho de cada tipo. Entendi oculta, bookmark guarda. */
+const PLANO_LANCADO = '2026-12-29T22:02:00-03:00'
+const PLANO: Story[] = [
+  { id: 'plano-bom-dia', titulo: 'Plano · Bom dia 6h', subtitulo: 'Exemplo · Seg–sex 6h: "Bom dia, mano. Treino, G4 e 3 clientes hoje."', tipo: 'aviso', badge: 'i', rotulo: 'Bom dia', rotuloCurto: 'Bom dia', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'passos', itens: ['6h treino', '8h G4 Skills', '3 clientes da manhã no topo'] } },
+  { id: 'plano-clientes', titulo: 'Plano · Clientes 6h21', subtitulo: 'Exemplo · 3 stories, um por cliente, ação real do dia.', tipo: 'acao', badge: '!', rotulo: 'Clientes', rotuloCurto: 'Clientes', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['Boha: ação do dia', 'Estrelar: ação do dia', 'Hosana: ação do dia'] } },
+  { id: 'plano-jantar', titulo: 'Plano · Jantar 19h', subtitulo: 'Exemplo · "Jantar e deixar a comida de amanhã pronta."', tipo: 'acao', badge: '!', rotulo: 'Jantar', rotuloCurto: 'Jantar', carinha: MUSE, tema: 'jantar', info: { forma: 'comparacao', antes: '19h jantar', depois: 'marmita pronta', legenda: 'amanhã sem correria' } },
+  { id: 'plano-boa-noite', titulo: 'Plano · Boa noite 21h30', subtitulo: 'Exemplo · Fecha o dia: feitas, amanhã, desliga.', tipo: 'aviso', badge: 'i', rotulo: 'Boa noite', rotuloCurto: 'Boa noite', carinha: MUSE, tema: 'cama', info: { forma: 'numero', grande: '8/10', legenda: 'feitas hoje · telas fora 22h' } },
+  { id: 'plano-duo', titulo: 'Plano · DuoNoSmkg 21h', subtitulo: 'Exemplo · Se não registrou: "Resistiu hoje? Registra lá."', tipo: 'acao', badge: '!', rotulo: 'DuoNoSmkg', rotuloCurto: 'Duo', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '+1 dia', legenda: 'sequência mantida' } },
+  { id: 'plano-vencimento', titulo: 'Plano · Vencimento', subtitulo: 'Exemplo · Véspera: "Amanhã vence o aluguel, R$ 575 no Pix."', tipo: 'aviso', badge: 'i', rotulo: 'Finanças', rotuloCurto: 'Vencimento', carinha: MUSE, tema: 'pagar', info: { forma: 'numero', grande: 'R$ 575', legenda: 'aluguel · amanhã no Pix' } },
+  { id: 'plano-resumo-semana', titulo: 'Plano · Resumo domingo', subtitulo: 'Exemplo · Domingo à noite: semana em infográfico.', tipo: 'aviso', badge: '★', rotulo: 'Semana', rotuloCurto: 'Semana', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'barras', itens: [{ rotulo: 'Tarefas', valor: '82%', pct: 82 }, { rotulo: 'Treino', valor: '4/5', pct: 80 }, { rotulo: 'Clientes', valor: '3/3', pct: 100 }] } },
+  { id: 'plano-saude', titulo: 'Plano · Compromisso', subtitulo: 'Exemplo · Véspera: "Amanhã 7h, Joelma na UBS Santa Tereza."', tipo: 'aviso', badge: 'i', rotulo: 'Saúde', rotuloCurto: 'Saúde', carinha: MUSE, tema: 'psicóloga', info: { forma: 'passos', itens: ['7h–8h sessão', 'Sair 6h30', 'Dormir cedo hoje'] } },
 ]
 const CHAVE_VISTOS = 'hub-stories-vistos'
 const lerVistos = (): Record<string, number> => {
@@ -280,6 +303,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
         })
       }
     }
+    if (Date.now() - new Date(PLANO_LANCADO).getTime() < 24 * 3600_000) lista.push(...PLANO)
     if (Date.now() - new Date(TESTES_LANCADO).getTime() < 24 * 3600_000) lista.push(...TESTES)
     // ★ Ano Novo: entra na linha quando cai nesta semana (seg–dom) e ainda não passou.
     const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
@@ -464,6 +488,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
                 : Icone
                 ? <span className="story-tema" style={{ background: `radial-gradient(circle at 35% 30%, ${tema.cor}, #150b3d 130%)` }}><Icone aria-hidden /></span>
                 : <img src={s.carinha} alt="" /> })()}
+              <img className="story-avatar" src={s.carinha} alt="" aria-hidden />
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
               {s.hora && <span className="story-hora">{s.hora}</span>}
             </span>
@@ -486,6 +511,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
           <div className="flashcard-barras" aria-hidden>
             {storiesOrdenados.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
           </div>
+          <span className="flashcard-perfil"><img src={atual.carinha} alt="" aria-hidden /><b>{atual.rotulo}</b></span>
           <span className="flashcard-etiqueta">{atual.proxima ? 'PRÓXIMA AÇÃO' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
           <div className="flashcard-acoes">
             {podeSalvar && (
