@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-financas-trilha-guardar',
+    titulo: 'Novidade no Hub',
+    resumo: 'Finanças ganhou trilha do mês dia a dia marcável (dia 05 Boha entra e paga a mãe, sequência até o fim), aba Custos Pix do que tu vai falando, aba Guardar com metade da sobra e saldo anterior que tu preenche. Tênis corrigido no cartão.',
+    publicadaEm: '2026-12-30T03:45:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-financas-layout',
     titulo: 'Novidade no Hub',
     resumo: 'Finanças no teu design: recebimentos em cima com a data certinha (05 Boha, 10 Hosana, 11 Aline), gastos no Pix com as fixas descontando no dia, e cartão diferenciado — fatura fecha dia 09 e depois não gasta mais naquele ciclo.',

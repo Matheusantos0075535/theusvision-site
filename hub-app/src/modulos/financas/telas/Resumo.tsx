@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Secao } from '../../../components/compartilhado/ShellModulo'
 import { useDesfazer } from '../../../components/ui/Desfazer'
 import { semAcento } from '../../../lib/rotaDestino'
 import { tocar } from '../../../lib/som'
 import { supabase } from '../../../lib/supabase'
-import { nomeMes, real, rotuloPagamento, somarMeses, useFin, valeNoMes, parcelaNoMes, type Pagamento } from '../dados'
+import { nomeMes, numero, real, rotuloPagamento, soValor, somarMeses, useFin, valeNoMes, parcelaNoMes, type Pagamento } from '../dados'
 import './resumo.css'
 import { Entendimento } from './Entendimento'
 
@@ -41,12 +41,28 @@ const SAIRAM = [
 ]
 
 export function Resumo() {
-  const { hoje, lancamentos, fixas, pagas, dividas, categorias, escrever } = useFin()
+  const { hoje, lancamentos, fixas, pagas, dividas, categorias, metas, aportes, escrever } = useFin()
   const mesAtual = hoje.slice(0, 7)
   // No fim do mês, o que importa é o mês que vem.
   const [mes, setMes] = useState(() => (Number(hoje.slice(8)) >= 25 ? somarMeses(mesAtual, 1) : mesAtual))
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [erroAcao, setErroAcao] = useState('')
+  const [aba, setAba] = useState<'visao' | 'trilha' | 'pix' | 'guardar'>('visao')
+  const [saldoTexto, setSaldoTexto] = useState('')
+  const [saldoAnterior, setSaldoAnterior] = useState(0)
+  const [trilhaFeita, setTrilhaFeita] = useState<Record<string, boolean>>({})
+  const [custoValor, setCustoValor] = useState('')
+  const [custoDesc, setCustoDesc] = useState('')
+  useEffect(() => {
+    try {
+      const bruto = localStorage.getItem(`fin-saldo-anterior-${mes}`)
+      const padrao = mes === '2027-01' ? SALDO_29_12 : 0
+      const v = bruto == null ? padrao : Number(bruto)
+      setSaldoAnterior(Number.isFinite(v) ? v : padrao)
+      setSaldoTexto(String(Number.isFinite(v) ? v : padrao).replace('.', ','))
+      setTrilhaFeita(JSON.parse(localStorage.getItem(`fin-trilha-${mes}`) ?? '{}') as Record<string, boolean>)
+    } catch { setSaldoAnterior(mes === '2027-01' ? SALDO_29_12 : 0); setTrilhaFeita({}) }
+  }, [mes])
   const { mostrar, elemento } = useDesfazer()
 
   const entraClientes = CLIENTES_FIXOS.reduce((t, c) => t + c.valor(mes), 0)
@@ -74,10 +90,23 @@ export function Resumo() {
     fixasMes.some((f) => pagasMes.has(f.id) && f.valor === g.valor &&
       (semAcento(g.descricao ?? '').includes(semAcento(f.nome)) || semAcento(f.nome).includes(semAcento(g.descricao ?? '§'))))
   const gastosMes = lancamentos.filter((l) => l.tipo === 'gasto' && l.dia.startsWith(mes))
-  const totalGastos = gastosMes.filter((g) => !duplicado(g)).reduce((t, g) => t + g.valor, 0)
+  // Custos que ele vai falando: Pix/débito descontam da sobra. Crédito não
+  // desconta agora — cai na fatura do mês que vem, senão conta duas vezes.
+  const custosPix = gastosMes.filter((g) => !duplicado(g) && g.pagamento !== 'credito')
+  const custosCredito = gastosMes.filter((g) => !duplicado(g) && g.pagamento === 'credito')
+  const totalGastos = custosPix.reduce((t, g) => t + g.valor, 0)
+  const totalCreditoFalado = custosCredito.reduce((t, g) => t + g.valor, 0)
+  // Tênis é conta de cartão (Mercado Livre), nunca Pix. A parcela de janeiro
+  // não estava na fatura de janeiro, então entra uma vez no bloco do cartão;
+  // de fevereiro em diante já mora dentro da fatura prevista.
+  const tenisCartao = mes === '2027-01' ? 48.33 : 0
 
-  const saiComprometido = totalPix + (fatura?.valor ?? 0) + mae + vinicius + totalCreditoFora
-  const sobra = entraClientes + entradasExtras - saiComprometido - totalGastos
+  const saiComprometido = totalPix + (fatura?.valor ?? 0) + mae + vinicius + totalCreditoFora + tenisCartao
+  const sobraDoMes = entraClientes + entradasExtras - saiComprometido - totalGastos
+  const sobra = saldoAnterior + sobraDoMes
+  const guardarMetade = sobra > 0 ? Math.round((sobra / 2) * 100) / 100 : 0
+  const livreMetade = sobra > 0 ? Math.round((sobra - guardarMetade) * 100) / 100 : sobra
+  const guardadoMes = aportes.filter((a) => a.dia.startsWith(mes)).reduce((t, a) => t + a.valor, 0)
   const pctSai = entraClientes > 0 ? Math.min(100, (saiComprometido / entraClientes) * 100) : 0
 
   // Fluxo do mês: entra e sai por dia, acumulado a partir do saldo conhecido.
@@ -92,7 +121,7 @@ export function Resumo() {
       { dia: 30, rotulo: 'Mãe · outra metade', valor: -405 },
     ] : mae > 0 ? [{ dia: 5, rotulo: 'Celular da mãe · metade', valor: -mae / 2 }, { dia: 28, rotulo: 'Celular da mãe · metade', valor: -mae / 2 }] : []),
   ].sort((a, b) => a.dia - b.dia || b.valor - a.valor)
-  let acumulado = mes === '2027-01' ? SALDO_29_12 : 0
+  let acumulado = saldoAnterior
   const fluxo = eventos.map((e) => { acumulado += e.valor; return { ...e, acumulado } })
   const aperto = mes === '2027-01' && fluxo.length ? fluxo.reduce((pior, e) => (e.acumulado < pior.acumulado ? e : pior), fluxo[0]) : null
 
@@ -132,6 +161,73 @@ export function Resumo() {
     )
   }
 
+  const salvarSaldoAnterior = () => {
+    const bruto = saldoTexto.trim()
+    const negativo = bruto.startsWith('-')
+    const v = numero(bruto.replace('-', '')) * (negativo ? -1 : 1)
+    setSaldoAnterior(v)
+    try { localStorage.setItem(`fin-saldo-anterior-${mes}`, String(v)) } catch { /* aparelho sem armazenamento */ }
+    tocar('marcar')
+    mostrar(`Saldo anterior de ${nomeMes(mes)}: ${real(v)}`, () => {})
+  }
+  const alternarTrilha = (id: string) => {
+    setTrilhaFeita((atual) => {
+      const novo = { ...atual, [id]: !atual[id] }
+      try { localStorage.setItem(`fin-trilha-${mes}`, JSON.stringify(novo)) } catch { /* idem */ }
+      return novo
+    })
+    tocar(trilhaFeita[id] ? 'desmarcar' : 'marcar')
+  }
+  const lancarCustoPix = async () => {
+    const v = numero(custoValor)
+    if (v <= 0 || ocupado) return
+    setOcupado('custo-pix'); setErroAcao('')
+    const e = await escrever(supabase.from('fin_lancamentos').insert({
+      tipo: 'gasto', valor: v, dia: mes === mesAtual ? hoje : `${mes}-01`,
+      categoria_id: categorias[0]?.id ?? null, descricao: custoDesc.trim() || 'Custo no Pix',
+      pagamento: 'pix', impulso: false,
+    }))
+    setOcupado(null)
+    if (e) { tocar('erro'); setErroAcao('Não consegui lançar o custo. Tenta de novo.'); return }
+    tocar('marcar'); setCustoValor(''); setCustoDesc('')
+    mostrar(`Custo no Pix lançado: ${real(v)}`, () => {})
+  }
+  const guardarAgora = async () => {
+    if (guardarMetade <= 0 || ocupado || metas.length === 0) return
+    setOcupado('guardar'); setErroAcao('')
+    const e = await escrever(supabase.from('fin_aportes').insert({ meta_id: metas[0].id, valor: guardarMetade }))
+    setOcupado(null)
+    if (e) { tocar('erro'); setErroAcao('Não consegui registrar o guardado. Tenta de novo.'); return }
+    tocar('sucesso')
+    mostrar(`Guardado: ${real(guardarMetade)} · metade da sobra`, () => {})
+  }
+
+  // Plano tático: trilha do mês dia a dia, marcável, na ordem do dinheiro.
+  type Passo = { id: string; dia: string; titulo: string; detalhe: string }
+  const trilha: Passo[] = mes === '2027-01' ? [
+    { id: 'saldo', dia: 'antes', titulo: 'Confere o saldo anterior', detalhe: `É o que tu tinha antes de janeiro começar. Hoje está ${real(saldoAnterior)} — se mudou, corrige no cartão da sobra, tu que preenche.` },
+    { id: 'boha-mae', dia: '05', titulo: 'Boha entra R$ 1.500 · paga a mãe metade', detalhe: 'Mãe metade: R$ 405 (celular + Natal). Pagou, não mexe no resto ainda.' },
+    { id: 'separa-09', dia: '05', titulo: 'Separa R$ 834 pras contas do dia 09', detalhe: 'Fatura R$ 724,63 + wifi R$ 109. Esse dinheiro já tem dono, não é sobra.' },
+    { id: 'fatura', dia: '09', titulo: 'Paga a fatura R$ 724,63 e o wifi R$ 109', detalhe: 'Pagou a fatura, libera o limite. Nesse ciclo não gasta mais no cartão depois do fechamento.' },
+    { id: 'hosana', dia: '10', titulo: 'Hosana entra R$ 600 · paga Enel e Sabesp', detalhe: 'Enel R$ 145 + Sabesp R$ 85. Dia 10 respira de novo.' },
+    { id: 'aline', dia: '11', titulo: 'Aline cai R$ 1.060 · paga o aluguel R$ 575', detalhe: 'Dos 1.060, R$ 360 é tráfego e sai; teu é R$ 700. Aluguel pago, maior conta do mês resolvida.' },
+    { id: 'vinicius', dia: '12', titulo: 'Vinícius R$ 100', detalhe: 'Tênis R$ 48,33 já está no cartão (Mercado Livre), não paga no Pix.' },
+    { id: 'comida', dia: 'semana', titulo: 'Comida no cartão: até R$ 100/semana', detalhe: 'Até R$ 400 no mês, cai na fatura de fevereiro. Pix fica pras contas.' },
+    { id: 'thais-mae', dia: '20–30', titulo: 'Thaís entra R$ 300 · paga a mãe outra metade', detalhe: 'Mãe outra metade: R$ 405. Fecha as contas do mês.' },
+    { id: 'guardar', dia: 'fim', titulo: `Guarda metade da sobra: ${real(guardarMetade)}`, detalhe: `Sobra depois das contas: ${real(sobra)}. Metade guarda, metade é tua livre: ${real(livreMetade)}.` },
+  ] : [
+    { id: 'saldo', dia: 'antes', titulo: 'Preenche o saldo anterior', detalhe: 'Quanto tu tinha antes do mês começar. Sem isso a sobra mente.' },
+    { id: 'boha', dia: '05', titulo: `Boha entra ${real(CLIENTES_FIXOS[0].valor(mes))}`, detalhe: mae > 0 ? `Paga a mãe metade: ${real(mae / 2)}. Separa o dinheiro da fatura do dia 09.` : 'Separa o dinheiro da fatura do dia 09.' },
+    { id: 'fatura', dia: '09', titulo: fatura ? `Paga a fatura ${real(fatura.valor)}` : 'Fatura do cartão', detalhe: 'Fecha dia 09. Pagou, libera o limite; nesse ciclo não gasta mais no cartão.' },
+    { id: 'hosana', dia: '10', titulo: 'Hosana entra R$ 600', detalhe: 'Paga Enel e Sabesp.' },
+    { id: 'aline', dia: '11', titulo: 'Aline entra R$ 700 teus', detalhe: 'Cai R$ 1.060, R$ 360 de tráfego sai. Paga o aluguel R$ 575.' },
+    { id: 'thais-mae', dia: '20–30', titulo: 'Thaís entra R$ 300', detalhe: mae > 0 ? `Paga a mãe outra metade: ${real(mae / 2)}.` : 'Fecha as contas do mês.' },
+    { id: 'guardar', dia: 'fim', titulo: `Guarda metade da sobra: ${real(guardarMetade)}`, detalhe: `Sobra depois das contas: ${real(sobra)}. Metade guarda, metade livre: ${real(livreMetade)}.` },
+  ]
+  const trilhaCount = trilha.filter((x) => trilhaFeita[x.id]).length
+  const proximoPasso = trilha.find((x) => !trilhaFeita[x.id])
+
+
   return (
     <div className="pt-tela">
       <header className="fin-cabeca">
@@ -146,18 +242,33 @@ export function Resumo() {
       </div>
 
       <section className="fin-sobra" aria-label={`Sobra prevista em ${nomeMes(mes)}`}>
-        <small>Sobra prevista · {nomeMes(mes)}</small>
+        <small>Sobra depois das contas · {nomeMes(mes)}</small>
         <b data-negativo={sobra < 0 || undefined}>{real(sobra)}</b>
         <p>
-          Entra <strong>{real(entraClientes + entradasExtras)}</strong> dos clientes ·
-          sai <strong>{real(saiComprometido)}</strong> comprometido
-          {totalGastos > 0 ? <> · <strong>{real(totalGastos)}</strong> já lançado</> : null}.
-          Antes de comida, transporte e delivery — é aí que a sobra mora ou vaza.
+          Saldo anterior <strong>{real(saldoAnterior)}</strong> + entra <strong>{real(entraClientes + entradasExtras)}</strong> ·
+          contas <strong>{real(saiComprometido)}</strong>
+          {totalGastos > 0 ? <> · custos Pix falados <strong>{real(totalGastos)}</strong></> : null}
+          {' '}= sobra. Guardar metade: <strong>{real(guardarMetade)}</strong> · tua livre: <strong>{real(livreMetade)}</strong>.
         </p>
         <span className="fin-sobra-barra" aria-hidden><i style={{ width: `${pctSai}%` }} /></span>
         <em>{Math.round(pctSai)}% do que entra já tem destino</em>
+        <div className="fin-saldo-anterior">
+          <label htmlFor="fin-saldo">Saldo anterior — tu preenche</label>
+          <span>Quanto tu tinha antes de {nomeMes(mes).replace(/ \d{4}$/, '')} começar. É esse número que fecha a conta.</span>
+          <div>
+            <input id="fin-saldo" inputMode="decimal" value={saldoTexto} onChange={(e) => setSaldoTexto(e.target.value.replace(/[^\d,.-]/g, ''))} aria-label="Saldo anterior" />
+            <button type="button" className="fin-botao" onClick={salvarSaldoAnterior}>Salvar</button>
+          </div>
+        </div>
       </section>
       {erroAcao && <p className="fin-erro" role="alert">{erroAcao}</p>}
+
+      <div className="planejamento-troca fin-abas" role="group" aria-label="Parte das finanças">
+        {([['visao', 'Visão'], ['trilha', 'Trilha do mês'], ['pix', 'Custos Pix'], ['guardar', 'Guardar']] as const).map(([id, rotulo]) => (
+          <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{rotulo}</button>
+        ))}
+      </div>
+      {aba === 'visao' && (<>
 
       <Secao titulo="Recebimentos">
         <ul className="fin-lista">
@@ -215,9 +326,13 @@ export function Resumo() {
             <li><span><b>Comida no cartão</b><small>R$ 100/semana · usa o limite liberado e cai na fatura de fevereiro (R$ 880,15), sem descontar duas vezes</small></span>{etiqueta('credito')}<strong>{real(400)}</strong></li>
           )}
           {creditoForaFatura.map((f) => linhaFixa(f, 'no crédito'))}
-          <li><span><b>Tênis · Mercado Livre</b><small>conta de cartão, incluso na fatura — não desconta no Pix nem conta duas vezes</small></span>{etiqueta('credito')}<strong>dentro da fatura</strong></li>
+          {tenisCartao > 0 && (
+            <li><span><b>Tênis · Mercado Livre</b><small>conta de cartão, já embutido no cartão — não desconta no Pix nem conta duas vezes. Parcela de janeiro fora da fatura de janeiro; de fevereiro em diante já dentro da fatura prevista</small></span>{etiqueta('credito')}<strong>{real(tenisCartao)}</strong></li>
+          )}
+          <li><span><b>Datas do cartão</b><small>dia 09 fecha e paga a fatura · pagou, libera {fatura ? real(fatura.valor) : 'o limite'} · depois do fechamento não gasta mais nesse ciclo · compra nova cai na fatura do mês seguinte</small></span><span className="fin-dia">dia 09</span></li>
+          <li><span><b>Próximas faturas previstas</b><small>fev R$ 880,15 (contratado + comida de janeiro) · mar–abr R$ 250,65 · mai R$ 202,32 · jun R$ 154,83, parcela zero</small></span>{etiqueta('credito')}</li>
         </ul>
-        <div className="fin-total"><span><small>Fatura do mês</small><b>{real((fatura?.valor ?? 0) + totalCreditoFora)}</b></span><span><small>Fecha</small><b>dia 09</b></span></div>
+        <div className="fin-total"><span><small>Cartão do mês</small><b>{real((fatura?.valor ?? 0) + totalCreditoFora + tenisCartao)}</b></span><span><small>Fecha e paga</small><b>dia 09</b></span></div>
         {mes >= '2027-01' && (
           <p className="fin-nota-rodape">
             Saíram da conta: {SAIRAM.map((x) => `${x.nome} (${x.nota})`).join(' · ')}.
@@ -229,7 +344,7 @@ export function Resumo() {
       <Secao titulo={`Fluxo de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
         {mes === '2027-01' && (
           <p className="fin-alerta">
-            Começa do saldo de 29/12: <b>{real(SALDO_29_12)}</b> no limite.
+            Começa do saldo anterior que tu preencheu: <b>{real(saldoAnterior)}</b>.
             {aperto && <> O aperto é dia <b>{aperto.dia}</b> ({aperto.rotulo.toLowerCase()}): acumulado <b>{real(aperto.acumulado)}</b> depois de pagar a fatura que fecha dia 09. É o único aperto: dia 10 a Hosana entra e respira.</>}
           </p>
         )}
@@ -239,7 +354,7 @@ export function Resumo() {
               <span className="fin-fluxo-dia">{String(e.dia).padStart(2, '0')}</span>
               <span className="fin-fluxo-rotulo">{e.rotulo}</span>
               <strong>{e.valor > 0 ? '+' : '−'}{real(Math.abs(e.valor))}</strong>
-              {mes === '2027-01' && <em data-negativo={e.acumulado < 0 || undefined}>{real(e.acumulado)}</em>}
+              <em data-negativo={e.acumulado < 0 || undefined}>{real(e.acumulado)}</em>
             </li>
           ))}
         </ul>
@@ -278,11 +393,37 @@ export function Resumo() {
         </ul>
       </Secao>
 
-      <Secao titulo="Lançado pelo chat">
-        <p className="fin-lancar-chat">Me fala o gasto no chat que eu registro aqui e a sobra recalcula na hora.</p>
-        {gastosMes.length === 0 ? <p className="vazio">Nenhum gasto lançado em {nomeMes(mes)} ainda.</p> : (
+      </>)}
+      {aba === 'trilha' && (
+      <Secao titulo={`Trilha de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
+        <p className="fin-nota-rodape">Plano tático na ordem do dinheiro: faz, marca, próximo. {trilhaCount} de {trilha.length} feitos{proximoPasso ? <> · próximo: <b>{proximoPasso.titulo}</b></> : ' · mês fechado ✓'}.</p>
+        <ol className="fin-trilha">
+          {trilha.map((passo) => {
+            const feito = !!trilhaFeita[passo.id]
+            const proximo = proximoPasso?.id === passo.id
+            return (
+              <li key={passo.id} data-feito={feito || undefined} data-proximo={proximo || undefined}>
+                <button type="button" className="fin-trilha-check" aria-pressed={feito} aria-label={`${feito ? 'Desmarcar' : 'Marcar feito'}: ${passo.titulo}`} onClick={() => alternarTrilha(passo.id)}>{feito ? '✓' : ''}</button>
+                <span className="fin-fluxo-dia">{passo.dia}</span>
+                <span><b>{passo.titulo}</b><small>{passo.detalhe}</small></span>
+              </li>
+            )
+          })}
+        </ol>
+      </Secao>
+      )}
+      {aba === 'pix' && (
+      <Secao titulo="Custos Pix — o que tu vai falando">
+        <p className="fin-lancar-chat">Gastou no Pix, me fala no chat ou lança aqui: entra nesta aba e desconta da sobra na hora. Gasto no crédito não desconta agora, cai na fatura do mês que vem.</p>
+        <div className="fin-custo-form">
+          <input inputMode="decimal" placeholder="R$ 0" value={custoValor} onChange={(e) => setCustoValor(soValor(e.target.value))} aria-label="Valor do custo no Pix" />
+          <input placeholder="Com o quê? ex.: mercado, ônibus" value={custoDesc} onChange={(e) => setCustoDesc(e.target.value)} aria-label="Descrição do custo" />
+          <button type="button" className="fin-botao" disabled={ocupado === 'custo-pix' || numero(custoValor) <= 0} onClick={() => void lancarCustoPix()}>Lançar</button>
+        </div>
+        <div className="fin-total"><span><small>Custos Pix do mês</small><b>{real(totalGastos)}</b></span><span><small>Sobra depois deles</small><b>{real(sobra)}</b></span></div>
+        {custosPix.length === 0 ? <p className="vazio">Nenhum custo Pix lançado em {nomeMes(mes)} ainda.</p> : (
           <ul className="fin-lista">
-            {gastosMes.map((g) => (
+            {custosPix.map((g) => (
               <li key={g.id}>
                 <span><b>{g.descricao || nomeCat(g.categoria_id) || 'Gasto'}</b><small>{g.dia.slice(8)}/{g.dia.slice(5, 7)}{nomeCat(g.categoria_id) ? ` · ${nomeCat(g.categoria_id)}` : ''}{duplicado(g) ? ' · fixa já contada' : ''}</small></span>
                 {etiqueta(g.pagamento)}
@@ -291,12 +432,33 @@ export function Resumo() {
             ))}
           </ul>
         )}
+        {custosCredito.length > 0 && (
+          <p className="fin-nota-rodape">No crédito este mês: {real(totalCreditoFalado)} — não desconta da sobra agora, cai na fatura seguinte.</p>
+        )}
         {dividasAbertas.length > 0 && (
           <p className="fin-nota-rodape">Dívidas registradas: {dividasAbertas.map((d) => `${d.nome} ${real(d.saldo)}`).join(' · ')}.</p>
         )}
       </Secao>
-
-      <Entendimento />
+      )}
+      {aba === 'guardar' && (
+      <Secao titulo="Guardar — metade da sobra">
+        <div className="fin-guardar">
+          <small>Regra: sempre metade do que sobrou depois das contas</small>
+          <b>{real(guardarMetade)}</b>
+          <p>Sobra depois das contas em {nomeMes(mes)}: <strong>{real(sobra)}</strong>. Metade guarda ({real(guardarMetade)}), metade é tua livre ({real(livreMetade)}).{mes === '2027-01' ? ' Janeiro: metade de R$ 209,12.' : ''}</p>
+          {guardadoMes > 0 && <p>Já registrado como guardado neste mês: <strong>{real(guardadoMes)}</strong>.</p>}
+          <button type="button" className="fin-botao" disabled={ocupado === 'guardar' || guardarMetade <= 0 || metas.length === 0 || guardadoMes >= guardarMetade} onClick={() => void guardarAgora()}>
+            {guardadoMes >= guardarMetade && guardarMetade > 0 ? 'Metade guardada ✓' : 'Guardar metade agora'}
+          </button>
+          {metas.length === 0 && <p className="fin-nota-rodape">Sem meta cadastrada pra registrar o aporte — o valor pra guardar é esse aí de cima.</p>}
+        </div>
+        <ul className="fin-lista">
+          <li><span><b>Como a conta fecha</b><small>saldo anterior {real(saldoAnterior)} + entra {real(entraClientes + entradasExtras)} − contas {real(saiComprometido)} − custos Pix {real(totalGastos)} = sobra {real(sobra)}</small></span></li>
+          <li><span><b>Quando guardar</b><small>no fim do mês, depois da última conta — ou separa metade de cada sobra que aparecer. O que não pode é gastar a metade guardada.</small></span></li>
+        </ul>
+      </Secao>
+      )}
+      {aba === 'visao' && <Entendimento />}
 
       <details className="fin-antigas">
         <summary>Telas antigas</summary>

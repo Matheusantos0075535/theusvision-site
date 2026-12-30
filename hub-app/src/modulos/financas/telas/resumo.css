@@ -105,3 +105,30 @@
 .fin-cartao-regra{display:grid;gap:4px;margin-top:14px;padding:16px 18px;border-radius:18px;border:1px solid rgba(255,159,17,.55);background:linear-gradient(135deg,rgba(255,159,17,.16),rgba(124,58,237,.18));color:#fff}
 .fin-cartao-regra b{color:#ffb84d;font-size:18px}
 .fin-cartao-regra span{color:var(--texto-2);font-weight:700;line-height:1.5}
+
+/* Abas, saldo anterior, trilha tática, custos Pix e guardar (30/12) */
+.fin-abas{flex-wrap:wrap}
+.fin-saldo-anterior{position:relative;z-index:1;display:grid;gap:4px;margin-top:16px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,159,17,.45);background:rgba(7,1,19,.45);color:#fff}
+.fin-saldo-anterior label{font-weight:900;color:#ffb84d}
+.fin-saldo-anterior span{color:var(--texto-2);font-weight:700;font-size:13.5px;line-height:1.45}
+.fin-saldo-anterior div{display:flex;gap:8px;margin-top:6px}
+.fin-saldo-anterior input{flex:1;min-width:0;min-height:48px;padding:10px 16px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:#fff;color:#150240;font:inherit;font-weight:850}
+.fin-trilha{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.fin-trilha li{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);color:#fff}
+.fin-trilha li[data-proximo]{background:#fff;color:#150240;border-color:#fff}
+.fin-trilha li[data-feito]{opacity:.55}
+.fin-trilha li>span:last-child{flex:1;display:grid;gap:2px;min-width:0}
+.fin-trilha small{font-weight:750;opacity:.72;line-height:1.45}
+.fin-trilha-check{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,159,17,.7);background:transparent;color:#3ddc97;font-size:20px;font-weight:900;cursor:pointer}
+.fin-trilha li[data-feito] .fin-trilha-check{background:rgba(61,220,151,.2);border-color:#3ddc97}
+.fin-custo-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.fin-custo-form input{min-height:48px;padding:10px 16px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:#fff;color:#150240;font:inherit;font-weight:750}
+.fin-custo-form input:first-child{flex:0 1 130px;min-width:110px}
+.fin-custo-form input:nth-child(2){flex:1;min-width:min(180px,100%)}
+.fin-guardar{display:grid;gap:6px;margin-top:14px;padding:20px;border-radius:20px;border:1px solid rgba(61,220,151,.45);background:linear-gradient(135deg,rgba(61,220,151,.14),rgba(124,58,237,.18));color:#fff}
+.fin-guardar small{color:#3ddc97;font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px}
+.fin-guardar b{font-size:clamp(38px,11vw,56px);line-height:1;color:#3ddc97}
+.fin-guardar p{margin:0;color:var(--texto-2);font-weight:700;line-height:1.5}
+.fin-guardar p strong{color:#fff}
+.fin-guardar .fin-botao{justify-self:start;margin-top:8px}
+.fin-guardar .fin-botao:disabled{opacity:.55}
