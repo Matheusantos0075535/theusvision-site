@@ -102,7 +102,7 @@ export function Inicio() {
         </span>
       </header>
       <main className="inicio-miolo">
-        {blocos && !erro && <StoriesDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} marcar={marcar} mover={mover} />}
+        {blocos && !erro && <StoriesDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} mover={mover} />}
         <section className="panel" aria-label="Hoje">
           <span className="eclipse-hero" aria-hidden />
           <div className="hero-top">
