@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Secao } from '../../components/compartilhado/ShellModulo'
 import { diaDaSemana, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
@@ -18,6 +18,10 @@ export type ClienteInfo = {
   contratoPara: string
   posts: PostEditorial[]
   faltaElaborar?: string
+  /** Pendências próprias do cliente — moram aqui, não no Hoje. */
+  pendencias: { titulo: string; detalhe?: string }[]
+  /** Até onde tem conteúdo programado / o que falta deixar programado. */
+  programacao: string
 }
 
 /**
@@ -46,6 +50,14 @@ export const CLIENTES: ClienteInfo[] = [
       { dia: '2027-01-01', titulo: 'Ano Novo 00:01 (a confirmar)', status: 'falta' },
     ],
     faltaElaborar: 'Calendário de janeiro — aguardando o Muse da Boha.',
+    pendencias: [
+      { titulo: 'Criar a campanha de janeiro', detalhe: 'Faixas 01–15 R$ 69,99 · 16–23 R$ 49,99 · 24–31 R$ 19,99 — artes prontas, falta aprovação e subir' },
+      { titulo: 'Checar publicação dos próximos posts', detalhe: 'Story de 29/12 enviado, confirmação nas 3 contas ainda não chegou' },
+      { titulo: 'Confirmar Ano Novo 01/01 00:01', detalhe: 'Recebido pelo Muse da Boha, agendamento ainda não confirmado — checar hoje de manhã' },
+      { titulo: 'Stories diários 30/12, 31/12 e 01/01', detalhe: 'Pauta pronta 7h30, artes com logo oficial e endereço por unidade' },
+      { titulo: 'Calendário editorial de janeiro', detalhe: 'Aguardando resposta do Muse da Boha — deixar programado' },
+    ],
+    programacao: 'Programado até 01/01 (stories diários em rascunho, Ano Novo a confirmar). Janeiro ainda sem grade — falta deixar programado.',
   },
   {
     id: 'estrelar', nome: 'Estrelar Perfumaria', logo: LOGO_ESTRELAR, fundoLogo: '#0d0d0f', valor: 'R$ 700/mês · dia 11',
@@ -53,7 +65,7 @@ export const CLIENTES: ClienteInfo[] = [
     contratoPara: '/clientes/estrelar/contrato',
     posts: [
       { dia: '2026-12-28', titulo: 'Meme maquiagem/futebol 19h', status: 'publicado' },
-      { dia: '2026-12-29', titulo: 'Confra antes/depois 18h15', status: 'agendado' },
+      { dia: '2026-12-29', titulo: 'Confra antes/depois 18h15', status: 'publicado' },
       { dia: '2026-12-30', titulo: 'Story diário 9h', status: 'agendado' },
       { dia: '2026-12-31', titulo: 'Story diário 9h', status: 'agendado' },
       { dia: '2027-01-01', titulo: 'Story diário 9h', status: 'agendado' },
@@ -61,6 +73,13 @@ export const CLIENTES: ClienteInfo[] = [
       { dia: '2027-01-02', titulo: 'Story diário 9h', status: 'agendado' },
     ],
     faltaElaborar: 'Grade de janeiro — story diário 9h só até 02/01.',
+    pendencias: [
+      { titulo: 'Grade de janeiro', detalhe: '4 memes + 4 vídeos sérios — elaborar e deixar programado' },
+      { titulo: 'Story diário 9h depois de 02/01', detalhe: 'Pauta atual acaba em 02/01 — estender' },
+      { titulo: 'Meme em rascunho (vendedoras)', detalhe: 'Parado desde 23/12, faltam dois vídeos substitutos' },
+      { titulo: 'Decisão do catálogo Stoqui', detalhe: 'Manter ou largar — decidir com a Aline' },
+    ],
+    programacao: 'Programado até 02/01 (story diário 9h + Ano Novo 01/01 00:01 confirmado). Depois disso, nada — falta a grade de janeiro.',
   },
   {
     id: 'hosana', nome: 'Dra. Hosana Moura', logo: MASCOTE_HOSANA, fundoLogo: '#191410', valor: 'R$ 600/mês',
@@ -73,6 +92,13 @@ export const CLIENTES: ClienteInfo[] = [
       { dia: '2027-01-05', titulo: 'Carrossel clareamento (proposto)', status: 'falta' },
       { dia: '2027-01-09', titulo: 'Carrossel fio PDO (proposto)', status: 'falta' },
     ],
+    pendencias: [
+      { titulo: 'Postar carrossel botox hoje (30/12)', detalhe: 'Pacote pronto — tu posta' },
+      { titulo: 'Confirmar fila de janeiro', detalhe: 'Facetas 02/01 · clareamento 05/01 · fio PDO 09/01 — proposto, sem resposta ainda' },
+      { titulo: 'Bio nova', detalhe: 'Escolha pendente — voz dela: sorriso, naturalidade, sem exagero' },
+      { titulo: 'Reembolso do domínio', detalhe: 'drahosanamoura.com.br — valor a acertar' },
+    ],
+    programacao: 'Programado até hoje, 30/12 (botox). Facetas, clareamento e fio PDO estão propostos — falta confirmar pra deixar programado.',
   },
 ]
 
@@ -89,6 +115,12 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
   const [diaRef, setDiaRef] = useState(hoje)
   const [semanaRef, setSemanaRef] = useState(hoje)
   const [contratoAberto, setContratoAberto] = useState(false)
+  const [feitas, setFeitas] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('hub-pendencias-feitas') ?? '[]') } catch { return [] }
+  })
+  useEffect(() => { localStorage.setItem('hub-pendencias-feitas', JSON.stringify(feitas)) }, [feitas])
+  const alternar = (chave: string) =>
+    setFeitas((f) => (f.includes(chave) ? f.filter((x) => x !== chave) : [...f, chave]))
   // Próxima tarefa: UM só item, cartão branco grande (protótipo aprovado).
   // O que depende dele (falta/rascunho) vem primeiro, com ação; agendado
   // só protagoniza quando não há nada dependendo dele.
@@ -144,6 +176,27 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
         ) : (
           <div className="proxima-tarefa"><span><b>Nada pendente.</b></span></div>
         )}
+      </Secao>
+      <Secao titulo="Pendências">
+        <p className="cliente-programacao">{cliente.programacao}</p>
+        <ul className="pendencias-lista">
+          {cliente.pendencias.map((p) => {
+            const chave = `${cliente.id}:${p.titulo}`
+            const feita = feitas.includes(chave)
+            return (
+              <li key={chave} data-feita={feita || undefined}>
+                <button className="pendencia-check" aria-pressed={feita} aria-label={`Marcar ${p.titulo}`} onClick={() => alternar(chave)}>{feita ? '✓' : ''}</button>
+                <span><b>{p.titulo}</b>{p.detalhe && <small>{p.detalhe}</small>}</span>
+              </li>
+            )
+          })}
+        </ul>
+        <h3 className="cliente-escopo-titulo">Próximos posts</h3>
+        <ul className="editorial-lista">
+          {ordenados.filter((p) => p.dia >= hoje).length
+            ? ordenados.filter((p) => p.dia >= hoje).map(linha)
+            : <li className="vazio">Nada programado daqui pra frente.</li>}
+        </ul>
       </Secao>
       <Secao titulo="Contrato">
         <button

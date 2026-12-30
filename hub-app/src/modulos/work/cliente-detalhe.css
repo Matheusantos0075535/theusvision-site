@@ -80,3 +80,13 @@
 .proxima-tarefa .status-pilula[data-status='agendado']{background:#dcecfd;color:#14508f}
 .proxima-tarefa .status-pilula[data-status='rascunho']{background:#ffe3b3;color:#7a3d00}
 .proxima-tarefa .status-pilula[data-status='falta']{background:#ffd9d9;color:#8f1d1d}
+.cliente-programacao{color:#fff;font-weight:800;margin:14px 0 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,159,17,.45);background:rgba(255,159,17,.12)}
+.pendencias-lista{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.pendencias-lista li{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:16px;border:1px solid rgba(196,181,253,.22);background:rgba(21,2,64,.45);color:#fff}
+.pendencias-lista li>span{min-width:0;display:grid;gap:2px}
+.pendencias-lista b{overflow-wrap:anywhere}
+.pendencias-lista small{color:var(--texto-2);font-weight:700}
+.pendencias-lista li[data-feita]{opacity:.5}
+.pendencias-lista li[data-feita] b{text-decoration:line-through}
+.pendencia-check{width:28px;height:28px;flex:none;border-radius:9px;border:2px solid rgba(255,159,17,.7);background:none;color:#3ddc97;font-weight:900;cursor:pointer}
+.cliente-pendencias-badge{font-style:normal;font-weight:900;font-size:12px;padding:5px 11px;border-radius:999px;background:rgba(255,159,17,.22);color:#ffb84d;white-space:nowrap;flex:none}

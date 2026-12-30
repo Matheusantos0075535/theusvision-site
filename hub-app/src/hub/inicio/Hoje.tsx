@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-clientes-pendencias',
+    titulo: 'Novidade no Hub',
+    resumo: 'Clientes agora tem pendências próprias em cada um: Boha criar campanha e checar os próximos posts, Estrelar e Hosana com até onde tem programado e o que falta deixar programado. Tarefa de cliente mora lá dentro, não no Hoje.',
+    publicadaEm: '2026-12-30T03:56:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-bloco-trabalho-obvio',
     titulo: 'Novidade no Hub',
     resumo: 'Hoje agora é bloco de trabalho: Bloco 1, Bloco 2, com as tarefas dos clientes dentro como subtarefas — nenhuma tarefa de cliente vira card solto. No cartão 24h fica óbvio quanto tempo de trabalho tu tem de manhã e de tarde, e a semana ficou enxuta: só Bloco 1 e Bloco 2 de trabalho.',

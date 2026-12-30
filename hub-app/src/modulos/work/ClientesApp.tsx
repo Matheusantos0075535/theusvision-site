@@ -34,6 +34,7 @@ function Clientes() {
               <small>{c.resumo}</small>
               <em>{c.valor}</em>
             </span>
+            <em className="cliente-pendencias-badge">{c.pendencias.length} pendências</em>
             <span className="cliente-chevron" aria-hidden>›</span>
           </Link>
         ))}
