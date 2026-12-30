@@ -28,7 +28,15 @@ type Story = {
   confirmacao?: boolean
   /** Laranja fixo no início: a próxima ação pendente do plano. */
   proxima?: boolean
+  /** Story de teste profissional: mini infográfico no flashcard. */
+  info?: Info
+  rotuloCurto?: string
 }
+type Info =
+  | { forma: 'barras'; itens: { rotulo: string; valor: string; pct: number }[] }
+  | { forma: 'numero'; grande: string; legenda: string }
+  | { forma: 'passos'; itens: string[] }
+  | { forma: 'comparacao'; antes: string; depois: string; legenda: string }
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const FERIADO_ANO_NOVO = '01-01'
@@ -83,6 +91,22 @@ const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: stri
     resumo: 'Módulos voltaram a entrar, stories com imagem do assunto, próxima ação pendente no topo e story de novidade a cada atualização.',
     publicadaEm: '2026-12-29T21:36:00-03:00',
   },
+]
+
+/** Teste profissional de stories (pedido 29/12): exemplos de cada tipo,
+ *  imagem do assunto + mini infográfico. Entendi = visto/oculto;
+ *  guardar na biblioteca pelo bookmark. Expiram em 24h do lançamento. */
+const TESTES_LANCADO = '2026-12-29T21:40:00-03:00'
+const TESTES: Story[] = [
+  { id: 'teste-boha', titulo: 'Boha: janeiro em 3 faixas', subtitulo: 'Exemplo · Campanha pronta pra aprovar. Foco nos 3 primeiros dias de cada semana.', tipo: 'acao', badge: '!', rotulo: 'Boha', rotuloCurto: 'Boha', carinha: BOHA, info: { forma: 'passos', itens: ['01–15/01 · R$ 69,99 + avaliação', '16–23/01 · R$ 49,99 recorrente', '24–31/01 · R$ 19,99 pra fechar o mês'] } },
+  { id: 'teste-estrelar', titulo: 'Estrelar: confra no ar', subtitulo: 'Exemplo · Publicado 18:15 no Instagram e no Facebook, sem duplicar.', tipo: 'feito', badge: '✓', rotulo: 'Estrelar', rotuloCurto: 'Estrelar', carinha: ESTRELAR, info: { forma: 'numero', grande: '18:15', legenda: 'horário de publicação · leitura de performance amanhã à tarde' } },
+  { id: 'teste-hosana', titulo: 'Hosana: botox amanhã', subtitulo: 'Exemplo · Carrossel pronto, capa e assinatura no padrão dela.', tipo: 'aviso', badge: 'i', rotulo: 'Hosana', rotuloCurto: 'Hosana', carinha: HOSANA, info: { forma: 'passos', itens: ['10h · publicar o carrossel', 'Legenda com naturalidade, sem promessa', 'Depois: facetas 02/01 · clareamento 05/01'] } },
+  { id: 'teste-financas', titulo: 'Finanças: fatura caindo', subtitulo: 'Exemplo · Três meses de cartão, queda consistente.', tipo: 'aviso', badge: 'i', rotulo: 'Finanças', rotuloCurto: 'Finanças', carinha: MUSE, tema: 'pagar', info: { forma: 'barras', itens: [{ rotulo: 'Nov', valor: 'R$ 1.219', pct: 100 }, { rotulo: 'Dez', valor: 'R$ 1.003', pct: 82 }, { rotulo: 'Jan', valor: 'R$ 725', pct: 59 }] } },
+  { id: 'teste-treino', titulo: 'Treino: semana em andamento', subtitulo: 'Exemplo · Constância vence motivação.', tipo: 'acao', badge: '!', rotulo: 'Treino', rotuloCurto: 'Treino', carinha: MUSE, tema: 'treino', info: { forma: 'barras', itens: [{ rotulo: 'Seg', valor: 'feito', pct: 100 }, { rotulo: 'Ter', valor: 'feito', pct: 100 }, { rotulo: 'Qua', valor: '6h', pct: 35 }] } },
+  { id: 'teste-proxima', titulo: 'Próxima ação: lavar a louça', subtitulo: 'Exemplo · Pendente agora. Marca que fez e eu mostro a seguinte.', tipo: 'acao', badge: '!', rotulo: 'Próxima', rotuloCurto: 'Exemplo ação', carinha: MUSE, tema: 'louça', info: { forma: 'comparacao', antes: 'Pendente', depois: 'Feito ✓', legenda: 'um toque e a fila anda' } },
+  { id: 'teste-novidade', titulo: 'Novidade: stories profissionais', subtitulo: 'Exemplo · Cada atualização vira um story com resuminho do que mudou.', tipo: 'aviso', badge: '★', rotulo: 'Novidade', rotuloCurto: 'Novidade', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'passos', itens: ['Imagem do assunto, nunca repetida', 'Mini infográfico explicando', 'Entendi oculta · bookmark guarda'] } },
+  { id: 'teste-feito', titulo: 'Feito: mais um dia resistido', subtitulo: 'Exemplo · Concluído. Pode desligar disso.', tipo: 'feito', badge: '✓', rotulo: 'DuoNoSmkg', rotuloCurto: 'Resisti ✓', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '+1 dia', legenda: 'sequência mantida · registrado no DuoNoSmkg' } },
+  { id: 'teste-aviso', titulo: 'Aviso: Ano Novo 00:01', subtitulo: 'Exemplo · Estrelar confirmado no Instagram e Facebook. Nada no feed dia 31.', tipo: 'aviso', badge: 'i', rotulo: 'Aviso', rotuloCurto: 'Aviso', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'comparacao', antes: '31/12 · silêncio', depois: '01/01 00:01 · no ar', legenda: 'agendado, sem duplicar' } },
 ]
 const CHAVE_VISTOS = 'hub-stories-vistos'
 const lerVistos = (): Record<string, number> => {
@@ -177,6 +201,24 @@ export function useBlocos() {
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
 const badgeDe = (t: TipoStory): Story['badge'] => (t === 'acao' ? '!' : t === 'feito' ? '✓' : 'i')
 
+
+function InfoGrafico({ info }: { info: Info }) {
+  if (info.forma === 'barras') return (
+    <div className="info-barras">{info.itens.map((i) => (
+      <div key={i.rotulo} className="info-barra"><span>{i.rotulo}</span><i><b style={{ width: `${i.pct}%` }} /></i><strong>{i.valor}</strong></div>
+    ))}</div>
+  )
+  if (info.forma === 'numero') return (
+    <div className="info-numero"><strong>{info.grande}</strong><span>{info.legenda}</span></div>
+  )
+  if (info.forma === 'passos') return (
+    <ol className="info-passos">{info.itens.map((t, i) => <li key={t}><em>{i + 1}</em>{t}</li>)}</ol>
+  )
+  return (
+    <div className="info-comparacao"><div><span>Antes</span><strong>{info.antes}</strong></div><ArrowRight aria-hidden /><div><span>Depois</span><strong>{info.depois}</strong></div><small>{info.legenda}</small></div>
+  )
+}
+
 export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
@@ -220,6 +262,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
         })
       }
     }
+    if (Date.now() - new Date(TESTES_LANCADO).getTime() < 24 * 3600_000) lista.push(...TESTES)
     // ★ Ano Novo: entra na linha quando cai nesta semana (seg–dom) e ainda não passou.
     const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
     const feriado = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
@@ -376,7 +419,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
   /** Bookmark discreto: guarda na Caixa de Captura (dia_despejo) pro Muse triar.
    *  Não duplica; escondido em feriado e no resumo +N. */
   const salvar = async () => {
-    if (!atual?.bloco || atual.agrupados || salvos.has(atual.id)) return
+    if (!atual || atual.agrupados || salvos.has(atual.id) || (!atual.bloco && !atual.info)) return
     setErroSalvar(false)
     const r = await supabase.from('dia_despejo')
       .insert({ texto: `Salvo do story: ${atual.titulo}`.slice(0, 500), origem: 'manual' })
@@ -408,7 +451,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
     if (aberto != null && aberto >= storiesOrdenados.length - 1) { setAberto(null) }
     setErroSalvar(false)
   }
-  const podeSalvar = Boolean(atual?.bloco && !atual.agrupados)
+  const podeSalvar = Boolean(atual && !atual.agrupados && (atual.bloco || atual.info))
 
   return (
     <>
@@ -422,7 +465,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
               {s.hora && <span className="story-hora">{s.hora}</span>}
             </span>
-            <small>{s.proxima ? 'Próxima ação' : s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito ✓' : 'Aviso'}</small>
+            <small>{s.rotuloCurto ?? (s.proxima ? 'Próxima ação' : s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito ✓' : 'Aviso')}</small>
           </button>
         ))}
       </section>
@@ -475,14 +518,15 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
             <p className="flashcard-frase">{atual.subtitulo}</p>
             <div className="flashcard-caixa">
               <span>{atual.proxima ? 'PRÓXIMA AÇÃO' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' && !atual.confirmacao ? 'FEITO ✓' : 'SÓ PRA SABER'}</span>
-              {atual.agrupados
+              {atual.info && <InfoGrafico info={atual.info} />}
+              {!atual.info && (atual.agrupados
                 ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
-                : <p>{atual.proxima ? `Próxima ação pendente: ${atual.titulo}. Marca que já fez pra avançar pra seguinte.` : atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.tipo === 'feito' && !atual.confirmacao ? 'Concluído. Pode desligar disso.' : atual.subtitulo}</p>}
+                : <p>{atual.proxima ? `Próxima ação pendente: ${atual.titulo}. Marca que já fez pra avançar pra seguinte.` : atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.tipo === 'feito' && !atual.confirmacao ? 'Concluído. Pode desligar disso.' : atual.subtitulo}</p>)}
             </div>
             {erroSalvar && <p className="flashcard-erro" role="status">Não consegui salvar agora.</p>}
             <div className="flashcard-cta">
               <button data-sem-som className="flashcard-botao" onClick={() => void agir()}>
-                {atual.proxima ? 'Feito ✓ — próxima' : atual.tipo === 'acao' && !atual.agrupados ? 'Feito ✓' : 'Entendi'}
+                {atual.proxima ? 'Feito ✓ — próxima' : atual.tipo === 'acao' && atual.bloco && !atual.agrupados ? 'Feito ✓' : 'Entendi'}
               </button>
               {atual.bloco && (
                 <button
