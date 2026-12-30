@@ -9,7 +9,7 @@ import { diaDaSemana, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
 import { BOHA, ESTRELAR, HOSANA, MUSE } from '../carinhas'
 import './hoje.css'
 
-export type Bloco = { id: string; titulo: string; hora: string | null; dia: string | null; ordem: number; feito: boolean; cor: string; etiquetas: string[] }
+export type Bloco = { id: string; titulo: string; hora: string | null; dia: string | null; ordem: number; feito: boolean; cor: string; etiquetas: string[]; criado_em?: string }
 type Etiqueta = { id: string; nome: string }
 type TipoStory = 'acao' | 'feito' | 'aviso'
 type Story = {
@@ -23,6 +23,8 @@ type Story = {
   carinha: string
   bloco?: Bloco
   agrupados?: Bloco[]
+  /** Verde de confirmação: Muse colocou no dia (futuro), só pra saber. */
+  confirmacao?: boolean
 }
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -38,6 +40,10 @@ const carinhaDe = (nome: string | null, titulo: string) => {
   const t = `${nome ?? ''} ${titulo}`.toLowerCase()
   return Object.entries(CARINHAS).find(([k]) => t.includes(k))?.[1] ?? MUSE
 }
+/** Hora em que o bloco foi jogado/postado (criado_em), no fuso dele. */
+const horaPostado = (b: Bloco) => b.criado_em
+  ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' }).format(new Date(b.criado_em))
+  : null
 const ehFeriado = (d: string) => d.slice(5) === FERIADO_ANO_NOVO
 const nomeMesDe = (anoMes: string) =>
   new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
@@ -57,7 +63,7 @@ export function useBlocos() {
     setAtualizando(true)
     const ini = `${hoje.slice(0, 8)}01`
     const [b, e] = await Promise.all([
-      supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas').or(`dia.is.null,and(dia.gte.${somarDias(ini, -7)},dia.lte.${somarDias(ini, 62)})`).order('dia').order('ordem'),
+      supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas, criado_em').or(`dia.is.null,and(dia.gte.${somarDias(ini, -7)},dia.lte.${somarDias(ini, 62)})`).order('dia').order('ordem'),
       supabase.from('dia_etiquetas').select('id, nome'),
     ])
     if (b.error) {
@@ -154,7 +160,9 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
         carinha: MUSE,
       })
     }
-    const doDia = blocos.filter((b) => b.dia === hoje && (b.hora || b.etiquetas.length))
+    // cor 'laranja' = colocado pelo Muse (captura/flutuante/chat): vira
+    // story mesmo sem hora/etiqueta, pra ele ver que entrou no dia.
+    const doDia = blocos.filter((b) => b.dia === hoje && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
       .sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
     const acoes = doDia.filter((b) => tipoDe(b) === 'acao')
     const resto = doDia.filter((b) => tipoDe(b) !== 'acao')
@@ -162,11 +170,11 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
       id: b.id,
       titulo: b.titulo,
       // Neutro: nada de inventar "preparado pra aprovar".
-      subtitulo: tipo === 'feito' ? 'Feito ✓' : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Hoje',
+      subtitulo: tipo === 'feito' ? 'Feito ✓' : b.cor === 'laranja' && !b.hora ? `Colocado no teu dia${horaPostado(b) ? ` · jogado às ${horaPostado(b)}` : ''}` : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Hoje',
       tipo,
       badge: badgeDe(tipo),
       rotulo,
-      hora: b.hora?.slice(0, 5),
+      hora: b.hora?.slice(0, 5) ?? (b.cor === 'laranja' ? horaPostado(b) ?? undefined : undefined),
       carinha: carinhaDe(nomeEt(b), b.titulo),
       bloco: b,
     })
@@ -179,6 +187,30 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
         id: `agrupados-${agrupados[0].id}`,
         titulo: `Mais ${agrupados.length} pra hoje`,
         subtitulo: 'Hoje',
+        agrupados,
+      })
+    }
+    // Confirmação verde: o que o Muse colocou num dia futuro (até 7 dias)
+    // aparece como "Colocado no teu dia" — ele pediu pela caixa e vê que
+    // entrou. Teto de 3, excedente agrupa num +N verde, sem lotar a linha.
+    const limite = somarDias(hoje, 7)
+    const confirmacoes = blocos
+      .filter((b) => b.dia && b.dia > hoje && b.dia <= limite && b.cor === 'laranja' && !b.feito)
+      .sort((a, b) => a.dia!.localeCompare(b.dia!) || a.ordem - b.ordem)
+    const deConfirmacao = (b: Bloco): Story => ({
+      ...deBloco(b, 'feito', `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`),
+      subtitulo: `Colocado no teu dia · ${DIAS[diaDaSemana(b.dia!)]} ${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}${b.hora ? ` às ${b.hora.slice(0, 5)}` : ''}${horaPostado(b) ? ` · jogado às ${horaPostado(b)}` : ''}`,
+      hora: horaPostado(b) ?? `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`,
+      confirmacao: true,
+    })
+    for (const b of confirmacoes.slice(0, 3)) lista.push(deConfirmacao(b))
+    if (confirmacoes.length > 3) {
+      const agrupados = confirmacoes.slice(3)
+      lista.push({
+        ...deConfirmacao(agrupados[0]),
+        id: `confirmacoes-${agrupados[0].id}`,
+        titulo: `Mais ${agrupados.length} colocados no teu dia`,
+        subtitulo: 'Colocado no teu dia',
         agrupados,
       })
     }
@@ -271,7 +303,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
               {s.hora && <span className="story-hora">{s.hora}</span>}
             </span>
-            <small>{s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito' : 'Aviso'}</small>
+            <small>{s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito' : 'Aviso'}</small>
           </button>
         ))}
       </section>
@@ -283,7 +315,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
           <div className="flashcard-barras" aria-hidden>
             {stories.map((s, i) => <span key={s.id} data-visto={i <= (aberto ?? 0) || undefined} />)}
           </div>
-          <span className="flashcard-etiqueta">{atual.tipo === 'acao' || atual.agrupados ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
+          <span className="flashcard-etiqueta">{atual.tipo === 'acao' ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
           <div className="flashcard-acoes">
             {podeSalvar && (
               <button
@@ -318,7 +350,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, marcar, mover }: {
             <h2>{atual.titulo}</h2>
             <p className="flashcard-frase">{atual.subtitulo}</p>
             <div className="flashcard-caixa">
-              <span>{atual.tipo === 'acao' || atual.agrupados ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
+              <span>{atual.tipo === 'acao' ? 'TUA AÇÃO' : 'SÓ PRA SABER'}</span>
               {atual.agrupados
                 ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
                 : <p>{atual.tipo === 'acao' ? `Concluir: ${atual.titulo}` : atual.subtitulo}</p>}
