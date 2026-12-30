@@ -108,6 +108,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-hero-saudacao-hora',
+    titulo: 'Novidade no Hub',
+    resumo: 'Saudação e hora encaixadas no topo do eclipse, sem apertar. E as instruções antigas de stories saíram do teu plano: eram pra mim, já cumpridas.',
+    publicadaEm: '2026-12-30T01:12:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-29-correcoes-stories-conversa',
     titulo: 'Novidade no Hub',
     resumo: 'Correções: stories na ordem certa (próxima, ações, confirmações, novidade por último), confirmação em verde suave, flashcard rola texto longo, swipe e desfazer arrumados, e a conversa não congela mais.',
