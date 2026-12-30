@@ -113,8 +113,8 @@
 /* Zonas laterais largas, sem chevron permanente. */
 .flashcard-lado{position:absolute;top:16%;bottom:28%;width:min(30%,140px);border:0;background:none;cursor:pointer;z-index:1}
 .flashcard-lado.esq{left:0}.flashcard-lado.dir{right:0}
-.flashcard-arte{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-.flashcard-veu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,4,28,.55),transparent 34%,rgba(6,4,28,.35) 58%,rgba(6,4,28,.94) 86%)}
+.flashcard-arte{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.flashcard-veu{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,4,28,.55),transparent 34%,rgba(6,4,28,.35) 58%,rgba(6,4,28,.94) 86%)}
 .flashcard-texto{position:relative;z-index:2;margin-top:auto;padding:24px 22px calc(28px + env(safe-area-inset-bottom));color:#fff;display:grid;gap:12px}
 .flashcard-etiqueta{position:absolute;top:calc(82px + env(safe-area-inset-top));left:14px;z-index:3;padding:8px 14px;border-radius:999px;background:var(--orange);color:#150240;font-weight:900;letter-spacing:.08em;font-size:13px}
 .flashcard[data-tipo='feito'] .flashcard-etiqueta{background:rgba(120,125,140,.9);color:#f2f2f6}
@@ -159,8 +159,8 @@
 .story-circulo[data-concluido] .story-anel2 em{width:16px;height:16px;background:rgba(120,125,140,.85);color:#e8e8ef;font-size:10px;right:-3px;top:-3px}
 .story-circulo[data-concluido] .story-hora{display:none}
 .story-circulo[data-concluido] small{color:rgba(196,180,255,.22);font-weight:600}
-.flashcard-tema{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92)}
-.flashcard-tema svg{width:150px;height:150px;transform:translateY(-28%)}
+.flashcard-tema{position:absolute;top:0;left:0;right:0;height:40%;z-index:0;display:grid;place-items:center;color:rgba(255,255,255,.5);pointer-events:none;overflow:hidden}
+.flashcard-tema svg{width:84px;height:84px;transform:none;opacity:.55}
 .flashcard[data-concluido] .flashcard-arte,.flashcard[data-concluido] .flashcard-tema{filter:grayscale(.85) brightness(.5);opacity:.55}
 .flashcard-concluido{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:10px;pointer-events:none;transform:translateY(-14%)}
 .flashcard-concluido span{width:44px;height:44px;border-radius:50%;background:rgba(120,125,140,.9);color:#f2f2f6;display:grid;place-items:center;box-shadow:none}

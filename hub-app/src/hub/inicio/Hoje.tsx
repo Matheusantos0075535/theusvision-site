@@ -93,8 +93,8 @@ const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: stri
   {
     id: 'novidade-2026-12-29-foto-story-travada',
     titulo: 'Novidade no Hub',
-    resumo: 'Foto do story travada dentro do círculo: não salta nem estica mais pra baixo, e o rótulo embaixo aparece inteiro.',
-    publicadaEm: '2026-12-29T22:24:00-03:00',
+    resumo: 'Foto do story travada dentro do círculo, sem gota nem esticar pra baixo, rótulo inteiro. E o vetor do flashcard ficou menor e atrás, sem cobrir o título.',
+    publicadaEm: '2026-12-29T22:42:00-03:00',
   },
   {
     id: 'novidade-2026-12-29-stories-educativos',
