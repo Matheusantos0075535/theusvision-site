@@ -87,6 +87,12 @@ const temaDe = (nome: string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-29-feito-discreto',
+    titulo: 'Novidade no Hub',
+    resumo: 'Feito agora fica discreto, apagado igual visto, sem verdinho aceso chamando atenção. Check pequeno, só pra confirmar que pode desligar disso.',
+    publicadaEm: '2026-12-29T21:54:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-29-visto-oculto-imagem-gerada',
     titulo: 'Novidade no Hub',
     resumo: 'Story visto agora fica bem oculto, igual Instagram. E os temas ganharam imagem gerada de verdade: treino, finanças, casa e conteúdo.',

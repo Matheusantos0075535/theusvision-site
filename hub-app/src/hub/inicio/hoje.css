@@ -7,11 +7,11 @@
 .stories-linha::-webkit-scrollbar{display:none}
 .story-circulo{display:flex;flex-direction:column;align-items:center;gap:11px;background:none;border:0;color:#fff;cursor:pointer;min-width:62px;flex:0 0 62px;min-height:64px;padding:2px}
 .story-anel2{position:relative;width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;border:3px solid var(--orange);background:#150b3d;box-shadow:0 0 0 3px rgba(255,160,40,.35),0 0 24px rgba(255,160,40,.45)}
-.story-circulo[data-tipo='feito'] .story-anel2{border-color:var(--green);box-shadow:0 0 0 3px rgba(47,230,115,.3),0 0 22px rgba(47,230,115,.42)}
+.story-circulo[data-tipo='feito'] .story-anel2{border:2px solid rgba(180,180,195,.28);box-shadow:none;background:#100a2e}
 .story-circulo[data-tipo='aviso'] .story-anel2{border-color:#5eb2ff;box-shadow:0 0 0 3px rgba(94,178,255,.32),0 0 22px rgba(94,178,255,.42)}
 .story-anel2 img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 22%;background:#1c0752}
 .story-anel2 em{position:absolute;right:-3px;top:-3px;width:19px;height:19px;background:var(--orange);color:#150240;font-style:normal;font-weight:900;font-size:11px;display:grid;place-items:center;border:2px solid #0e0129;transform:rotate(45deg);border-radius:4px}
-.story-anel2 em[data-forma='feito']{background:var(--green);transform:none;border-radius:50%}
+.story-anel2 em[data-forma='feito']{background:rgba(120,125,140,.85);color:#e8e8ef;transform:none;border-radius:50%;width:16px;height:16px;font-size:10px}
 .story-anel2 em[data-forma='aviso']{background:#5eb2ff;transform:none;border-radius:4px}
 .story-hora{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);background:#150b3d;border:1px solid rgba(196,180,255,.55);color:#fff;font-size:10.5px;font-weight:850;line-height:1;padding:3px 7px;border-radius:999px;white-space:nowrap;z-index:1}
 .story-circulo small{font-size:12px;font-weight:750;color:var(--texto-2);max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -95,7 +95,7 @@
    Toast Desfazer acima do flashcard. */
 .desfazer-toast{z-index:120}
 .flashcard{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;justify-content:flex-end;width:min(100vw,calc(100dvh * 9 / 16));margin-inline:auto;box-shadow:0 0 0 100vmax #05010f;background:radial-gradient(90% 70% at 50% 0%,rgba(255,159,17,.35),transparent 60%),linear-gradient(180deg,#2a0a5e,#0e0129)}
-.flashcard[data-tipo='feito']{background:radial-gradient(90% 70% at 50% 0%,rgba(61,220,151,.35),transparent 60%),linear-gradient(180deg,#06382a,#0e0129)}
+.flashcard[data-tipo='feito']{background:linear-gradient(180deg,#17122e,#0e0129)}
 .flashcard[data-tipo='aviso']{background:radial-gradient(90% 70% at 50% 0%,rgba(109,179,255,.35),transparent 60%),linear-gradient(180deg,#0a2a5e,#0e0129)}
 .flashcard-barras{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;gap:5px;z-index:3}
 .flashcard-barras span{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.3)}
@@ -117,12 +117,12 @@
 .flashcard-veu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,4,28,.55),transparent 34%,rgba(6,4,28,.35) 58%,rgba(6,4,28,.94) 86%)}
 .flashcard-texto{position:relative;z-index:2;margin-top:auto;padding:24px 22px calc(28px + env(safe-area-inset-bottom));color:#fff;display:grid;gap:12px}
 .flashcard-etiqueta{position:absolute;top:calc(28px + env(safe-area-inset-top));left:14px;z-index:3;padding:8px 14px;border-radius:999px;background:var(--orange);color:#150240;font-weight:900;letter-spacing:.08em;font-size:13px}
-.flashcard[data-tipo='feito'] .flashcard-etiqueta{background:var(--green)}
+.flashcard[data-tipo='feito'] .flashcard-etiqueta{background:rgba(120,125,140,.9);color:#f2f2f6}
 .flashcard[data-tipo='aviso'] .flashcard-etiqueta{background:#5eb2ff}
 .flashcard-texto h2{font-size:clamp(34px,10vw,46px);font-style:italic;text-transform:uppercase;line-height:1.02;margin:0}
 .flashcard-frase{font-size:17px}
 .flashcard-caixa{border:2px solid var(--orange);border-radius:18px;padding:14px 16px;background:rgba(6,4,28,.55);display:grid;gap:6px}
-.flashcard[data-tipo='feito'] .flashcard-caixa{border-color:var(--green)}
+.flashcard[data-tipo='feito'] .flashcard-caixa{border-color:rgba(180,180,195,.35)}
 .flashcard[data-tipo='aviso'] .flashcard-caixa{border-color:#5eb2ff}
 .flashcard-caixa>span{font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--orange2)}
 .flashcard-caixa p,.flashcard-caixa ul{font-size:19.5px;font-weight:800;color:#fff}
@@ -153,18 +153,21 @@
 .story-circulo[data-visto] .story-anel2 img,.story-circulo[data-visto] .story-tema{filter:grayscale(1) brightness(.38);opacity:.14}
 .story-circulo[data-visto] .story-anel2 em,.story-circulo[data-visto] .story-hora{display:none}
 .story-circulo[data-visto] small{color:rgba(196,180,255,.22);font-weight:600}
-.story-circulo[data-concluido] .story-anel2{border-color:rgba(47,230,115,.45);box-shadow:none}
-.story-circulo[data-concluido] .story-anel2 img,.story-circulo[data-concluido] .story-tema{filter:grayscale(.6) brightness(.75);opacity:.7}
-.story-circulo[data-concluido] .story-anel2 em{width:24px;height:24px;background:var(--green);color:#062b16;font-size:14px;right:-5px;top:-5px}
-.story-circulo[data-concluido] small{color:var(--green);font-weight:900}
+.story-circulo[data-concluido]{opacity:.5}
+.story-circulo[data-concluido] .story-anel2{border:2px solid rgba(180,180,195,.28);box-shadow:none;background:#100a2e}
+.story-circulo[data-concluido] .story-anel2 img,.story-circulo[data-concluido] .story-tema{filter:grayscale(1) brightness(.38);opacity:.14}
+.story-circulo[data-concluido] .story-anel2 em{width:16px;height:16px;background:rgba(120,125,140,.85);color:#e8e8ef;font-size:10px;right:-3px;top:-3px}
+.story-circulo[data-concluido] .story-hora{display:none}
+.story-circulo[data-concluido] small{color:rgba(196,180,255,.22);font-weight:600}
 .flashcard-tema{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.92)}
 .flashcard-tema svg{width:150px;height:150px;transform:translateY(-42%)}
-.flashcard[data-concluido] .flashcard-arte,.flashcard[data-concluido] .flashcard-tema{filter:grayscale(.55) brightness(.7)}
+.flashcard[data-concluido] .flashcard-arte,.flashcard[data-concluido] .flashcard-tema{filter:grayscale(.85) brightness(.5);opacity:.55}
 .flashcard-concluido{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:10px;pointer-events:none;transform:translateY(-14%)}
-.flashcard-concluido span{width:104px;height:104px;border-radius:50%;background:var(--green);color:#062b16;display:grid;place-items:center;box-shadow:0 0 0 8px rgba(47,230,115,.25),0 18px 50px rgba(0,0,0,.5)}
-.flashcard-concluido span svg{width:62px;height:62px;stroke-width:3.2}
-.flashcard-concluido b{font-size:30px;font-weight:950;letter-spacing:.22em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.7)}
-.flashcard[data-concluido] .flashcard-caixa{border-color:var(--green);background:rgba(6,43,22,.55)}
+.flashcard-concluido span{width:44px;height:44px;border-radius:50%;background:rgba(120,125,140,.9);color:#f2f2f6;display:grid;place-items:center;box-shadow:none}
+.flashcard-concluido span svg{width:24px;height:24px;stroke-width:2.6}
+.flashcard-concluido b{font-size:14px;font-weight:800;letter-spacing:.18em;color:rgba(255,255,255,.65)}
+.flashcard[data-concluido] .flashcard-caixa{border-color:rgba(180,180,195,.35);background:rgba(6,4,28,.55)}
+.flashcard[data-tipo='feito'] .flashcard-botao{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
 
 /* Mini infográfico do flashcard (stories de teste/profissionais). */
 .info-barras{display:grid;gap:8px}
