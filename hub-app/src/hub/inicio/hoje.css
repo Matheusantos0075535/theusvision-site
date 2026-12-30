@@ -3,18 +3,18 @@
 .inicio{--bg:#06041c;--line:rgba(168,148,255,.32);--line2:rgba(196,180,255,.55);--ink:#f7f5ff;--mut:#c6c0e8;--vio2:#c9c0ff;--orange:#ffa028;--orange2:#ffb84d;--green:#2fe673}
 
 /* Stories: linha discreta no topo, anel por tipo, carinha sem cortar. */
-.stories-linha{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.stories-linha{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scrollbar-width:none}
 .stories-linha::-webkit-scrollbar{display:none}
-.story-circulo{display:flex;flex-direction:column;align-items:center;gap:15px;background:none;border:0;color:#fff;cursor:pointer;min-width:62px;flex:0 0 62px;min-height:64px;padding:2px}
-.story-anel2{position:relative;width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;border:3px solid var(--orange);background:#150b3d;box-shadow:0 0 0 3px rgba(255,160,40,.35),0 0 24px rgba(255,160,40,.45)}
+.story-circulo{display:flex;flex-direction:column;align-items:center;gap:15px;background:none;border:0;color:#fff;cursor:pointer;min-width:62px;width:62px;flex:0 0 62px;min-height:64px;padding:2px;overflow:visible}
+.story-anel2{position:relative;flex:0 0 52px;width:52px;height:52px;min-width:52px;min-height:52px;max-width:52px;max-height:52px;border-radius:50%;padding:0;display:block;border:3px solid var(--orange);background:#150b3d;box-shadow:0 0 0 3px rgba(255,160,40,.35),0 0 24px rgba(255,160,40,.45)}
 .story-circulo[data-tipo='feito'] .story-anel2{border:2px solid rgba(180,180,195,.28);box-shadow:none;background:#100a2e}
 .story-circulo[data-tipo='aviso'] .story-anel2{border-color:#5eb2ff;box-shadow:0 0 0 3px rgba(94,178,255,.32),0 0 22px rgba(94,178,255,.42)}
-.story-anel2 .story-foto{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center;background:#1c0752}
+.story-anel2 .story-foto{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;border-radius:50%;object-fit:cover;object-position:center;background:#1c0752;overflow:hidden}
 .story-anel2 em{position:absolute;right:-3px;top:-3px;width:19px;height:19px;background:var(--orange);color:#150240;font-style:normal;font-weight:900;font-size:11px;display:grid;place-items:center;border:2px solid #0e0129;transform:none;border-radius:50%}
 .story-anel2 em[data-forma='feito']{background:rgba(120,125,140,.85);color:#e8e8ef;transform:none;border-radius:50%;width:16px;height:16px;font-size:10px}
 .story-anel2 em[data-forma='aviso']{background:#5eb2ff;transform:none;border-radius:4px}
 .story-hora{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);background:#150b3d;border:1px solid rgba(196,180,255,.55);color:#fff;font-size:10.5px;font-weight:850;line-height:1;padding:3px 7px;border-radius:999px;white-space:nowrap;z-index:1}
-.story-circulo small{font-size:11.5px;font-weight:750;color:var(--texto-2);max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story-circulo small{position:relative;z-index:2;width:62px;max-width:62px;text-align:center;font-size:11.5px;line-height:1.15;font-weight:750;color:var(--texto-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Painel do dia: eclipse, dia gigante, próxima ação branca. */
 .panel{position:relative;overflow:hidden;border-radius:24px;border:1px solid var(--line2);text-align:center;padding:20px 16px 25px;background:radial-gradient(720px 380px at 50% -16%,rgba(124,92,255,.5),transparent 64%),linear-gradient(180deg,#171038,#0d0828 58%,#13093c);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 26px 64px rgba(2,0,30,.6)}
@@ -144,7 +144,7 @@
 }
 
 /* Tema do assunto no story + visto apagado + feito concluído de verdade. */
-.story-tema{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;color:#fff}
+.story-tema{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;border-radius:50%;display:grid;place-items:center;color:#fff;overflow:hidden}
 .story-tema svg{width:24px;height:24px}
 /* Visto = bem oculto, igual Instagram: anel cinza fino, imagem quase
    sumindo, sem badge nem hora, rotulo apagado. Fim da linha. */
@@ -184,7 +184,7 @@
 .info-comparacao span{display:block;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.65)}
 .info-comparacao strong{font-size:18px;font-weight:900}
 .info-comparacao small{grid-column:1/-1;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.75)}
-.story-anel2 .story-avatar{position:absolute;left:2px;bottom:2px;width:22px;height:22px;min-width:22px;min-height:22px;border-radius:50%;object-fit:cover;border:2px solid #150b3d;z-index:2}
+.story-anel2 .story-avatar{position:absolute;left:2px;bottom:2px;display:block;width:22px;height:22px;min-width:22px;min-height:22px;max-width:22px;max-height:22px;border-radius:50%;object-fit:cover;border:2px solid #150b3d;z-index:2}
 .story-anel2{position:relative}
 .flashcard-perfil{position:absolute;top:calc(env(safe-area-inset-top,0px) + 34px);left:16px;display:flex;align-items:center;gap:8px;z-index:5;color:#fff;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 .flashcard-perfil img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.85)}

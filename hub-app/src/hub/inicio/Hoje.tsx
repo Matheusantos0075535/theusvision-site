@@ -91,6 +91,12 @@ const temaDe = (nome: string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-29-foto-story-travada',
+    titulo: 'Novidade no Hub',
+    resumo: 'Foto do story travada dentro do círculo: não salta nem estica mais pra baixo, e o rótulo embaixo aparece inteiro.',
+    publicadaEm: '2026-12-29T22:24:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-29-stories-educativos',
     titulo: 'Novidade no Hub',
     resumo: 'Stories educativos frequentes: o sistema se vendendo pra tu, por que criamos, como funciona e incentivo a usar. Desliga quando quiser na engrenagem.',
