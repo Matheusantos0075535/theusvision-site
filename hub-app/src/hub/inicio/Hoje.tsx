@@ -108,6 +108,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-linha-blocos',
+    titulo: 'Novidade no Hub',
+    resumo: 'A linha do dia virou blocos proporcionais: Boha 6h, clientes 4h/2h, G4, treino, casa e descanso, cada um com sua cor e largura pelo tempo real. Toca num bloco pra ver o detalhe.',
+    publicadaEm: '2026-12-30T02:35:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-semana-a-b',
     titulo: 'Novidade no Hub',
     resumo: 'Regra semana A/B resgatada e visível nos stories educativos: semana A Boha manhã seg/qua/sex e tarde ter/qui, semana B inverte. Janeiro conferido bloco a bloco, tudo batendo.',
@@ -915,39 +921,92 @@ export function ProgressoHero({ blocosHoje }: { blocosHoje: Bloco[] }) {
   )
 }
 
-/** "Seu dia das 6h às 22h": linha reta, LEDs tocáveis, detalhe da tarefa. */
+/** Linha do dia em blocos proporcionais: trabalho aparece como bloco,
+    não tarefa solta. Cor por tipo, largura = duração real. */
+type TipoBloco = 'treino' | 'g4' | 'boha' | 'clientes' | 'casa' | 'descanso' | 'outro'
+const ROTULO_TIPO: Record<TipoBloco, string> = {
+  treino: 'Treino', g4: 'G4', boha: 'Boha', clientes: 'Clientes',
+  casa: 'Casa', descanso: 'Descanso', outro: 'Outro',
+}
+function tipoDoBloco(titulo: string): TipoBloco {
+  const t = titulo.toLowerCase()
+  if (/treino|academia/.test(t)) return 'treino'
+  if (/g4|estud/.test(t)) return 'g4'
+  if (/boha/.test(t)) return 'boha'
+  if (/hosana|estrelar|aline|cliente|trabalho|grava/.test(t)) return 'clientes'
+  if (/descanso|telas fora|dormir|livre|folga/.test(t)) return 'descanso'
+  if (/café|cafe|almoço|almoco|jantar|comida|louça|louca|casa|deslocamento|banho/.test(t)) return 'casa'
+  return 'outro'
+}
+const minutosDe = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
+/** Duração: faixa explícita no título ("8h–14h") vence; senão até o próximo bloco. */
+function fimDoBloco(b: Bloco, proximo: Bloco | undefined): number {
+  const faixa = b.titulo.match(/(\d{1,2})h(?:(\d{2}))?\s*[–-]\s*(\d{1,2})h(?:(\d{2}))?/)
+  if (faixa) return Number(faixa[3]) * 60 + Number(faixa[4] ?? 0)
+  const ini = minutosDe(b.hora!)
+  if (proximo?.hora) return Math.max(ini + 20, minutosDe(proximo.hora))
+  return ini + 30
+}
+const fmtHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
 export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
+  const INI = 360, FIM = 1320 // 6h–22h
   const comHora = blocosHoje.filter((b) => b.hora).slice()
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const semHora = blocosHoje.length - comHora.length
   const [sel, setSel] = useState<string | null>(null)
-  const atual = comHora.find((b) => b.id === sel) ?? comHora.find((b) => !b.feito) ?? comHora[comHora.length - 1]
-  const pos = (hora: string) => {
-    const min = Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
-    return Math.max(0, Math.min(100, ((min - 360) / (1320 - 360)) * 100))
-  }
+  const segmentos = comHora.map((b, i) => {
+    const ini = Math.max(INI, minutosDe(b.hora!))
+    const fim = Math.min(FIM, Math.max(ini + 15, fimDoBloco(b, comHora[i + 1])))
+    return { bloco: b, ini, fim, tipo: tipoDoBloco(b.titulo) }
+  }).filter((s) => s.ini < FIM)
+  const atual = segmentos.find((s) => s.bloco.id === sel)
+    ?? segmentos.find((s) => !s.bloco.feito) ?? segmentos[segmentos.length - 1]
+  const agora = new Date()
+  const minAgora = agora.getHours() * 60 + agora.getMinutes()
+  const pct = (min: number) => ((min - INI) / (FIM - INI)) * 100
+  const tiposPresentes = [...new Set(segmentos.map((s) => s.tipo))]
   return (
     <div className="linha-dia">
-      <p className="linha-dia-titulo">Seu dia das 6h às 22h</p>
-      <div className="linha-dia-trilho">
-        {comHora.map((b) => (
-          <button
-            key={b.id}
-            data-sem-som
-            className="linha-dia-led"
-            data-verde={b.feito || undefined}
-            data-sel={atual?.id === b.id || undefined}
-            style={{ left: `${pos(b.hora!)}%` }}
-            onClick={() => { tocar('abrir'); setSel(b.id) }}
-            aria-label={`${b.hora!.slice(0, 5)} ${b.titulo}${b.feito ? ', feito' : ''}`}
-            aria-pressed={atual?.id === b.id}
-          />
-        ))}
+      <div className="linha-dia-topo">
+        <p className="linha-dia-titulo">Seu dia em blocos</p>
+        <span className="linha-dia-faixa">6h — 22h</span>
       </div>
-      <div className="linha-dia-escala" aria-hidden><span>6h</span><span>12h</span><span>18h</span><span>22h</span></div>
+      <div className="linha-dia-blocos" role="group" aria-label="Blocos do dia das 6h às 22h">
+        {segmentos.map(({ bloco: b, ini, fim, tipo }) => {
+          const largura = pct(fim) - pct(ini)
+          const dur = fim - ini
+          return (
+            <button
+              key={b.id}
+              data-sem-som
+              className="linha-dia-bloco"
+              data-tipo={tipo}
+              data-feito={b.feito || undefined}
+              data-sel={atual?.bloco.id === b.id || undefined}
+              style={{ left: `${pct(ini)}%`, width: `calc(${largura}% - 3px)` }}
+              onClick={() => { tocar('abrir'); setSel(b.id) }}
+              aria-label={`${fmtHora(ini)} às ${fmtHora(fim)} ${b.titulo}${b.feito ? ', feito' : ''}`}
+              aria-pressed={atual?.bloco.id === b.id}
+            >
+              {largura > 16 && <span className="linha-dia-bloco-nome">{ROTULO_TIPO[tipo]}{dur >= 120 ? ` · ${Math.round(dur / 60)}h` : ''}</span>}
+              {b.feito && largura > 7 && <span className="linha-dia-bloco-check" aria-hidden>✓</span>}
+            </button>
+          )
+        })}
+        {minAgora >= INI && minAgora <= FIM && (
+          <span className="linha-dia-agora" style={{ left: `${pct(minAgora)}%` }} aria-hidden><i /></span>
+        )}
+      </div>
+      <div className="linha-dia-escala" aria-hidden><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>22h</span></div>
+      {tiposPresentes.length > 1 && (
+        <div className="linha-dia-legenda" aria-hidden>
+          {tiposPresentes.map((t) => <span key={t}><i data-tipo={t} />{ROTULO_TIPO[t]}</span>)}
+        </div>
+      )}
       <p className="linha-dia-detalhe" role="status">
         {atual
-          ? `${atual.hora!.slice(0, 5)} · ${atual.titulo}${atual.feito ? ' — feito ✓' : ''}`
+          ? `${fmtHora(atual.ini)}–${fmtHora(atual.fim)} · ${atual.bloco.titulo}${atual.bloco.feito ? ' — feito ✓' : ''}`
           : 'Sem blocos com hora hoje.'}
         {semHora > 0 ? ` (+${semHora} sem hora)` : ''}
       </p>
