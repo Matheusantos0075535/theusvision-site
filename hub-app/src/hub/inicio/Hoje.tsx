@@ -90,6 +90,12 @@ const temaDe = (nome: string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-29-stories-corrigidos',
+    titulo: 'Novidade no Hub',
+    resumo: 'Stories corrigidos: avatarzinho no canto sem saltar por cima da foto, etiqueta sem sobrepor, badge reto e linha sem lotação. Só a novidade mais recente aparece.',
+    publicadaEm: '2026-12-29T22:13:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-29-plano-stories',
     titulo: 'Novidade no Hub',
     resumo: 'Plano de notificações de story na linha pra tu aprovar: bom dia, clientes, treino, jantar, boa noite, resumo da semana e mais. Cada um com horário e exemplo.',
@@ -291,8 +297,9 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   const stories = useMemo<Story[]>(() => {
     const lista: Story[] = []
     // Novidade da última atualização (24h), com resuminho do que mudou.
-    for (const n of NOVIDADES) {
-      if (Date.now() - new Date(n.publicadaEm).getTime() < 24 * 3600_000) {
+    const ultimaNovidade = NOVIDADES.find((n) => Date.now() - new Date(n.publicadaEm).getTime() < 24 * 3600_000)
+    for (const n of ultimaNovidade ? [ultimaNovidade] : []) {
+      if (true) {
         lista.push({
           id: n.id,
           titulo: n.titulo,
@@ -424,7 +431,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
 
   if (!storiesOrdenados.length) return null
   const avancar = () => {
-    if (atual) marcarVisto(atual.id)
+    if (atual && !atual.proxima) marcarVisto(atual.id)
     tocar('abrir')
     setMenuAberto(false); setErroSalvar(false)
     setAberto((i) => (i == null || i + 1 >= storiesOrdenados.length ? null : i + 1))
@@ -438,7 +445,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     // Story só avisa: botão é sempre Entendi. Marcar feito é no plano.
     if (!atual) return
     tocar('fechar')
-    marcarVisto(atual.id)
+    if (!atual.proxima) marcarVisto(atual.id)
     setMenuAberto(false); setErroSalvar(false)
     setAberto((i) => (i == null || i + 1 >= storiesOrdenados.length ? null : i + 1))
   }
@@ -483,13 +490,13 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     <>
       <section className="stories-linha" aria-label="Stories do dia">
         {storiesOrdenados.map((s, i) => (
-          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={vistos[s.id] ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
+          <button key={s.id} data-sem-som className="story-circulo" data-tipo={s.tipo} data-visto={vistos[s.id] && !s.proxima ? true : undefined} data-concluido={s.tipo === 'feito' && !s.confirmacao ? true : undefined} onClick={() => { tocar('abrir'); if (!s.proxima) marcarVisto(s.id); setAberto(i); setMenuAberto(false); setErroSalvar(false) }} aria-label={s.proxima ? `Próxima ação pendente: ${s.titulo}` : s.titulo}>
             <span className="story-anel2">
               {(() => { const tema = [...TEMAS, ...TEMAS_GENERICOS].find((x) => x.chaves[0] === s.tema); const Icone = tema?.icone; return tema?.imagem
-                ? <img src={tema.imagem} alt="" />
+                ? <img className="story-foto" src={tema.imagem} alt="" />
                 : Icone
                 ? <span className="story-tema" style={{ background: `radial-gradient(circle at 35% 30%, ${tema.cor}, #150b3d 130%)` }}><Icone aria-hidden /></span>
-                : <img src={s.carinha} alt="" /> })()}
+                : <img className="story-foto" src={s.carinha} alt="" /> })()}
               <img className="story-avatar" src={s.carinha} alt="" aria-hidden />
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
               {s.hora && <span className="story-hora">{s.hora}</span>}
