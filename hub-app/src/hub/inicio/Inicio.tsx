@@ -61,7 +61,10 @@ export function Inicio() {
   const numeroDoDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', timeZone: 'America/Sao_Paulo' }).format(agora)
   const horaAgora = horaBrasilia(agora)
 
+  const [diaSel, setDiaSel] = useState(hoje)
+  useEffect(() => { setDiaSel(hoje) }, [hoje])
   const filaHoje = (blocos ?? []).filter((b) => b.dia === hoje)
+  const filaDiaSel = (blocos ?? []).filter((b) => b.dia === diaSel)
   const feitosHoje = filaHoje.filter((b) => b.feito).length
   const pctDia = filaHoje.length ? Math.round((feitosHoje / filaHoje.length) * 100) : 0
   // Próxima ação: só pendente futuro (hora ainda não passou) e nunca
@@ -71,6 +74,10 @@ export function Inicio() {
   const futuros = pendentes.filter((b) => b.hora && b.hora.slice(0, 5) > horaAgora)
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const proximo = futuros[0] ?? pendentes.find((b) => !b.hora)
+  const pendentesSel = filaDiaSel.filter((b) => !b.feito && b.cor !== 'azul' && !ehTarefaCliente(b))
+    .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
+  const proximaSel = diaSel === hoje ? (proximo ?? null) : (pendentesSel[0] ?? null)
+  const verPlano = () => document.getElementById('plano-do-dia')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const estadoSemProxima = !blocos || erro
     ? null
     : filaHoje.length === 0
@@ -117,7 +124,7 @@ export function Inicio() {
           ) : estadoSemProxima ? (
             <p className="next-estado">{estadoSemProxima}</p>
           ) : null}
-          {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosHoje={filaHoje} /></>}
+          {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosDia={filaDiaSel} dia={diaSel} hoje={hoje} proxima={proximaSel} onVerPlano={verPlano} /></>}
         </section>
         {erro && (
           <div className="hoje-erro" role="alert">
@@ -142,7 +149,7 @@ export function Inicio() {
             <span className="sub">{dnsmk.linha}</span>
           </Link>
         </div>
-        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} />}
+        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} />}
         {blocos && !erro && <SemanaMes blocos={blocos} hoje={hoje} adicionar={adicionar} remover={remover} />}
       </main>
       <BarraInferior />

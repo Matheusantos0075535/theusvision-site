@@ -109,6 +109,18 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-stories-adicionado-ao-plano',
+    titulo: 'Novidade no Hub',
+    resumo: 'Story de confirmação sem jargão: saiu o "Colocado" que não explicava nada. Agora o círculo diz "No plano", a etiqueta diz "Adicionado ao teu plano" e o texto explica o dia e a hora em que a tarefa entrou, deixando claro que é só confirmação.',
+    publicadaEm: '2026-12-30T22:36:00-03:00',
+  },
+  {
+    id: 'novidade-2026-12-30-trabalho-padrao-resumo',
+    titulo: 'Novidade no Hub',
+    resumo: 'Trabalho de janeiro padronizado enquanto a escala não decide: Bloco 1 das 9h às 12h, almoço ao meio-dia e Bloco 2 das 14h às 18h, sem fragmentos. O cartão virou Resumo do dia, com próxima tarefa, botão Ver plano e gráfico que acompanha o dia escolhido no Plano do dia.',
+    publicadaEm: '2026-12-30T22:35:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-plano-navegavel',
     titulo: 'Novidade no Hub',
     resumo: 'Plano do dia navegável: setas pra avançar e voltar de dia, toque na data pra pular direto pro dia que tu quer, e botão Hoje pra voltar. Adiar agora empurra um dia a partir do dia do bloco.',
@@ -444,7 +456,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       id: b.id,
       titulo: b.titulo,
       // Neutro: nada de inventar "preparado pra aprovar".
-      subtitulo: tipo === 'feito' ? 'Feito ✓' : b.cor === 'laranja' && !b.hora ? `Colocado no teu dia${horaPostado(b) ? ` · jogado às ${horaPostado(b)}` : ''}` : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Hoje',
+      subtitulo: tipo === 'feito' ? 'Feito ✓' : b.cor === 'laranja' && !b.hora ? `Adicionado ao teu plano de hoje${horaPostado(b) ? ` · entrou às ${horaPostado(b)}` : ''}` : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Hoje',
       tipo,
       badge: badgeDe(tipo),
       rotulo,
@@ -478,7 +490,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       .sort((a, b) => a.dia!.localeCompare(b.dia!) || a.ordem - b.ordem)
     const deConfirmacao = (b: Bloco): Story => ({
       ...deBloco(b, 'feito', `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`),
-      subtitulo: `Colocado no teu dia · ${DIAS[diaDaSemana(b.dia!)]} ${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}${b.hora ? ` às ${b.hora.slice(0, 5)}` : ''}${horaPostado(b) ? ` · jogado às ${horaPostado(b)}` : ''}`,
+      subtitulo: `Adicionado ao teu plano: ${DIAS[diaDaSemana(b.dia!)]} ${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}${b.hora ? ` às ${b.hora.slice(0, 5)}` : ''}. Só confirmação — nada pra fazer agora.${horaPostado(b) ? ` Entrou às ${horaPostado(b)}.` : ''}`,
       hora: horaPostado(b) ?? `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`,
       id: `confirmacao-${b.id}`,
       confirmacao: true,
@@ -631,7 +643,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     setErroSalvar(false)
   }
   const podeSalvar = Boolean(atual && !atual.agrupados && (atual.bloco || atual.info))
-  const etiquetaAtual = !atual ? '' : atual.proxima ? 'PRÓXIMA AÇÃO' : atual.confirmacao ? 'COLOCADO ✓' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' ? 'FEITO ✓' : 'SÓ PRA SABER'
+  const etiquetaAtual = !atual ? '' : atual.proxima ? 'PRÓXIMA AÇÃO' : atual.confirmacao ? 'ADICIONADO AO TEU PLANO ✓' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' ? 'FEITO ✓' : 'SÓ PRA SABER'
   // Caixa só entra com conteúdo próprio (infográfico, lista ou frase
   // diferente do subtítulo). Aviso/novidade/confirmação sem infográfico
   // repetia o subtítulo palavra por palavra — nesses, sem caixa.
@@ -653,7 +665,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
               <em aria-hidden data-forma={s.tipo}>{s.badge}</em>
               {s.hora && <span className="story-hora">{s.hora}</span>}
             </span>
-            <small>{s.rotuloCurto ?? (s.proxima ? 'Próxima ação' : s.confirmacao ? 'Colocado' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito ✓' : 'Aviso')}</small>
+            <small>{s.rotuloCurto ?? (s.proxima ? 'Próxima ação' : s.confirmacao ? 'No plano' : s.tipo === 'acao' ? 'Tua ação' : s.tipo === 'feito' ? 'Feito ✓' : 'Aviso')}</small>
           </button>
         ))}
       </section>
@@ -892,9 +904,9 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrab
  *  Dentro dele, as tarefas dos clientes daquele período viram subtarefas:
  *  o checklist do bloco + tarefas de cliente com hora dentro da janela. */
 const ehBlocoTrabalho = (b: Bloco) =>
-  !!b.hora && /(boha|hosana \+ estrelar|clientes|trabalho)/i.test(b.titulo)
+  !!b.hora && /^(trabalho\b|clientes\b|hosana \+ estrelar\b|boha .*· 6h\b)/i.test(b.titulo)
 export const ehTarefaCliente = (b: Bloco) =>
-  !ehBlocoTrabalho(b) && /(boha|estrelar|aline|hosana)/i.test(b.titulo)
+  !ehBlocoTrabalho(b) && /(boha|estrelar|aline|hosana|tha[ií]s)/i.test(b.titulo)
 const minutosHora = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
 /** Janela do bloco: faixa explícita no título ("8h–14h") ou até o próximo bloco. */
 const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
@@ -907,10 +919,12 @@ const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
   return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
 }
 
-export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, mover }: {
+export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
+  diaSel: string
+  setDiaSel: (dia: string | ((atual: string) => string)) => void
   marcar: (id: string, f: boolean) => Promise<boolean>
   marcarSubtarefa: (blocoId: string, itemId: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
@@ -918,8 +932,6 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, m
   const { mostrar, elemento } = useDesfazer()
   // Navegação do plano: avança/volta de dia e pula direto pra data que
   // ele quer. Virada do dia volta pra hoje.
-  const [diaSel, setDiaSel] = useState(hoje)
-  useEffect(() => { setDiaSel(hoje) }, [hoje])
   const irDia = (n: number) => { tocar('abrir'); setDiaSel((d) => somarDias(d, n)) }
   const rotuloDia = diaSel === hoje ? 'Hoje'
     : diaSel === somarDias(hoje, 1) ? 'Amanhã'
@@ -979,7 +991,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, m
     }
   }
   return (
-    <section className="plano-dia" aria-label={`Plano do dia: ${rotuloDia} ${diaSel.slice(8)}/${diaSel.slice(5, 7)}`}>
+    <section id="plano-do-dia" className="plano-dia" aria-label={`Plano do dia: ${rotuloDia} ${diaSel.slice(8)}/${diaSel.slice(5, 7)}`}>
       <div className="plano-cabeca">
         <h2>Plano do dia</h2>
         <div className="plano-nav" role="group" aria-label="Navegar pelos dias do plano">
@@ -1123,22 +1135,27 @@ function fimDoBloco(b: Bloco, proximo: Bloco | undefined): number {
 }
 const fmtHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
-export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
-  const INI = 0, FIM = 1440 // 24h: sono e livre também aparecem
-  // Cartão 24h mostra bloco, não tarefa de cliente: ela vive dentro do bloco.
-  const comHora = blocosHoje.filter((b) => b.hora && !ehTarefaCliente(b)).slice()
+export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
+  blocosDia: Bloco[]
+  dia: string
+  hoje: string
+  proxima: Bloco | null
+  onVerPlano: () => void
+}) {
+  const INI = 0, FIM = 1440
+  // Resumo mostra bloco, nunca tarefa específica de cliente: ela mora dentro.
+  const comHora = blocosDia.filter((b) => b.hora && !ehTarefaCliente(b)).slice()
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const [sel, setSel] = useState<string | null>(null)
+  useEffect(() => { setSel(null) }, [dia])
   type Seg = { chave: string; titulo: string; ini: number; fim: number; tipo: TipoBloco; feito: boolean }
   const reais: Seg[] = comHora.map((b, i) => {
     const ini = Math.max(INI, minutosDe(b.hora!))
     let fim = Math.min(FIM, Math.max(ini + 15, fimDoBloco(b, comHora[i + 1])))
-    const tipo = tipoDoBloco(b.titulo)
-    if (tipo === 'sono') fim = FIM // dormir fecha o dia
+    const tipo: TipoBloco = ehBlocoTrabalho(b) || /fechar o trabalho/i.test(b.titulo) ? 'clientes' : tipoDoBloco(b.titulo)
+    if (tipo === 'sono') fim = FIM
     return { chave: b.id, titulo: b.titulo, ini, fim, tipo, feito: b.feito }
   }).filter((x) => x.ini < FIM)
-  // Preenche os buracos: antes do primeiro bloco é sono, entre blocos é
-  // livre, depois do último é livre até meia-noite. 24h sem buraco.
   const segmentos: Seg[] = []
   let cursor = INI
   for (const seg of reais) {
@@ -1146,11 +1163,10 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
       const tipo: TipoBloco = cursor === INI ? 'sono' : 'livre'
       segmentos.push({ chave: `gap-${cursor}`, titulo: tipo === 'sono' ? 'Sono' : 'Tempo livre', ini: cursor, fim: seg.ini, tipo, feito: false })
     }
-    segmentos.push(seg)
+    if (seg.fim > cursor) segmentos.push({ ...seg, ini: Math.max(seg.ini, cursor) })
     cursor = Math.max(cursor, seg.fim)
   }
   if (cursor < FIM) segmentos.push({ chave: `gap-${cursor}`, titulo: 'Tempo livre', ini: cursor, fim: FIM, tipo: 'livre', feito: false })
-  // Funde vizinhos do mesmo tipo: menos fatias, nada de texto cortado.
   for (let i = segmentos.length - 1; i > 0; i--) {
     if (segmentos[i].tipo === segmentos[i - 1].tipo && segmentos[i].feito === segmentos[i - 1].feito && segmentos[i].ini <= segmentos[i - 1].fim) {
       segmentos[i - 1].fim = Math.max(segmentos[i - 1].fim, segmentos[i].fim)
@@ -1159,30 +1175,44 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
   }
   const agora = new Date()
   const minAgora = agora.getHours() * 60 + agora.getMinutes()
+  const ehHoje = dia === hoje
   const atual = segmentos.find((x) => x.chave === sel)
-    ?? segmentos.find((x) => minAgora >= x.ini && minAgora < x.fim) ?? segmentos[0]
+    ?? (ehHoje ? segmentos.find((x) => minAgora >= x.ini && minAgora < x.fim) : undefined)
+    ?? segmentos.find((x) => x.tipo === 'clientes' || x.tipo === 'boha')
+    ?? segmentos[0]
   const pct = (min: number) => ((min - INI) / (FIM - INI)) * 100
-  // Óbvio: quanto tempo de trabalho de manhã e de tarde.
-  const trabalho = segmentos.filter((x) => x.tipo === 'boha' || x.tipo === 'clientes')
-  const minManha = trabalho.reduce((acc, x) => acc + Math.max(0, Math.min(x.fim, 720) - x.ini), 0)
-  const minTarde = trabalho.reduce((acc, x) => acc + Math.max(0, x.fim - Math.max(x.ini, 720)), 0)
-  const fmtDur = (min: number) => min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}` : `${min}min`
-  const faixaTrabalho = (antes: boolean) => {
-    const partes = trabalho
-      .map((x) => ({ ini: antes ? x.ini : Math.max(x.ini, 720), fim: antes ? Math.min(x.fim, 720) : x.fim }))
-      .filter((x) => x.fim > x.ini)
-    return partes.length ? partes.map((x) => `${fmtHora(x.ini)}–${fmtHora(x.fim)}`).join(' · ') : 'sem bloco'
+  // Uma faixa por bloco contínuo: 9h–12h, nunca 9h–11h · 11h–12h.
+  const faixas: { ini: number; fim: number }[] = []
+  for (const x of segmentos.filter((x) => x.tipo === 'clientes' || x.tipo === 'boha')) {
+    const ultima = faixas[faixas.length - 1]
+    if (ultima && x.ini <= ultima.fim) ultima.fim = Math.max(ultima.fim, x.fim)
+    else faixas.push({ ini: x.ini, fim: x.fim })
   }
+  const fmtFaixa = (min: number) => min % 60 === 0 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+  const rotuloDia = ehHoje ? 'Hoje'
+    : dia === somarDias(hoje, 1) ? 'Amanhã'
+    : dia === somarDias(hoje, -1) ? 'Ontem'
+    : DIAS[diaDaSemana(dia)]
   return (
     <div className="linha-dia">
       <div className="linha-dia-topo">
-        <p className="linha-dia-titulo">Seu dia em 24h</p>
+        <p className="linha-dia-titulo">Resumo do dia · {rotuloDia} {dia.slice(8)}/{dia.slice(5, 7)}</p>
+        <button data-sem-som type="button" className="linha-dia-ver-plano" onClick={onVerPlano}>Ver plano</button>
       </div>
-      <p className="linha-dia-trabalho-linha">Trabalho · manhã <b>{fmtDur(minManha)}</b> <small>{faixaTrabalho(true)}</small> · tarde <b>{fmtDur(minTarde)}</b> <small>{faixaTrabalho(false)}</small></p>
-      <div className="linha-dia-blocos" role="group" aria-label="Blocos do dia em 24 horas">
+      <p className="linha-dia-resumo">
+        {faixas.length
+          ? <>Trabalho <b>{faixas.map((x) => `${fmtFaixa(x.ini)}–${fmtFaixa(x.fim)}`).join(' · ')}</b></>
+          : 'Sem bloco de trabalho neste dia.'}
+      </p>
+      <p className="linha-dia-proxima">
+        {proxima
+          ? <>Próxima: <b>{proxima.hora ? `${proxima.hora.slice(0, 5)} · ` : ''}{proxima.titulo}</b></>
+          : blocosDia.length && blocosDia.every((b) => b.feito) ? 'Tudo feito ✓' : 'Nada pendente neste dia.'}
+      </p>
+      <div className="linha-dia-blocos" role="group" aria-label={`Resumo de ${rotuloDia} ${dia.slice(8)}/${dia.slice(5, 7)} em 24 horas`}>
         {segmentos.map(({ chave, titulo, ini, fim, tipo, feito }) => {
           const largura = pct(fim) - pct(ini)
-          const dur = fim - ini
+          const nome = tipo === 'clientes' || tipo === 'boha' ? 'Trabalho' : ROTULO_TIPO[tipo]
           return (
             <button
               key={chave}
@@ -1196,18 +1226,15 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
               aria-label={`${fmtHora(ini)} às ${fmtHora(fim)} ${titulo}${feito ? ', feito' : ''}`}
               aria-pressed={atual?.chave === chave}
             >
-              {largura > 16 && <span className="linha-dia-bloco-nome">{ROTULO_TIPO[tipo]}{(tipo === 'boha' || tipo === 'clientes') && dur >= 60 ? ` ${fmtDur(dur)}` : dur >= 120 ? ` · ${Math.round(dur / 60)}h` : ''}</span>}
-              {feito && largura > 10 && <span className="linha-dia-bloco-check" aria-hidden>✓</span>}
+              {largura > 15 && <span className="linha-dia-bloco-nome">{nome}{feito ? ' ✓' : ''}</span>}
             </button>
           )
         })}
-        <span className="linha-dia-agora" style={{ left: `${pct(minAgora)}%` }} aria-hidden><i /></span>
+        {ehHoje && <span className="linha-dia-agora" style={{ left: `${pct(minAgora)}%` }} aria-hidden><i /></span>}
       </div>
       <div className="linha-dia-escala" aria-hidden><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
       <p className="linha-dia-detalhe" role="status">
-        {atual
-          ? `${fmtHora(atual.ini)}–${fmtHora(atual.fim)} · ${atual.titulo}${atual.feito ? ' — feito ✓' : ''}`
-          : 'Sem blocos com hora hoje.'}
+        {atual ? `${fmtHora(atual.ini)}–${fmtHora(atual.fim)} · ${atual.titulo}${atual.feito ? ' — feito ✓' : ''}` : 'Sem blocos com hora neste dia.'}
       </p>
     </div>
   )
