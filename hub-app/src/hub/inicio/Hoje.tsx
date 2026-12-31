@@ -429,6 +429,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-31-stories-traco-chernobyl',
+    titulo: 'Novidade no Hub',
+    resumo: 'Os stories agora usam o traço do vídeo de Chernobyl que tu curtiu: ilustração desenhada à mão, tinta escura, azul de noite com luz laranja de brasa. Os oito temas refeitos nesse estilo — treino, finanças, casa, conteúdo, dieta, trabalho, sono e estudo. Story expira em 24h, imagem não acumula no banco.',
+    publicadaEm: '2026-12-31T02:25:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-31-trabalho-lapidado',
     titulo: 'Novidade no Hub',
     resumo: 'Trabalho lapidado no mesmo capricho da dispensa: cada cliente com sua cor de identidade tingindo a caixinha (Boha amarelo, Estrelar rosa, Hosana dourado, Thaís verde-azulado), chip de pendentes, barrinha de progresso do cliente, emoji pelo tipo de tarefa — gravar, postar, campanha, arte — e chip de data colorido: hoje laranja, atrasada vermelha, sem data amarela. Feita fica branco-esverdeada igual à Dieta. Funcional igual, só mais bonito de olhar e mais rápido de ler.',
