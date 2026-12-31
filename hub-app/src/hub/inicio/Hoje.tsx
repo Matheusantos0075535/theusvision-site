@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-dieta-manual',
+    titulo: 'Novidade no Hub',
+    resumo: 'Dieta agora tem adição manual: tu mesmo coloca item na despensa e refeição de hoje (com hora, se quiser) direto na tela, sem precisar falar no chat. Falar comigo continua funcionando do mesmo jeito.',
+    publicadaEm: '2026-12-30T22:40:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-stories-adicionado-ao-plano',
     titulo: 'Novidade no Hub',
     resumo: 'Story de confirmação sem jargão: saiu o "Colocado" que não explicava nada. Agora o círculo diz "No plano", a etiqueta diz "Adicionado ao teu plano" e o texto explica o dia e a hora em que a tarefa entrou, deixando claro que é só confirmação.',
