@@ -404,3 +404,20 @@
 .editor-obs textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(21,2,64,.25);border-radius:14px;background:#fff;color:#150240;font:inherit;font-weight:700;font-size:15px;resize:vertical}
 .editor-obs button{justify-self:start;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--orange);color:#241100;font-weight:900;font-size:14.5px;cursor:pointer}
 .editor-obs button:disabled{opacity:.45;cursor:default}
+
+/* Editor dentro do bloco SUTIL (30/12): sem caixão pesado no card —
+   lista leve, campo discreto, observação de uma linha. */
+.editor-dentro{gap:5px;padding:2px 0 2px 10px;border-left:2px solid rgba(21,2,64,.12)}
+.plano-subs{gap:3px}
+.plano-sub{min-height:38px;padding:5px 9px;border:0;border-radius:10px;background:rgba(21,2,64,.05);font-size:14px;font-weight:750;gap:8px}
+.plano-sub-caixa{width:19px;height:19px;border-radius:6px;border-width:1.5px}
+.plano-sub-remover{width:36px;min-height:38px;border:0;border-radius:10px;background:none;opacity:.65}
+.plano-sub-vazio{padding:2px 4px;border:0;font-size:13px;opacity:.55}
+.plano-sub-add{gap:5px}
+.plano-sub-add input{min-height:38px;padding:0 11px;border:1px dashed rgba(21,2,64,.28);border-radius:10px;background:transparent;font-size:14px}
+.plano-sub-add button{min-height:38px;min-width:38px;padding:0 10px;border-radius:10px;font-size:17px}
+.editor-obs{gap:2px}
+.editor-obs label{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.5}
+.editor-obs textarea{padding:6px 10px;border:1px dashed rgba(21,2,64,.22);border-radius:10px;background:transparent;font-size:14px}
+.editor-obs button{min-height:32px;padding:0 8px;background:none;color:inherit;font-size:13px;font-weight:850;opacity:.75;text-decoration:underline;text-underline-offset:3px}
+.plano-sub-toggle{min-height:34px;font-size:13px;opacity:.65}

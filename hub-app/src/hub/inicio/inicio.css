@@ -220,3 +220,45 @@ li[data-feito] { color: var(--texto-2); }
 .dia-item-editor .editor-obs label{color:#fff}
 .dia-item-editor .editor-obs textarea{background:rgba(7,1,19,.55);border-color:rgba(196,181,253,.3);color:#fff}
 .dia-item-editor .plano-sub-remover{border-color:rgba(255,180,180,.4);color:#ffb4b4}
+
+/* Carrossel leve no celular (30/12): cartão mais estreito (vizinhos
+   aparecem dos lados), sem rolagem interna prendendo o dedo, sem
+   snap-stop travando o arrasto. */
+.semana-carrossel{scroll-padding-inline:calc(50% - min(39vw,150px));padding:4px calc(50% - min(39vw,150px)) 10px;gap:10px}
+.semana-cartao{flex:0 0 min(78vw,300px);scroll-snap-stop:normal;min-height:0;contain:layout style}
+.dia-itens{max-height:none;overflow:visible}
+.dia-item-editor .editor-dentro{border-left-color:rgba(196,181,253,.25)}
+.dia-item-editor .plano-sub{background:rgba(255,255,255,.05)}
+.dia-item-editor .plano-sub-add input{border-color:rgba(196,181,253,.35);color:#fff}
+.dia-item-editor .editor-obs textarea{background:transparent;border-color:rgba(196,181,253,.3)}
+.dia-item-editor .editor-obs button{color:#ffd9a0}
+
+/* Ano inteiro (30/12): a vista mais importante — 12 meses interativos. */
+.ano-inteiro{display:grid;gap:12px}
+.ano-resumo{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;color:var(--texto-2);font-size:13.5px;font-weight:750;align-items:center}
+.ano-resumo b{color:#fff;font-size:16px}
+.ano-legenda{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:12px}
+.ano-legenda i{width:11px;height:11px;border-radius:4px;display:inline-block}
+.ano-legenda i[data-nivel='0']{background:rgba(22,101,52,.45)}
+.ano-legenda i[data-nivel='2']{background:rgba(255,159,17,.75)}
+.ano-legenda i[data-hoje]{background:#ffa028;box-shadow:0 0 0 2px #fff inset}
+.ano-grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:720px){.ano-grade{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.ano-grade{grid-template-columns:repeat(4,1fr)}}
+.ano-mes{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid rgba(196,181,253,.18);border-radius:18px;background:rgba(21,2,64,.45)}
+.ano-mes[data-atual]{border-color:rgba(255,160,40,.75)}
+.ano-mes[data-selecionado]{background:rgba(124,92,255,.16);border-color:rgba(196,180,255,.7)}
+.ano-mes-cabeca{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:2px;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer;text-transform:capitalize}
+.ano-mes-cabeca strong{font-size:16.5px}
+.ano-mes-cabeca small{color:var(--texto-2);font-size:11.5px;font-weight:800;text-transform:none;white-space:nowrap}
+.ano-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.ano-dow{text-align:center;color:var(--texto-2);font-size:10px;font-weight:850;text-transform:uppercase}
+.ano-dia{aspect-ratio:1;min-height:24px;padding:0;border:0;border-radius:7px;background:rgba(22,101,52,.35);color:#dcfce7;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;display:grid;place-items:center}
+.ano-dia[data-nivel='1']{background:rgba(255,159,17,.28);color:#fff}
+.ano-dia[data-nivel='2']{background:rgba(255,159,17,.55);color:#241100}
+.ano-dia[data-nivel='3']{background:#ffa028;color:#241100}
+.ano-dia[data-tudo-feito]{background:rgba(74,222,128,.55);color:#052e16}
+.ano-dia[data-passado]{opacity:.45}
+.ano-dia[data-hoje]{background:#ffa028;color:#241100;box-shadow:0 0 0 2px #fff inset;opacity:1}
+.ano-dia[data-aberto]{box-shadow:0 0 0 2px #c4b4ff inset;opacity:1}
+.ano-dia:active{transform:scale(.92)}

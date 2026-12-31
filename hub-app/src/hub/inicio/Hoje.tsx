@@ -301,6 +301,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-ano-inteiro-carrossel-leve',
+    titulo: 'Novidade no Hub',
+    resumo: 'Planejamento ganhou a visão Ano: os 12 meses de uma vez, cada um com resuminho e mini calendário — toca num dia e abre ele no Mês, toca no nome do mês e entra nele. Os dados agora carregam o ano inteiro, não só três meses. O carrossel da Semana ficou leve no celular, sem travar nem rolar por dentro do cartão, e o editor do que vai dentro do bloco ficou sutil, sem pesar no card.',
+    publicadaEm: '2026-12-30T23:35:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-dentro-do-bloco-observacao',
     titulo: 'Novidade no Hub',
     resumo: 'Agora tu clica em qualquer bloco ou tarefa — no Plano do dia, na Semana ou no Mês — e coloca o que vai ter dentro dele e uma observação, na mão, sem depender de mim. Sobe pro Plano do dia na hora, porque é a mesma fonte que eu leio. E varrer chão, passar pano e café virou Casa, não Alimentação.',
@@ -574,17 +580,32 @@ export function useBlocos() {
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(null)
   const carregar = useCallback(async () => {
     setAtualizando(true)
-    const ini = `${hoje.slice(0, 8)}01`
-    const [b, e] = await Promise.all([
-      supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas, checklist, criado_em').or(`dia.is.null,and(dia.gte.${somarDias(ini, -31)},dia.lte.${somarDias(ini, 92)})`).order('dia').order('ordem'),
-      supabase.from('dia_etiquetas').select('id, nome'),
-    ])
-    if (b.error) {
+    // Ano inteiro (decisão 2026-12-30): do 1º de janeiro deste ano ao
+    // 31 de dezembro do ano que vem — a visão Ano é a mais importante
+    // do planejamento. Paginado de 1000 em 1000 pra não truncar.
+    const ano = Number(hoje.slice(0, 4))
+    const de = `${ano}-01-01`
+    const ate = `${ano + 1}-12-31`
+    const buscarAno = async (): Promise<{ dados: Bloco[]; erro: boolean }> => {
+      const todos: Bloco[] = []
+      for (let pagina = 0; ; pagina++) {
+        const b = await supabase.from('dia_blocos')
+          .select('id, titulo, hora, dia, ordem, feito, cor, etiquetas, checklist, criado_em')
+          .or(`dia.is.null,and(dia.gte.${de},dia.lte.${ate})`)
+          .order('dia').order('ordem')
+          .range(pagina * 1000, pagina * 1000 + 999)
+        if (b.error) return { dados: todos, erro: true }
+        todos.push(...(b.data as Bloco[]))
+        if ((b.data as Bloco[]).length < 1000) return { dados: todos, erro: false }
+      }
+    }
+    const [b, e] = await Promise.all([buscarAno(), supabase.from('dia_etiquetas').select('id, nome')])
+    if (b.erro) {
       setErro(true)
       setBlocos((atual) => atual ?? [])
     } else {
       setErro(false)
-      setBlocos((b.data as Bloco[]).map((x) => ({ ...x, etiquetas: x.etiquetas ?? [], checklist: Array.isArray(x.checklist) ? x.checklist : [] })))
+      setBlocos(b.dados.map((x) => ({ ...x, etiquetas: x.etiquetas ?? [], checklist: Array.isArray(x.checklist) ? x.checklist : [] })))
       setUltimaAtualizacao(new Date())
     }
     if (!e.error) setEtiquetas(e.data as Etiqueta[])
@@ -1188,33 +1209,33 @@ export function EditorDentro({ b, subsExtra, inserirSubtarefa, marcarSubtarefa, 
           {(subsExtra ?? []).map(linhaSub)}
         </ul>
       ) : (
-        <p className="plano-sub-vazio">Nada dentro ainda — escreve abaixo o que vai ter neste bloco.</p>
+        <p className="plano-sub-vazio">Nada dentro ainda.</p>
       )}
       <span className="plano-sub-add">
         <input
           value={novoTexto}
           onChange={(e) => setNovoTexto(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void adicionar() } }}
-          placeholder="O que vai ter dentro deste bloco?"
+          placeholder="+ adicionar dentro…"
           aria-label={`Adicionar o que vai ter dentro de: ${b.titulo}`}
           enterKeyHint="done"
         />
         <button data-sem-som type="button" disabled={!novoTexto.trim() || enviando} onClick={() => void adicionar()}>
-          Adicionar
+          +
         </button>
       </span>
       <span className="editor-obs">
-        <label htmlFor={`obs-${b.id}`}>📝 Observação</label>
+        <label htmlFor={`obs-${b.id}`}>observação</label>
         <textarea
           id={`obs-${b.id}`}
           value={obs}
           onChange={(e) => setObs(e.target.value)}
-          placeholder="Alguma observação sobre este bloco…"
+          placeholder="observação…"
           aria-label={`Observação de: ${b.titulo}`}
-          rows={2}
+          rows={1}
         />
         <button data-sem-som type="button" disabled={salvandoObs || obs.trim() === obsSalva} onClick={() => void gravarObs()}>
-          {salvandoObs ? 'Salvando…' : obsSalva && !obs.trim() ? 'Apagar observação' : 'Salvar observação'}
+          {salvandoObs ? 'salvando…' : obsSalva && !obs.trim() ? 'apagar' : 'salvar'}
         </button>
       </span>
     </span>
@@ -1350,9 +1371,9 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostr
             return (
               <>
                 <button data-sem-som type="button" className="plano-sub-toggle" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
-                  <ChevronDown aria-hidden size={18} style={{ transform: aberto ? 'rotate(180deg)' : undefined }} />
-                  {total > 0 ? `${feitosDentro}/${total} dentro do bloco` : 'Colocar o que vai ter dentro'}
-                  {observacaoDe(b) ? ' · 📝 observação' : ''}
+                  <ChevronDown aria-hidden size={15} style={{ transform: aberto ? 'rotate(180deg)' : undefined }} />
+                  {total > 0 ? `${feitosDentro}/${total} dentro` : '+ dentro'}
+                  {observacaoDe(b) ? ' · 📝' : ''}
                 </button>
                 {aberto && (
                   <>
@@ -1783,6 +1804,77 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
   )
 }
 
+/** Ano inteiro (30/12, a vista mais importante): 12 meses de uma vez,
+ *  cada um com resuminho e mini calendário. Toca no nome do mês pra
+ *  entrar nele; toca num dia pra abrir o dia no Mês. Intensidade do
+ *  dia = quanta coisa tem; verdinho = livre; laranja = hoje. */
+function AnoInteiro({ ano, hoje, diaSel, doDia, rotulo, abrirMes, abrirDia }: {
+  ano: number
+  hoje: string
+  diaSel: string
+  doDia: (d: string) => Bloco[]
+  rotulo: (d: string) => string
+  abrirMes: (mes: string) => void
+  abrirDia: (d: string) => void
+}) {
+  const meses = Array.from({ length: 12 }, (_, m) => {
+    const mes = `${ano}-${String(m + 1).padStart(2, '0')}`
+    const totalDias = new Date(ano, m + 1, 0).getDate()
+    const dias = Array.from({ length: totalDias }, (_, i) => `${mes}-${String(i + 1).padStart(2, '0')}`)
+    const itens = dias.reduce((soma, d) => soma + doDia(d).length, 0)
+    const feitos = dias.reduce((soma, d) => soma + doDia(d).filter((b) => b.feito).length, 0)
+    const diasComAlgo = dias.filter((d) => doDia(d).length > 0).length
+    return { mes, nome: nomeMesDe(mes), primeiroDow: diaDaSemana(`${mes}-01`), dias, itens, feitos, diasComAlgo }
+  })
+  const totalItens = meses.reduce((soma, m) => soma + m.itens, 0)
+  const totalFeitos = meses.reduce((soma, m) => soma + m.feitos, 0)
+  const pct = totalItens ? Math.round((totalFeitos / totalItens) * 100) : 0
+  const mesMaisCheio = meses.reduce((a, b) => (b.itens > a.itens ? b : a), meses[0])
+  return (
+    <div className="ano-inteiro">
+      <p className="ano-resumo">
+        <span><b>{totalItens}</b> itens no ano</span>
+        <span><b>{pct}%</b> feitos</span>
+        {mesMaisCheio.itens > 0 && <span>mês mais cheio: <b>{mesMaisCheio.nome}</b> ({mesMaisCheio.itens})</span>}
+        <span className="ano-legenda"><i data-nivel="0" /> livre <i data-nivel="2" /> com coisa <i data-hoje /> hoje</span>
+      </p>
+      <div className="ano-grade">
+        {meses.map((m) => (
+          <article key={m.mes} className="ano-mes" data-atual={m.mes === hoje.slice(0, 7) || undefined} data-selecionado={m.mes === diaSel.slice(0, 7) || undefined}>
+            <button type="button" className="ano-mes-cabeca" data-sem-som onClick={() => abrirMes(m.mes)} aria-label={`Abrir ${m.nome} de ${ano}`}>
+              <strong>{m.nome}</strong>
+              <small>{m.itens === 0 ? '🌿 livre' : `${m.itens} itens · ${m.diasComAlgo} dias`}</small>
+            </button>
+            <div className="ano-dias" role="grid" aria-label={`Dias de ${m.nome}`}>
+              {DIAS.map((d) => <span key={d} className="ano-dow" aria-hidden>{d[0]}</span>)}
+              {Array.from({ length: m.primeiroDow }, (_, i) => <span key={`v${i}`} />)}
+              {m.dias.map((d) => {
+                const fila = doDia(d)
+                const nivel = fila.length === 0 ? 0 : fila.length <= 2 ? 1 : fila.length <= 5 ? 2 : 3
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    className="ano-dia"
+                    data-sem-som
+                    data-nivel={nivel}
+                    data-hoje={d === hoje || undefined}
+                    data-aberto={d === diaSel || undefined}
+                    data-passado={d < hoje || undefined}
+                    data-tudo-feito={fila.length > 0 && fila.every((b) => b.feito) || undefined}
+                    onClick={() => abrirDia(d)}
+                    aria-label={`${rotulo(d)}, ${fila.length === 0 ? 'livre' : `${fila.length} itens`}`}
+                  >{Number(d.slice(8))}</button>
+                )
+              })}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano, salvarSono, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
@@ -1800,7 +1892,9 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
   removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
   salvarObservacao: (blocoId: string, texto: string) => Promise<boolean>
 }) {
-  const [vista, setVista] = useState<'semana' | 'mes'>('semana')
+  const [vista, setVista] = useState<'semana' | 'mes' | 'ano'>('semana')
+  // Ano é a vista mais importante (30/12): em dezembro já abre no ano que vem.
+  const [anoRef, setAnoRef] = useState(() => Number(hoje.slice(0, 4)) + (hoje.slice(5, 7) === '12' ? 1 : 0))
   const [mesRef, setMesRef] = useState(hoje.slice(0, 7))
   const [novo, setNovo] = useState('')
   const [novaHora, setNovaHora] = useState('')
@@ -1812,20 +1906,40 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
   const selecaoPorRolagemRef = useRef(false)
   const centroInstantaneoRef = useRef(true)
   const quadroRolagemRef = useRef<number | null>(null)
+  const esperaRolagemRef = useRef<number | null>(null)
+  const ancoraAnteriorRef = useRef<string | null>(null)
   const { mostrar, elemento } = useDesfazer()
   // Fonte única do dia: o mesmo diaSel do Plano do dia e do Resumo.
   // Mexer aqui (seta, arrasto, horário) reflete lá na hora, e vice-versa.
   const diaAberto = diaSel
   const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
-  const doDia = (d: string) => semSono(blocos.filter((b) => b.dia === d)).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
-  // Janela contínua de dias (mesma faixa carregada em useBlocos), estável:
-  // ela NÃO se recentra a cada seleção — quem anda é a rolagem, um dia
-  // por vez, sem o salto de 1, 2, 3 direto pro 4.
-  const janelaInicio = somarDias(`${hoje.slice(0, 8)}01`, -31)
-  const janelaFim = somarDias(janelaInicio, 123)
+  // Mapa dia -> blocos uma vez por carga: sem filtrar o ano inteiro a
+  // cada cartão/render (era o que pesava no celular).
+  const porDia = useMemo(() => {
+    const mapa = new Map<string, Bloco[]>()
+    for (const b of semSono(blocos)) {
+      if (!b.dia) continue
+      const lista = mapa.get(b.dia)
+      if (lista) lista.push(b)
+      else mapa.set(b.dia, [b])
+    }
+    for (const lista of mapa.values()) lista.sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
+    return mapa
+  }, [blocos])
+  const doDia = (d: string) => porDia.get(d) ?? []
+  // Faixa carregada = ano inteiro + ano que vem. O carrossel renderiza
+  // só uma janela móvel de 43 dias em volta do dia escolhido (âncora em
+  // blocos de 28): leve no celular, arrasto contínuo dentro da janela.
+  const janelaInicio = `${hoje.slice(0, 4)}-01-01`
+  const janelaFim = `${Number(hoje.slice(0, 4)) + 1}-12-31`
+  const ancora = useMemo(() => {
+    const diff = Math.round((Date.parse(diaSel) - Date.parse(janelaInicio)) / 86_400_000)
+    return somarDias(janelaInicio, Math.floor(diff / 28) * 28 + 14)
+  }, [diaSel, janelaInicio])
   const diasCarrossel = useMemo(
-    () => Array.from({ length: 124 }, (_, i) => somarDias(janelaInicio, i)),
-    [janelaInicio],
+    () => Array.from({ length: 43 }, (_, i) => somarDias(ancora, i - 21))
+      .filter((d) => d >= janelaInicio && d <= janelaFim),
+    [ancora, janelaInicio, janelaFim],
   )
   const diasNoMes = new Date(Number(mesRef.slice(0, 4)), Number(mesRef.slice(5, 7)), 0).getDate()
   const primeiroDow = diaDaSemana(`${mesRef}-01`)
@@ -1862,11 +1976,13 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
       return () => cancelAnimationFrame(quadro)
     }
     alvoCentroRef.current = diaSel
-    const comportamento: ScrollBehavior = centroInstantaneoRef.current ? 'auto' : 'smooth'
+    const trocouJanela = ancoraAnteriorRef.current !== null && ancoraAnteriorRef.current !== ancora
+    ancoraAnteriorRef.current = ancora
+    const comportamento: ScrollBehavior = centroInstantaneoRef.current || trocouJanela ? 'auto' : 'smooth'
     centroInstantaneoRef.current = false
     const quadro = requestAnimationFrame(() => centrarDia(diaSel, comportamento))
     return () => cancelAnimationFrame(quadro)
-  }, [vista, diaSel, centrarDia, janelaInicio, janelaFim])
+  }, [vista, diaSel, centrarDia, janelaInicio, janelaFim, ancora])
 
   // Mês acompanha o dia selecionado quando ele muda por fora (Plano/setas).
   useEffect(() => {
@@ -1875,17 +1991,20 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
 
   useEffect(() => () => {
     if (quadroRolagemRef.current !== null) cancelAnimationFrame(quadroRolagemRef.current)
+    if (esperaRolagemRef.current !== null) window.clearTimeout(esperaRolagemRef.current)
   }, [])
 
-  /** Arrasto: o cartão mais perto do centro vira o dia selecionado. */
+  /** Arrasto: o cartão mais perto do centro vira o dia selecionado —
+   *  só quando a rolagem assenta (debounce), pra seleção não brigar
+   *  com o dedo nem re-renderizar a cada quadro no celular. */
   const aoRolar = () => {
-    if (quadroRolagemRef.current !== null) return
-    quadroRolagemRef.current = requestAnimationFrame(() => {
-      quadroRolagemRef.current = null
+    if (esperaRolagemRef.current !== null) window.clearTimeout(esperaRolagemRef.current)
+    esperaRolagemRef.current = window.setTimeout(() => {
+      esperaRolagemRef.current = null
       const caixa = carrosselRef.current
       const primeiro = caixa?.querySelector<HTMLElement>('[data-dia]')
       if (!caixa || !primeiro) return
-      const passo = primeiro.clientWidth + 12
+      const passo = primeiro.clientWidth + 10
       const centro = caixa.scrollLeft + caixa.clientWidth / 2
       const indice = Math.min(
         diasCarrossel.length - 1,
@@ -1903,7 +2022,7 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
         diaCentradoRef.current = diaNoCentro
         selecionar(diaNoCentro)
       }
-    })
+    }, 90)
   }
 
   const trocarMes = (n: number) => {
@@ -1918,6 +2037,23 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
     if (alvo < janelaInicio || alvo > janelaFim) return
     alvoCentroRef.current = alvo
     selecionar(alvo)
+  }
+  const trocarAno = (n: number) => {
+    // Só anos com dado carregado: este ano e o que vem.
+    const novoAno = Math.min(Number(hoje.slice(0, 4)) + 1, Math.max(Number(hoje.slice(0, 4)), anoRef + n))
+    if (novoAno === anoRef) return
+    setAnoRef(novoAno)
+    selecionar(novoAno === Number(hoje.slice(0, 4)) ? hoje : `${novoAno}-01-01`)
+  }
+  const abrirMesDoAno = (mes: string) => {
+    setMesRef(mes)
+    setVista('mes')
+    selecionar(mes === hoje.slice(0, 7) ? hoje : `${mes}-01`)
+  }
+  const abrirDiaDoAno = (d: string) => {
+    setMesRef(d.slice(0, 7))
+    setVista('mes')
+    selecionar(d)
   }
   const voltarHoje = () => {
     setMesRef(hoje.slice(0, 7))
@@ -2049,20 +2185,21 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
   }
 
   return (
-    <section className="planejamento" aria-label="Semana e mês">
+    <section className="planejamento" aria-label="Semana, mês e ano">
       <div className="planejamento-pilulas">
         <button type="button" className="pilula-hoje pilula-botao" data-sem-som onClick={voltarHoje}>HOJE · {hoje.slice(8)}/{hoje.slice(5, 7)}</button>
         {ehFeriado(diaSel) && <span className="pilula-feriado">★ {diaSel.slice(8)}/{diaSel.slice(5, 7)} FERIADO</span>}
       </div>
       <div className="planejamento-cabeca">
-        <h2>{vista === 'semana' ? `Semana · ${rotulo(diaSel)}` : `${nomeMes[0].toUpperCase() + nomeMes.slice(1)} ${mesRef.slice(0, 4)}`}</h2>
+        <h2>{vista === 'semana' ? `Semana · ${rotulo(diaSel)}` : vista === 'mes' ? `${nomeMes[0].toUpperCase() + nomeMes.slice(1)} ${mesRef.slice(0, 4)}` : `Ano · ${anoRef}`}</h2>
         <span className="planejamento-mes-nav">
-          <button data-sem-som onClick={() => (vista === 'semana' ? moverDia(-1) : trocarMes(-1))} aria-label={vista === 'semana' ? 'Dia anterior' : 'Mês anterior'}>‹</button>
-          <button data-sem-som onClick={() => (vista === 'semana' ? moverDia(1) : trocarMes(1))} aria-label={vista === 'semana' ? 'Próximo dia' : 'Próximo mês'}>›</button>
+          <button data-sem-som onClick={() => (vista === 'semana' ? moverDia(-1) : vista === 'mes' ? trocarMes(-1) : trocarAno(-1))} aria-label={vista === 'semana' ? 'Dia anterior' : vista === 'mes' ? 'Mês anterior' : 'Ano anterior'}>‹</button>
+          <button data-sem-som onClick={() => (vista === 'semana' ? moverDia(1) : vista === 'mes' ? trocarMes(1) : trocarAno(1))} aria-label={vista === 'semana' ? 'Próximo dia' : vista === 'mes' ? 'Próximo mês' : 'Próximo ano'}>›</button>
         </span>
-        <div className="planejamento-troca" role="group" aria-label="Semana ou mês">
+        <div className="planejamento-troca" role="group" aria-label="Semana, mês ou ano">
           <button aria-pressed={vista === 'semana'} onClick={() => { centroInstantaneoRef.current = true; setVista('semana') }}>Semana</button>
           <button aria-pressed={vista === 'mes'} onClick={() => { setVista('mes'); setMesRef(diaSel.slice(0, 7)) }}>Mês</button>
+          <button aria-pressed={vista === 'ano'} onClick={() => setVista('ano')}>Ano</button>
         </div>
       </div>
       {vista === 'semana' ? (
@@ -2095,6 +2232,8 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
             </article>
           ))}
         </div>
+      ) : vista === 'ano' ? (
+        <AnoInteiro ano={anoRef} hoje={hoje} diaSel={diaSel} doDia={doDia} rotulo={rotulo} abrirMes={abrirMesDoAno} abrirDia={abrirDiaDoAno} />
       ) : (
         <>
           <div className="mes-grade" role="grid" aria-label="Dias do mês">
