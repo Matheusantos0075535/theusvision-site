@@ -307,14 +307,13 @@ export function calcularReajuste(blocos: Bloco[], dia: string, deltaBruto: numbe
   mudancas.sort((a, b) => a.antesHora.localeCompare(b.antesHora))
   return { delta, deltaBruto, mudancas, fixos, conflitos }
 }
-const fmtDelta = (min: number) => min === 0 ? 'sem mudança'
-  : `${min > 0 ? '+' : '−'}${Math.abs(min) >= 60 ? `${Math.floor(Math.abs(min) / 60)}h${Math.abs(min) % 60 ? String(Math.abs(min) % 60).padStart(2, '0') : ''}` : `${Math.abs(min)}min`}`
 
-/** Botãozinho de sono: mostra o sono daquele dia e abre a calculadora
- *  de 8h + edição fina (acordar / telas fora / cama) ali mesmo.
- *  À noite, "vou dormir" mira o dia do acordar (amanhã), nunca o dia
- *  que já passou. */
-export function BotaoSono({ blocos, dia, salvarSono, aplicarSonoERotina }: {
+/** Botãozinho de sono: só informa e edita o sono daquele dia.
+ *  Decisão do Matheus (2026-12-31): NÃO reajusta a rotina nem move
+ *  bloco nenhum — o planejamento fica como estava, mesmo dormindo
+ *  menos de 8h. Mostra horário de dormir, acordar planejado, quanto
+ *  tempo dorme, o ideal (8h) e o acordar ideal, só como referência. */
+export function BotaoSono({ blocos, dia, salvarSono }: {
   blocos: Bloco[]
   dia: string
   salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
@@ -323,110 +322,59 @@ export function BotaoSono({ blocos, dia, salvarSono, aplicarSonoERotina }: {
   const sono = sonoDoDia(blocos, dia)
   const [aberto, setAberto] = useState(false)
   const [rascunho, setRascunho] = useState<SonoDia>(sono)
-  const [dormir, setDormir] = useState(sono.cama)
-  const [diaAlvo, setDiaAlvo] = useState(dia)
-  const [reajustar, setReajustar] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
-  const { mostrar, elemento } = useDesfazer()
   useEffect(() => { setAberto(false) }, [dia])
   const abrir = () => {
     tocar('abrir')
-    const atual = sonoDoDia(blocos, dia)
-    setRascunho(atual); setDormir(atual.cama); setDiaAlvo(dia); setReajustar(true); setErro(''); setAberto((a) => !a)
+    setRascunho(sonoDoDia(blocos, dia)); setErro(''); setAberto((a) => !a)
   }
-  const usarDormir = (hora: string) => {
-    setDormir(hora); setErro('')
-    if (!hora) return
-    setRascunho(sono8h(hora))
-    // À noite, dormir mira amanhã: acordar e rotina são de amanhã.
-    const agora = horaBrasilia()
-    const miraAmanha = dia === hojeBrasiliaIso() && agora >= '18:00' && (hora >= agora || hora < '12:00')
-    setDiaAlvo(miraAmanha ? somarDias(dia, 1) : dia)
-  }
-  const sonoAlvo = sonoDoDia(blocos, diaAlvo)
-  const dormirPlausivel = dormir >= '20:00' || dormir < '04:00'
-  const deltaBruto = rascunho.acordar && sonoAlvo.acordar
-    ? ((minutosDeHora(rascunho.acordar) - minutosDeHora(sonoAlvo.acordar) + 720) % 1440) - 720 : 0
-  const previa = useMemo(
-    () => calcularReajuste(blocos, diaAlvo, dormirPlausivel ? deltaBruto : 0, rascunho.acordar),
-    [blocos, diaAlvo, deltaBruto, dormirPlausivel, rascunho.acordar])
-  const salvar = async (novo: SonoDia, comRotina: boolean) => {
-    if (salvando || !novo.acordar || !novo.telas || !novo.cama) return
+  const dormirMin = rascunho.cama ? minutosDeHora(rascunho.cama) : 0
+  const acordarMin = rascunho.acordar ? minutosDeHora(rascunho.acordar) : 0
+  const dormeMin = rascunho.cama && rascunho.acordar
+    ? (acordarMin - dormirMin + 1440) % 1440 || 1440 : 0
+  const acordarIdeal = rascunho.cama ? horaDeMinutos(dormirMin + 8 * 60) : ''
+  const fmtDur = (min: number) => `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`
+  const salvar = async () => {
+    if (salvando || !rascunho.acordar || !rascunho.telas || !rascunho.cama) return
     setSalvando(true); setErro('')
-    const mudancas = comRotina && dormirPlausivel ? previa.mudancas : []
-    const ok = mudancas.length ? await aplicarSonoERotina(diaAlvo, novo, mudancas) : await salvarSono(diaAlvo, novo)
+    const ok = await salvarSono(dia, rascunho)
     setSalvando(false)
     if (!ok) { setErro('Não consegui salvar agora. Nada foi aplicado — tenta de novo.'); return }
     tocar('marcar'); setAberto(false)
-    if (mudancas.length) {
-      const inversas = mudancas.map((m) => ({ ...m, novaHora: m.antesHora, novoTitulo: m.antesTitulo }))
-      mostrar(`Rotina de ${diaAlvo.slice(8)}/${diaAlvo.slice(5, 7)} reajustada ${fmtDelta(previa.delta)} · acordar ${fmtSono(novo.acordar)}`,
-        () => void aplicarSonoERotina(diaAlvo, sonoAlvo, inversas))
-    }
   }
-  const usarPadrao = () => { setRascunho(SONO_PADRAO); setDormir(SONO_PADRAO.cama); setReajustar(true); setErro('') }
   return (
     <span className="sono-botao-wrap">
       <button data-sem-som type="button" className="sono-botao" onClick={abrir} aria-expanded={aberto}
-        aria-label={`Sono de ${dia.slice(8)}/${dia.slice(5, 7)}: acordar ${fmtSono(sono.acordar)}, telas fora ${fmtSono(sono.telas)}, cama ${fmtSono(sono.cama)}. Tocar pra mudar`}>
-        🌙 acordar {fmtSono(sono.acordar)} · telas {fmtSono(sono.telas)} · cama {fmtSono(sono.cama)} <small>✎</small>
+        aria-label={`Sono de ${dia.slice(8)}/${dia.slice(5, 7)}: dormir ${fmtSono(sono.cama)}, acordar ${fmtSono(sono.acordar)}. Tocar pra mudar`}>
+        🌙 dormir {fmtSono(sono.cama)} · acordar {fmtSono(sono.acordar)} <small>✎</small>
       </button>
       {aberto && (
-        <span className="sono-editor" role="group" aria-label={`Mudar o sono de ${diaAlvo.slice(8)}/${diaAlvo.slice(5, 7)}`}>
+        <span className="sono-editor" role="group" aria-label={`Sono de ${dia.slice(8)}/${dia.slice(5, 7)}`}>
           <span className="sono-calc">
             <label>Vou dormir às
-              <input type="time" value={dormir} onChange={(e) => usarDormir(e.target.value)} aria-label="Hora que vou dormir" />
+              <input type="time" value={rascunho.cama} onChange={(e) => setRascunho((r) => ({ ...r, cama: e.target.value }))} aria-label="Hora que vou dormir" />
             </label>
-            <button data-sem-som type="button" className="sono-padrao" onClick={() => usarDormir(horaBrasilia())}>Dormir agora</button>
-            <strong>8h de sono → acordar {fmtSono(rascunho.acordar)}{diaAlvo !== dia ? ` de amanhã (${diaAlvo.slice(8)}/${diaAlvo.slice(5, 7)})` : ''}</strong>
-            <small>telas fora {fmtSono(rascunho.telas)} · cama {fmtSono(rascunho.cama)}</small>
-            {!dormirPlausivel && <small>⚠ Fora da janela de sono da noite (20h–4h): salvo só o sono, sem reajustar a rotina.</small>}
+            <button data-sem-som type="button" className="sono-padrao" onClick={() => setRascunho((r) => ({ ...r, cama: horaBrasilia() }))}>Dormir agora</button>
+            <label>Acordar
+              <input type="time" value={rascunho.acordar} onChange={(e) => setRascunho((r) => ({ ...r, acordar: e.target.value }))} aria-label="Hora de acordar neste dia" />
+            </label>
+            <strong>Tu dorme {fmtDur(dormeMin)} · ideal 8h → acordar ideal {fmtSono(acordarIdeal)}</strong>
+            <small>Sem problema dormir menos de 8h. O planejamento fica como está — nada é reajustado.</small>
           </span>
-          {deltaBruto !== 0 && dormirPlausivel && (
-            <label className="sono-reajustar">
-              <input type="checkbox" checked={reajustar} onChange={(e) => setReajustar(e.target.checked)} />
-              Reajustar a rotina de {diaAlvo.slice(8)}/{diaAlvo.slice(5, 7)} ({fmtDelta(previa.delta)})
-            </label>
-          )}
-          {deltaBruto !== 0 && dormirPlausivel && reajustar && (
-            <span className="sono-previa" role="status">
-              {previa.delta !== deltaBruto && <small>Deslocamento limitado a {fmtDelta(previa.delta)} pra não empurrar o dia inteiro.</small>}
-              {previa.mudancas.length
-                ? previa.mudancas.map((m) => (
-                  <span key={m.id} className="sono-previa-item">
-                    <b>{m.antesHora} → {m.novaHora}</b> {m.rotulo}{m.nota ? <em> · {m.nota}</em> : null}
-                  </span>))
-                : <small>Nenhum bloco flexível pra deslocar neste dia.</small>}
-              {previa.fixos.map((b) => (
-                <span key={b.id} className="sono-previa-item" data-fixo>
-                  <b>{b.hora!.slice(0, 5)} fixo</b> {b.titulo} — não move
-                </span>))}
-              {previa.conflitos.map((c) => <span key={c} className="sono-previa-item" data-conflito>⚠ {c}</span>)}
-              <small>Feitos e sono não movem. Dá pra desfazer no aviso depois de aplicar.</small>
-            </span>
-          )}
-          <label>Acordar
-            <input type="time" value={rascunho.acordar} onChange={(e) => setRascunho((r) => ({ ...r, acordar: e.target.value }))} aria-label="Hora de acordar neste dia" />
-          </label>
           <label>Telas fora
             <input type="time" value={rascunho.telas} onChange={(e) => setRascunho((r) => ({ ...r, telas: e.target.value }))} aria-label="Hora de desligar as telas neste dia" />
           </label>
-          <label>Cama
-            <input type="time" value={rascunho.cama} onChange={(e) => { setDormir(e.target.value); setRascunho((r) => ({ ...r, cama: e.target.value })) }} aria-label="Hora de ir pra cama neste dia" />
-          </label>
           <span className="sono-editor-acoes">
-            <button data-sem-som type="button" className="sono-salvar" disabled={salvando} onClick={() => void salvar(rascunho, reajustar)}>
-              {salvando ? 'Salvando…' : deltaBruto !== 0 && dormirPlausivel && reajustar && previa.mudancas.length ? 'Aplicar sono e rotina' : 'Salvar sono'}
+            <button data-sem-som type="button" className="sono-salvar" disabled={salvando} onClick={() => void salvar()}>
+              {salvando ? 'Salvando…' : 'Salvar sono'}
             </button>
-            <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={usarPadrao}>Padrão 23h→6h</button>
             <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={() => setAberto(false)}>Cancelar</button>
           </span>
           {erro && <small role="alert">{erro}</small>}
-          <small>Só neste dia ({diaAlvo.slice(8)}/{diaAlvo.slice(5, 7)}). Informativo, não vira tarefa.</small>
+          <small>Só neste dia ({dia.slice(8)}/{dia.slice(5, 7)}). Informativo, não vira tarefa e não move nenhum bloco.</small>
         </span>
       )}
-      {elemento}
     </span>
   )
 }
@@ -479,6 +427,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-31-sono-sem-reajustar-tempo-livre-verde',
+    titulo: 'Novidade no Hub',
+    resumo: 'Sono simplificado do teu jeito: tirei o reajustar. Agora o botão 🌙 só mostra horário de dormir, acordar, quanto tempo tu dorme, o ideal de 8h e o acordar ideal — sem mover nenhum bloco e sem problema dormir menos de 8h. Amanhã segue acordar 7:30 e o planejamento fica como estava. E o tempo livre do Resumo saiu do vermelho: agora é verde bonito, combinando com o livre.',
+    publicadaEm: '2026-12-31T00:20:00-03:00',
+  },
   {
     id: 'novidade-2026-12-31-sono-8h-resumo-6h',
     titulo: 'Novidade no Hub',

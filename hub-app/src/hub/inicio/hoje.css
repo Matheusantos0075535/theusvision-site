@@ -460,3 +460,7 @@
   .semana-dia-card { flex: 0 0 82%; }
   .mes-dia .selo-categoria img, .mes-dia img { max-width: 18px; max-height: 18px; }
 }
+
+/* Tempo livre verde bonito (31/12): a linha inteira, não fonte vermelha. */
+.linha-dia-resumo.linha-dia-livre{color:#bbf7d0}
+.linha-dia-resumo.linha-dia-livre b{color:#4ade80;text-shadow:0 0 14px rgba(74,222,128,.45)}
