@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-24h-stories-enxutos',
+    titulo: 'Novidade no Hub',
+    resumo: 'Reunião de especialistas aplicada: cartão 24h enxuto, sem legenda nem texto cortado, trabalho manhã/tarde numa linha só. Stories com teto total: próxima + ações, confirmações e avisos sem lotar, educativo 1 por dia. Bloco 14h–15h sem sentido saiu de janeiro inteiro.',
+    publicadaEm: '2026-12-30T22:15:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-clientes-pendencias',
     titulo: 'Novidade no Hub',
     resumo: 'Clientes agora tem pendências próprias em cada um: Boha criar campanha e checar os próximos posts, Estrelar e Hosana com até onde tem programado e o que falta deixar programado. Tarefa de cliente mora lá dentro, não no Hoje.',
@@ -236,43 +242,11 @@ const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: stri
   },
 ]
 
-/** Teste profissional de stories (pedido 29/12): exemplos de cada tipo,
- *  imagem do assunto + mini infográfico. Entendi = visto/oculto;
- *  guardar na biblioteca pelo bookmark. Expiram em 24h do lançamento. */
-const TESTES_LANCADO = '2026-12-29T21:40:00-03:00'
-const TESTES: Story[] = [
-  { id: 'teste-boha', titulo: 'Boha: janeiro em 3 faixas', subtitulo: 'Exemplo · Campanha pronta pra aprovar. Foco nos 3 primeiros dias de cada semana.', tipo: 'acao', badge: '!', rotulo: 'Boha', rotuloCurto: 'Boha', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['01–15/01 · R$ 69,99 + avaliação', '16–23/01 · R$ 49,99 recorrente', '24–31/01 · R$ 19,99 pra fechar o mês'] } },
-  { id: 'teste-estrelar', titulo: 'Estrelar: confra no ar', subtitulo: 'Exemplo · Publicado 18:15 no Instagram e no Facebook, sem duplicar.', tipo: 'feito', badge: '✓', rotulo: 'Estrelar', rotuloCurto: 'Estrelar', carinha: ESTRELAR, tema: 'post', info: { forma: 'numero', grande: '18:15', legenda: 'horário de publicação · leitura de performance amanhã à tarde' } },
-  { id: 'teste-hosana', titulo: 'Hosana: botox amanhã', subtitulo: 'Exemplo · Carrossel pronto, capa e assinatura no padrão dela.', tipo: 'aviso', badge: 'i', rotulo: 'Hosana', rotuloCurto: 'Hosana', carinha: HOSANA, tema: 'psicóloga', info: { forma: 'passos', itens: ['10h · publicar o carrossel', 'Legenda com naturalidade, sem promessa', 'Depois: facetas 02/01 · clareamento 05/01'] } },
-  { id: 'teste-financas', titulo: 'Finanças: fatura caindo', subtitulo: 'Exemplo · Três meses de cartão, queda consistente.', tipo: 'aviso', badge: 'i', rotulo: 'Finanças', rotuloCurto: 'Finanças', carinha: MUSE, tema: 'pagar', info: { forma: 'barras', itens: [{ rotulo: 'Nov', valor: 'R$ 1.219', pct: 100 }, { rotulo: 'Dez', valor: 'R$ 1.003', pct: 82 }, { rotulo: 'Jan', valor: 'R$ 725', pct: 59 }] } },
-  { id: 'teste-treino', titulo: 'Treino: semana em andamento', subtitulo: 'Exemplo · Constância vence motivação.', tipo: 'acao', badge: '!', rotulo: 'Treino', rotuloCurto: 'Treino', carinha: MUSE, tema: 'treino', info: { forma: 'barras', itens: [{ rotulo: 'Seg', valor: 'feito', pct: 100 }, { rotulo: 'Ter', valor: 'feito', pct: 100 }, { rotulo: 'Qua', valor: '6h', pct: 35 }] } },
-  { id: 'teste-proxima', titulo: 'Próxima ação: lavar a louça', subtitulo: 'Exemplo · Pendente agora. Marca feito lá no plano.', tipo: 'acao', badge: '!', rotulo: 'Próxima', rotuloCurto: 'Exemplo ação', carinha: MUSE, tema: 'louça', info: { forma: 'comparacao', antes: 'Pendente', depois: 'Feito ✓', legenda: 'feito se marca no plano' } },
-  { id: 'teste-novidade', titulo: 'Novidade: stories profissionais', subtitulo: 'Exemplo · Cada atualização vira um story com resuminho do que mudou.', tipo: 'aviso', badge: '★', rotulo: 'Novidade', rotuloCurto: 'Novidade', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'passos', itens: ['Imagem do assunto, nunca repetida', 'Mini infográfico explicando', 'Entendi oculta · bookmark guarda'] } },
-  { id: 'teste-feito', titulo: 'Feito: mais um dia resistido', subtitulo: 'Exemplo · Concluído. Pode desligar disso.', tipo: 'feito', badge: '✓', rotulo: 'DuoNoSmkg', rotuloCurto: 'Resisti ✓', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '+1 dia', legenda: 'sequência mantida · registrado no DuoNoSmkg' } },
-  { id: 'teste-aviso', titulo: 'Aviso: Ano Novo 00:01', subtitulo: 'Exemplo · Estrelar confirmado no Instagram e Facebook. Nada no feed dia 31.', tipo: 'aviso', badge: 'i', rotulo: 'Aviso', rotuloCurto: 'Aviso', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'comparacao', antes: '31/12 · silêncio', depois: '01/01 00:01 · no ar', legenda: 'agendado, sem duplicar' } },
-]
-
-/** Plano de notificações de story pra aprovar (29/12): exemplos com
- *  horário/gatilho de cada tipo. Entendi oculta, bookmark guarda. */
-const PLANO_LANCADO = '2026-12-29T22:02:00-03:00'
-const PLANO: Story[] = [
-  { id: 'plano-bom-dia', titulo: 'Plano · Bom dia 6h', subtitulo: 'Exemplo · Seg–sex 6h: "Bom dia, mano. Treino, G4 e 3 clientes hoje."', tipo: 'aviso', badge: 'i', rotulo: 'Bom dia', rotuloCurto: 'Bom dia', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'passos', itens: ['6h treino', '8h G4 Skills', '3 clientes da manhã no topo'] } },
-  { id: 'plano-clientes', titulo: 'Plano · Clientes 6h21', subtitulo: 'Exemplo · 3 stories, um por cliente, ação real do dia.', tipo: 'acao', badge: '!', rotulo: 'Clientes', rotuloCurto: 'Clientes', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['Boha: ação do dia', 'Estrelar: ação do dia', 'Hosana: ação do dia'] } },
-  { id: 'plano-jantar', titulo: 'Plano · Jantar 19h', subtitulo: 'Exemplo · "Jantar e deixar a comida de amanhã pronta."', tipo: 'acao', badge: '!', rotulo: 'Jantar', rotuloCurto: 'Jantar', carinha: MUSE, tema: 'jantar', info: { forma: 'comparacao', antes: '19h jantar', depois: 'marmita pronta', legenda: 'amanhã sem correria' } },
-  { id: 'plano-boa-noite', titulo: 'Plano · Boa noite 21h30', subtitulo: 'Exemplo · Fecha o dia: feitas, amanhã, desliga.', tipo: 'aviso', badge: 'i', rotulo: 'Boa noite', rotuloCurto: 'Boa noite', carinha: MUSE, tema: 'cama', info: { forma: 'numero', grande: '8/10', legenda: 'feitas hoje · telas fora 22h' } },
-  { id: 'plano-duo', titulo: 'Plano · DuoNoSmkg 21h', subtitulo: 'Exemplo · Se não registrou: "Resistiu hoje? Registra lá."', tipo: 'acao', badge: '!', rotulo: 'DuoNoSmkg', rotuloCurto: 'Duo', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '+1 dia', legenda: 'sequência mantida' } },
-  { id: 'plano-vencimento', titulo: 'Plano · Vencimento', subtitulo: 'Exemplo · Véspera: "Amanhã vence o aluguel, R$ 575 no Pix."', tipo: 'aviso', badge: 'i', rotulo: 'Finanças', rotuloCurto: 'Vencimento', carinha: MUSE, tema: 'pagar', info: { forma: 'numero', grande: 'R$ 575', legenda: 'aluguel · amanhã no Pix' } },
-  { id: 'plano-resumo-semana', titulo: 'Plano · Resumo domingo', subtitulo: 'Exemplo · Domingo à noite: semana em infográfico.', tipo: 'aviso', badge: '★', rotulo: 'Semana', rotuloCurto: 'Semana', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'barras', itens: [{ rotulo: 'Tarefas', valor: '82%', pct: 82 }, { rotulo: 'Treino', valor: '4/5', pct: 80 }, { rotulo: 'Clientes', valor: '3/3', pct: 100 }] } },
-  { id: 'plano-saude', titulo: 'Plano · Compromisso', subtitulo: 'Exemplo · Véspera: "Amanhã 7h, Joelma na UBS Santa Tereza."', tipo: 'aviso', badge: 'i', rotulo: 'Saúde', rotuloCurto: 'Saúde', carinha: MUSE, tema: 'psicóloga', info: { forma: 'passos', itens: ['7h–8h sessão', 'Sair 6h30', 'Dormir cedo hoje'] } },
-  { id: 'plano-rotina-manha', titulo: 'Plano · Rotina 5h45', subtitulo: 'Exemplo · "Acorda, mano. Banheiro, escova os dentes, lava a boca. Treino 6h."', tipo: 'acao', badge: '!', rotulo: 'Rotina', rotuloCurto: 'Rotina', carinha: MUSE, tema: 'cama', info: { forma: 'passos', itens: ['5h45 banheiro + dentes', '6h treino', '7h café · 8h G4'] } },
-  { id: 'plano-rotina-noite', titulo: 'Plano · Rotina noite', subtitulo: 'Exemplo · Louça, comida de amanhã, jantar, telas fora, dormir.', tipo: 'aviso', badge: 'i', rotulo: 'Rotina', rotuloCurto: 'Noite', carinha: MUSE, tema: 'louça', info: { forma: 'passos', itens: ['18h30 louça', '19h comida de amanhã · 20h jantar', '22h telas fora · 22h30 dormir'] } },
-]
 /** Stories educativos frequentes (29/12): marketing do próprio sistema
  *  se vendendo pra ele — porquê, como funciona, incentivo a usar.
  *  Rotativos: 3 por dia, mudando a cada dia, até ele desligar na
  *  engrenagem. Viu = oculto naquele dia; amanhã volta outro trio. */
 const EDUCATIVOS: Omit<Story, 'id'>[] = [
-  { titulo: 'Boha: semana A e semana B', subtitulo: 'Semana A: Boha manhã seg/qua/sex, tarde ter/qui. Semana B inverte. Hosana + Aline sempre no bloco oposto.', tipo: 'aviso', badge: '★', rotulo: 'Semana A/B', rotuloCurto: 'Semana A/B', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['A · manhã 8h–14h seg/qua/sex · tarde 15h–21h ter/qui', 'B · inverte: tarde seg/qua/sex · manhã ter/qui', 'Quarta gravação Aline · sábado livre · domingo planejar'] } },
   { titulo: 'Por que o Hub existe', subtitulo: 'Tua cabeça não é depósito. O Hub guarda, tu executa.', tipo: 'aviso', badge: '★', rotulo: 'Porquê', rotuloCurto: 'Porquê', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'comparacao', antes: 'Tudo na cabeça', depois: 'Tudo no Hub', legenda: 'cabeça livre pra criar e vender' } },
   { titulo: 'Caixa de captura: despeja aqui', subtitulo: 'Lembrou de algo? Joga no flutuante. Eu tria e encaixo no dia.', tipo: 'aviso', badge: 'i', rotulo: 'Captura', rotuloCurto: 'Captura', carinha: MUSE, tema: 'generico-raio', info: { forma: 'passos', itens: ['Tu despeja no flutuante', 'Eu encaixo no dia certo', 'Story confirma com horário'] } },
   { titulo: 'Próxima ação, sempre uma', subtitulo: 'Sem escolher entre 20 coisas: o topo da linha diz a próxima.', tipo: 'aviso', badge: 'i', rotulo: 'Foco', rotuloCurto: 'Foco', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '1', legenda: 'ação por vez · o resto espera no plano' } },
@@ -476,26 +450,14 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)[0]
     const proxima: Story[] = proximaBloco ? [{
       ...deBloco(proximaBloco, 'acao', 'próxima'),
-      id: `proxima-${proximaBloco.id}`,
       subtitulo: `Pendente${proximaBloco.hora ? ` · às ${proximaBloco.hora.slice(0, 5)}` : ''} — marca feito lá no plano`,
       proxima: true,
       grupo: 0,
     }] : []
     // Teto de 3 ações: excedente vira resumo +N (também TUA AÇÃO).
     const acoesBlocos = doDia.filter((b) => tipoDe(b) === 'acao' && b.id !== proximaBloco?.id)
-    const acoes: Story[] = acoesBlocos.slice(0, 3).map((b) => ({ ...deBloco(b, 'acao', nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'), grupo: 1 }))
-    if (acoesBlocos.length > 3) {
-      const agrupados = acoesBlocos.slice(3)
-      acoes.push({
-        ...deBloco(agrupados[0], 'acao', `+${agrupados.length}`),
-        id: `agrupados-${agrupados[0].id}`,
-        titulo: `Mais ${agrupados.length} pra hoje`,
-        subtitulo: 'Hoje',
-        rotuloCurto: `+${agrupados.length}`,
-        agrupados,
-        grupo: 1,
-      })
-    }
+    const acoes: Story[] = acoesBlocos.slice(0, 2).map((b) => ({ ...deBloco(b, 'acao', nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'), grupo: 1 }))
+    // Sem +N: excedente mora no plano, story é exceção.
     // Confirmação verde suave: o que o Muse colocou num dia futuro (até
     // 7 dias). Teto de 3, excedente agrupa num +N, sem lotar a linha.
     const limite = somarDias(hoje, 7)
@@ -506,40 +468,18 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       ...deBloco(b, 'feito', `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`),
       subtitulo: `Colocado no teu dia · ${DIAS[diaDaSemana(b.dia!)]} ${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}${b.hora ? ` às ${b.hora.slice(0, 5)}` : ''}${horaPostado(b) ? ` · jogado às ${horaPostado(b)}` : ''}`,
       hora: horaPostado(b) ?? `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`,
+      id: `confirmacao-${b.id}`,
       confirmacao: true,
       grupo: 2,
     })
-    const confirmacoes: Story[] = confirmBlocos.slice(0, 3).map(deConfirmacao)
-    if (confirmBlocos.length > 3) {
-      const agrupados = confirmBlocos.slice(3)
-      confirmacoes.push({
-        ...deConfirmacao(agrupados[0]),
-        id: `confirmacoes-${agrupados[0].id}`,
-        titulo: `Mais ${agrupados.length} colocados no teu dia`,
-        subtitulo: 'Colocado no teu dia',
-        rotuloCurto: `+${agrupados.length}`,
-        agrupados,
-      })
-    }
+    const confirmacoes: Story[] = confirmBlocos.slice(0, 2).map(deConfirmacao)
     // Resto (feito/aviso de hoje): teto de 3 + resumo +N, sem lotar.
     const restoBlocos = doDia.filter((b) => tipoDe(b) !== 'acao')
-    const resto: Story[] = restoBlocos.slice(0, 3).map((b) => ({ ...deBloco(b, tipoDe(b), nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'), grupo: 3 }))
-    if (restoBlocos.length > 3) {
-      const agrupados = restoBlocos.slice(3)
-      resto.push({
-        ...deBloco(agrupados[0], tipoDe(agrupados[0]), `+${agrupados.length}`),
-        id: `resto-${agrupados[0].id}`,
-        titulo: `Mais ${agrupados.length} de hoje`,
-        subtitulo: 'Hoje',
-        rotuloCurto: `+${agrupados.length}`,
-        agrupados,
-        grupo: 3,
-      })
-    }
+    const resto: Story[] = restoBlocos.slice(0, 2).map((b) => ({ ...deBloco(b, tipoDe(b), nomeEt(b) ?? b.hora?.slice(0, 5) ?? 'hoje'), grupo: 3 }))
     // ★ Ano Novo: entra quando cai nesta semana (seg–dom) e não passou.
     const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
     const feriado = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
-      .find((d) => ehFeriado(d) && d >= hoje)
+      .find((d) => ehFeriado(d) && d >= hoje && d <= somarDias(hoje, 1))
     const feriados: Story[] = feriado ? [{
       id: `feriado-${feriado}`,
       titulo: 'Ano Novo',
@@ -567,31 +507,26 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       grupo: 4,
     }] : []
     const educativosStories: Story[] = []
-    if (educativos) {
+    if (educativos && !novidades.length) {
       const diaNumero = Math.floor(Date.parse(`${hoje}T12:00:00Z`) / 86400_000)
-      for (let i = 0; i < 3; i++) {
-        const e = EDUCATIVOS[(diaNumero * 3 + i) % EDUCATIVOS.length]
-        educativosStories.push({ ...e, id: `educativo-${hoje}-${(diaNumero * 3 + i) % EDUCATIVOS.length}`, grupo: 5 })
+      for (let i = 0; i < 1; i++) {
+        const e = EDUCATIVOS[(diaNumero + i) % EDUCATIVOS.length]
+        educativosStories.push({ ...e, id: `educativo-${hoje}-${(diaNumero + i) % EDUCATIVOS.length}`, grupo: 5 })
       }
     }
-    const testes: Story[] = [
-      ...(dentro24(PLANO_LANCADO) ? PLANO.map((t) => ({ ...t, grupo: 6 })) : []),
-      ...(dentro24(TESTES_LANCADO) ? TESTES.map((t) => ({ ...t, grupo: 6 })) : []),
-    ]
-    return [...proxima, ...acoes, ...confirmacoes, ...resto, ...feriados, ...novidades, ...educativosStories, ...testes]
+    return [...proxima, ...acoes, ...confirmacoes, ...resto, ...feriados, ...novidades, ...educativosStories]
   }, [blocos, hoje, nomeEt, nomesEt, educativos])
   const ehVisto = useCallback(
     (st: Story) => vistoValido(vistos[st.id]),
     [vistos],
   )
-  const storiesOrdenados = useMemo(
-    // Próxima sempre primeiro e nunca "vista"; visto válido vai pro fim;
-    // no meio, grupo manda: ações → confirmações → resto → novidade…
-    () => [...stories].sort((a, b) =>
-      Number(ehVisto(a)) - Number(ehVisto(b))
-      || (a.grupo ?? 3) - (b.grupo ?? 3)),
-    [stories, ehVisto],
-  )
+  const storiesOrdenados = useMemo(() => {
+    const proxima = stories.filter((x) => x.proxima)
+    const restoStories = stories.filter((x) => !x.proxima)
+    const naoVistos = restoStories.filter((x) => !ehVisto(x)).sort((a, b) => (a.grupo ?? 3) - (b.grupo ?? 3))
+    const vistos = restoStories.filter((x) => ehVisto(x)).slice(0, 3)
+    return [...proxima, ...naoVistos, ...vistos]
+  }, [stories, ehVisto])
 
   const navegacao = useMemo(() => {
     if (!ordemAberta.length) return storiesOrdenados
@@ -1148,7 +1083,6 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
   // Cartão 24h mostra bloco, não tarefa de cliente: ela vive dentro do bloco.
   const comHora = blocosHoje.filter((b) => b.hora && !ehTarefaCliente(b)).slice()
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
-  const semHora = blocosHoje.length - comHora.length
   const [sel, setSel] = useState<string | null>(null)
   type Seg = { chave: string; titulo: string; ini: number; fim: number; tipo: TipoBloco; feito: boolean }
   const reais: Seg[] = comHora.map((b, i) => {
@@ -1171,12 +1105,18 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
     cursor = Math.max(cursor, seg.fim)
   }
   if (cursor < FIM) segmentos.push({ chave: `gap-${cursor}`, titulo: 'Tempo livre', ini: cursor, fim: FIM, tipo: 'livre', feito: false })
-  const atual = segmentos.find((x) => x.chave === sel)
-    ?? segmentos.find((x) => !x.feito && x.tipo !== 'sono' && x.tipo !== 'livre') ?? segmentos[0]
+  // Funde vizinhos do mesmo tipo: menos fatias, nada de texto cortado.
+  for (let i = segmentos.length - 1; i > 0; i--) {
+    if (segmentos[i].tipo === segmentos[i - 1].tipo && segmentos[i].feito === segmentos[i - 1].feito && segmentos[i].ini <= segmentos[i - 1].fim) {
+      segmentos[i - 1].fim = Math.max(segmentos[i - 1].fim, segmentos[i].fim)
+      segmentos.splice(i, 1)
+    }
+  }
   const agora = new Date()
   const minAgora = agora.getHours() * 60 + agora.getMinutes()
+  const atual = segmentos.find((x) => x.chave === sel)
+    ?? segmentos.find((x) => minAgora >= x.ini && minAgora < x.fim) ?? segmentos[0]
   const pct = (min: number) => ((min - INI) / (FIM - INI)) * 100
-  const tiposPresentes = [...new Set(segmentos.map((x) => x.tipo))]
   // Óbvio: quanto tempo de trabalho de manhã e de tarde.
   const trabalho = segmentos.filter((x) => x.tipo === 'boha' || x.tipo === 'clientes')
   const minManha = trabalho.reduce((acc, x) => acc + Math.max(0, Math.min(x.fim, 720) - x.ini), 0)
@@ -1192,12 +1132,8 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
     <div className="linha-dia">
       <div className="linha-dia-topo">
         <p className="linha-dia-titulo">Seu dia em 24h</p>
-        <span className="linha-dia-faixa">0h — 24h</span>
       </div>
-      <div className="linha-dia-trabalho" aria-label={`Trabalho de manhã ${fmtDur(minManha)}, de tarde ${fmtDur(minTarde)}`}>
-        <span><small>Trabalho · manhã</small><b>{fmtDur(minManha)}</b><small>{faixaTrabalho(true)}</small></span>
-        <span><small>Trabalho · tarde</small><b>{fmtDur(minTarde)}</b><small>{faixaTrabalho(false)}</small></span>
-      </div>
+      <p className="linha-dia-trabalho-linha">Trabalho · manhã <b>{fmtDur(minManha)}</b> <small>{faixaTrabalho(true)}</small> · tarde <b>{fmtDur(minTarde)}</b> <small>{faixaTrabalho(false)}</small></p>
       <div className="linha-dia-blocos" role="group" aria-label="Blocos do dia em 24 horas">
         {segmentos.map(({ chave, titulo, ini, fim, tipo, feito }) => {
           const largura = pct(fim) - pct(ini)
@@ -1215,24 +1151,18 @@ export function LinhaDoDia({ blocosHoje }: { blocosHoje: Bloco[] }) {
               aria-label={`${fmtHora(ini)} às ${fmtHora(fim)} ${titulo}${feito ? ', feito' : ''}`}
               aria-pressed={atual?.chave === chave}
             >
-              {largura > 7 && <span className="linha-dia-bloco-nome">{ROTULO_TIPO[tipo]}{(tipo === 'boha' || tipo === 'clientes') && dur >= 60 ? ` ${fmtDur(dur)}` : dur >= 120 ? ` · ${Math.round(dur / 60)}h` : ''}</span>}
-              {feito && largura > 6 && <span className="linha-dia-bloco-check" aria-hidden>✓</span>}
+              {largura > 16 && <span className="linha-dia-bloco-nome">{ROTULO_TIPO[tipo]}{(tipo === 'boha' || tipo === 'clientes') && dur >= 60 ? ` ${fmtDur(dur)}` : dur >= 120 ? ` · ${Math.round(dur / 60)}h` : ''}</span>}
+              {feito && largura > 10 && <span className="linha-dia-bloco-check" aria-hidden>✓</span>}
             </button>
           )
         })}
         <span className="linha-dia-agora" style={{ left: `${pct(minAgora)}%` }} aria-hidden><i /></span>
       </div>
       <div className="linha-dia-escala" aria-hidden><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
-      {tiposPresentes.length > 1 && (
-        <div className="linha-dia-legenda" aria-hidden>
-          {tiposPresentes.map((t) => <span key={t}><i data-tipo={t} />{ROTULO_TIPO[t]}</span>)}
-        </div>
-      )}
       <p className="linha-dia-detalhe" role="status">
         {atual
           ? `${fmtHora(atual.ini)}–${fmtHora(atual.fim)} · ${atual.titulo}${atual.feito ? ' — feito ✓' : ''}`
           : 'Sem blocos com hora hoje.'}
-        {semHora > 0 ? ` (+${semHora} sem hora)` : ''}
       </p>
     </div>
   )

@@ -251,3 +251,12 @@
 .linha-dia-trabalho b{color:#fff;font-size:26px;line-height:1.05;font-weight:950}
 .mes-dia-blocos li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mes-dia-blocos small{opacity:.7;font-weight:800}
+/* 24h enxuto (reunião 30/12): uma linha de trabalho, barra respirando */
+.linha-dia{padding:14px 16px 12px}
+.linha-dia-topo{margin-bottom:6px}
+.linha-dia-trabalho-linha{margin:0 0 12px;color:var(--mut);font-size:13px;font-weight:800}
+.linha-dia-trabalho-linha b{color:#ffb84d;font-size:17px;font-weight:950}
+.linha-dia-trabalho-linha small{font-weight:750;opacity:.75}
+.linha-dia-blocos{height:56px;border-radius:16px}
+.linha-dia-bloco{border-radius:12px}
+.linha-dia-detalhe{font-size:13.5px}
