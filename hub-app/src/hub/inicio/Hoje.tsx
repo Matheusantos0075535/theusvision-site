@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-plano-desfazer-remover-manual',
+    titulo: 'Novidade no Hub',
+    resumo: 'Plano do dia agora tem Desfazer no que tu marcou feito e Remover pra tirar a tarefa daquele dia, com desfazer no aviso se foi sem querer. E dentro do Bloco 1 e do Bloco 2 de trabalho tu escreve manualmente o que vai fazer, direto no bloco.',
+    publicadaEm: '2026-12-30T22:43:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-dieta-manual',
     titulo: 'Novidade no Hub',
     resumo: 'Dieta agora tem adição manual: tu mesmo coloca item na despensa e refeição de hoje (com hora, se quiser) direto na tela, sem precisar falar no chat. Falar comigo continua funcionando do mesmo jeito.',
@@ -392,7 +398,41 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover }
+  /** Desfazer a remoção: reinsere o bloco do jeito que estava. */
+  const restaurar = useCallback(async (b: Bloco): Promise<boolean> => {
+    const copia: Bloco = { ...b, checklist: b.checklist ?? [] }
+    setBlocos((bs) => (bs?.some((x) => x.id === b.id) ? bs : [...(bs ?? []), copia]))
+    const r = await supabase.from('dia_blocos').insert({
+      id: b.id, titulo: b.titulo, hora: b.hora, dia: b.dia, ordem: b.ordem,
+      feito: b.feito, cor: b.cor, etiquetas: b.etiquetas, checklist: copia.checklist,
+    })
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
+  }, [carregar])
+  /** Ele coloca manualmente o que vai fazer dentro do bloco de trabalho. */
+  const inserirSubtarefa = useCallback(async (blocoId: string, item: ItemChecklist): Promise<boolean> => {
+    let novoChecklist: ItemChecklist[] = []
+    setBlocos((bs) => bs?.map((b) => {
+      if (b.id !== blocoId) return b
+      novoChecklist = [...(b.checklist ?? []).filter((i) => i.id !== item.id), item]
+      return { ...b, checklist: novoChecklist }
+    }) ?? bs)
+    const r = await supabase.from('dia_blocos').update({ checklist: novoChecklist }).eq('id', blocoId)
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
+  }, [carregar])
+  const removerSubtarefa = useCallback(async (blocoId: string, itemId: string): Promise<boolean> => {
+    let novoChecklist: ItemChecklist[] = []
+    setBlocos((bs) => bs?.map((b) => {
+      if (b.id !== blocoId) return b
+      novoChecklist = (b.checklist ?? []).filter((i) => i.id !== itemId)
+      return { ...b, checklist: novoChecklist }
+    }) ?? bs)
+    const r = await supabase.from('dia_blocos').update({ checklist: novoChecklist }).eq('id', blocoId)
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
+  }, [carregar])
+  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
@@ -762,18 +802,22 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
 
 /** Item do plano com swipe: → feito (verde), ← adia pra amanhã (laranja).
  *  Segue o dedo, não captura o scroll vertical (touch-action: pan-y). */
-export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; alternar: () => void }
+export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; alternar: () => void; remover?: () => void }
 
-function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrabalho }: {
+function ItemPlano({ b, etiquetas, marcar, mover, removerBloco, adicionarManual, mostrar, subtarefas, blocoTrabalho }: {
   b: Bloco
   etiquetas: Etiqueta[]
   marcar: (id: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
+  removerBloco: (b: Bloco) => void
+  adicionarManual?: (texto: string) => Promise<boolean>
   mostrar: (texto: string, desfazer: () => void) => void
   subtarefas?: Subtarefa[]
   blocoTrabalho?: { numero: number; periodo: string; duracao: string; faixa: string }
 }) {
   const [aberto, setAberto] = useState(true)
+  const [novoTexto, setNovoTexto] = useState('')
+  const [enviando, setEnviando] = useState(false)
   const [dx, setDx] = useState(0)
   const inicio = useRef<{ x: number; y: number; ativo: boolean; arrastou: boolean; pointerId: number; dx: number }>({ x: 0, y: 0, ativo: false, arrastou: false, pointerId: -1, dx: 0 })
   const LIMIAR = 84 // ← adia um dia a partir do dia do bloco
@@ -791,6 +835,13 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrab
     if (await mover(b.id, destino)) {
       mostrar(`Pra ${destino.slice(8)}/${destino.slice(5, 7)}: ${b.titulo}`, () => void mover(b.id, b.dia ?? hojeBrasiliaIso()))
     }
+  }
+  const adicionarDentro = async () => {
+    const texto = novoTexto.trim()
+    if (!texto || !adicionarManual || enviando) return
+    setEnviando(true)
+    if (await adicionarManual(texto)) { tocar('marcar'); setNovoTexto('') }
+    setEnviando(false)
   }
   function down(e: EventoPonteiro<HTMLLIElement>) {
     if (inicio.current.ativo) return
@@ -875,30 +926,53 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrab
               {aberto && (
                 <ul className="plano-subs">
                   {(subtarefas ?? []).map((sub) => (
-                    <li key={sub.chave}>
+                    <li key={sub.chave} className="plano-sub-linha">
                       <button data-sem-som type="button" className="plano-sub" data-feito={sub.feito || undefined} aria-pressed={sub.feito} onClick={sub.alternar}>
                         <span className="plano-sub-caixa" aria-hidden>{sub.feito ? <Check size={15} /> : null}</span>
                         <span className="plano-sub-texto">{sub.texto}</span>
                         {sub.hora && <small>{sub.hora.slice(0, 5)}</small>}
                       </button>
+                      {sub.remover && (
+                        <button data-sem-som type="button" className="plano-sub-remover" aria-label={`Remover do bloco: ${sub.texto}`} onClick={sub.remover}>
+                          <X aria-hidden size={18} />
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
               {aberto && (subtarefas ?? []).length === 0 && (
-                <p className="plano-sub-vazio">Nada de cliente dentro ainda — foco livre do bloco. Tarefa de cliente mora aqui dentro, nunca como card solto.</p>
+                <p className="plano-sub-vazio">Nada dentro ainda — escreve abaixo o que tu vai fazer neste bloco.</p>
+              )}
+              {aberto && blocoTrabalho && adicionarManual && (
+                <span className="plano-sub-add" onPointerDown={(e) => e.stopPropagation()}>
+                  <input
+                    value={novoTexto}
+                    onChange={(e) => setNovoTexto(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void adicionarDentro() } }}
+                    placeholder="O que tu vai fazer neste bloco?"
+                    aria-label="Adicionar manualmente o que vai fazer neste bloco de trabalho"
+                    enterKeyHint="done"
+                  />
+                  <button data-sem-som type="button" disabled={!novoTexto.trim() || enviando} onClick={() => void adicionarDentro()}>
+                    Adicionar
+                  </button>
+                </span>
               )}
             </>
           )}
           <span className="plano-chips">
-            <button data-sem-som className="plano-chip" data-feito={b.feito || undefined} onClick={() => void alternar()} aria-label={b.feito ? `Reabrir ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
-              {b.feito ? 'Feito ✓' : 'Feito'}
+            <button data-sem-som className="plano-chip" data-feito={b.feito || undefined} onClick={() => void alternar()} aria-label={b.feito ? `Desfazer feito: ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
+              {b.feito ? 'Desfazer' : 'Feito'}
             </button>
             {!b.feito && (
               <button data-sem-som className="plano-chip plano-chip-adiar" onClick={() => void adiar()} aria-label={`Adiar um dia: ${b.titulo}`}>
                 Adiar
               </button>
             )}
+            <button data-sem-som className="plano-chip plano-chip-remover" onClick={() => removerBloco(b)} aria-label={`Remover do dia: ${b.titulo}`}>
+              <Trash2 aria-hidden size={17} /> Remover
+            </button>
           </span>
         </span>
       </div>
@@ -925,7 +999,7 @@ const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
   return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
 }
 
-export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover }: {
+export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, remover, restaurar, inserirSubtarefa, removerSubtarefa }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
@@ -934,8 +1008,19 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
   marcar: (id: string, f: boolean) => Promise<boolean>
   marcarSubtarefa: (blocoId: string, itemId: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
+  remover: (id: string) => Promise<boolean>
+  restaurar: (b: Bloco) => Promise<boolean>
+  inserirSubtarefa: (blocoId: string, item: ItemChecklist) => Promise<boolean>
+  removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
 }) {
   const { mostrar, elemento } = useDesfazer()
+  /** Remover do dia com desfazer no toast: volta do jeito que estava. */
+  const removerComDesfazer = (b: Bloco) => {
+    tocar('desmarcar'); tremer([10, 30, 10])
+    void remover(b.id).then((ok) => {
+      if (ok) mostrar(`Removido do dia: ${b.titulo}`, () => void restaurar(b))
+    })
+  }
   // Navegação do plano: avança/volta de dia e pula direto pra data que
   // ele quer. Virada do dia volta pra hoje.
   const irDia = (n: number) => { tocar('abrir'); setDiaSel((d) => somarDias(d, n)) }
@@ -953,6 +1038,12 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
     const subs: Subtarefa[] = (t.checklist ?? []).map((i) => ({
       chave: `check-${i.id}`, texto: i.texto, feito: i.feito,
       alternar: () => { tocar(i.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcarSubtarefa(t.id, i.id, !i.feito) },
+      remover: () => {
+        tocar('desmarcar'); tremer(10)
+        void removerSubtarefa(t.id, i.id).then((ok) => {
+          if (ok) mostrar(`Removido do bloco: ${i.texto}`, () => void inserirSubtarefa(t.id, i))
+        })
+      },
     }))
     for (const c of fila) {
       if (!ehTarefaCliente(c) || absorvidas.has(c.id)) continue
@@ -974,6 +1065,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
         subs.push({
           chave: `bloco-${c.id}`, texto: c.titulo, feito: c.feito, hora: c.hora,
           alternar: () => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) },
+          remover: () => removerComDesfazer(c),
         })
       }
     }
@@ -1028,7 +1120,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
       ) : (
         <ul>
           {visiveis.map((b) => (
-            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} blocoTrabalho={infoBloco(b)} />
+            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} removerBloco={removerComDesfazer} adicionarManual={infoBloco(b) ? (texto) => inserirSubtarefa(b.id, { id: crypto.randomUUID(), texto, feito: false }) : undefined} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} blocoTrabalho={infoBloco(b)} />
           ))}
           {orfas.length > 0 && (
             <li className="plano-swipe"><div className="plano-item">
@@ -1037,11 +1129,14 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
                 <span className="plano-bloco-topo"><b>Bloco 1 de trabalho</b><small>{orfas.length} tarefa{orfas.length > 1 ? 's' : ''} de cliente dentro</small></span>
                 <ul className="plano-subs">
                   {orfas.map((c) => (
-                    <li key={c.id}>
+                    <li key={c.id} className="plano-sub-linha">
                       <button data-sem-som type="button" className="plano-sub" data-feito={c.feito || undefined} aria-pressed={c.feito} onClick={() => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) }}>
                         <span className="plano-sub-caixa" aria-hidden>{c.feito ? <Check size={15} /> : null}</span>
                         <span className="plano-sub-texto">{c.titulo}</span>
                         {c.hora && <small>{c.hora.slice(0, 5)}</small>}
+                      </button>
+                      <button data-sem-som type="button" className="plano-sub-remover" aria-label={`Remover do dia: ${c.titulo}`} onClick={() => removerComDesfazer(c)}>
+                        <X aria-hidden size={18} />
                       </button>
                     </li>
                   ))}

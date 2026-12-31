@@ -126,6 +126,7 @@
 .plano-chip{min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--orange);color:#241100;font-weight:900;font-size:15px;cursor:pointer}
 .plano-chip[data-feito]{background:var(--green);color:#052e16}
 .plano-chip-adiar{background:rgba(21,2,64,.08);color:#150240;border:1px solid rgba(21,2,64,.25)}
+.plano-chip-remover{display:inline-flex;align-items:center;gap:6px;background:transparent;color:#b3261e;border:1px solid rgba(179,38,30,.4);padding:0 16px}
 .plano-vazio{color:var(--texto-2);font-weight:750;margin:0}
 
 /* Flashcard do story: 9:16 tela cheia, salvar discreto, menu ··· 7 dias.
@@ -253,6 +254,13 @@
 .plano-bloco-topo b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#7c3aed}
 .plano-bloco-topo small{font-weight:900;opacity:.65}
 .plano-sub-vazio{margin:0;padding:10px 12px;border:1px dashed rgba(21,2,64,.25);border-radius:14px;font-weight:750;opacity:.75}
+.plano-sub-linha{display:flex;gap:6px;align-items:stretch}
+.plano-sub-linha .plano-sub{flex:1;min-width:0;width:auto}
+.plano-sub-remover{flex:none;width:48px;min-height:48px;border:1px solid rgba(179,38,30,.35);border-radius:14px;background:transparent;color:#b3261e;display:grid;place-items:center;cursor:pointer}
+.plano-sub-add{display:flex;gap:6px}
+.plano-sub-add input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid rgba(21,2,64,.25);border-radius:14px;background:#fff;color:#150240;font:inherit;font-weight:750;font-size:15px}
+.plano-sub-add button{flex:none;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:var(--orange);color:#241100;font-weight:900;font-size:15px;cursor:pointer}
+.plano-sub-add button:disabled{opacity:.45;cursor:default}
 .linha-dia-trabalho{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
 .linha-dia-trabalho span{display:grid;gap:1px;padding:10px 12px;border-radius:14px;background:rgba(255,159,17,.14);box-shadow:inset 0 0 0 1px rgba(255,159,17,.4)}
 .linha-dia-trabalho small{color:var(--mut);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
