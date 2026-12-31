@@ -301,6 +301,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-sono-sem-duplicar-plano',
+    titulo: 'Novidade no Hub',
+    resumo: 'O botão de sono saiu do Plano do dia — ele ficava duplicado. Agora o sono mora só no espacinho próprio logo abaixo do Resumo do dia, onde tu muda acordar, telas fora e cama daquele dia. E amanhã, 31/12, corrigi o horário que tinha ido errado: acordar 7:30, telas fora 22:30 e cama 23h.',
+    publicadaEm: '2026-12-30T23:59:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-financas-saldo-atual',
     titulo: 'Novidade no Hub',
     resumo: 'Finanças ganhou o quadradinho próprio do Saldo atual, bem exposto na Visão geral: os -R$ 293,92 são o teu saldo de hoje, não um "saldo anterior" escondido. Tu corrige ali mesmo quando mudar, e é esse número que abre a conta de janeiro, sem contar duas vezes.',
@@ -1440,7 +1446,7 @@ const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
   return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
 }
 
-export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, mudarHora, remover, restaurar, inserirSubtarefa, removerSubtarefa, salvarSono, salvarObservacao }: {
+export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, mudarHora, remover, restaurar, inserirSubtarefa, removerSubtarefa, salvarObservacao }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
@@ -1454,7 +1460,6 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
   restaurar: (b: Bloco) => Promise<boolean>
   inserirSubtarefa: (blocoId: string, item: ItemChecklist) => Promise<boolean>
   removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
-  salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
   salvarObservacao: (blocoId: string, texto: string) => Promise<boolean>
 }) {
   const { mostrar, elemento } = useDesfazer()
@@ -1558,7 +1563,6 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
           )}
         </div>
       </div>
-      <p className="plano-sono"><BotaoSono blocos={blocos} dia={diaSel} salvarSono={salvarSono} /></p>
       {visiveis.length === 0 && orfas.length === 0 ? (
         <p className="plano-vazio plano-livre">🌿 <b>Livre</b> — {diaSel === hoje ? 'dia livre, nada na fila.' : `nada planejado em ${diaSel.slice(8)}/${diaSel.slice(5, 7)}.`}</p>
       ) : (
