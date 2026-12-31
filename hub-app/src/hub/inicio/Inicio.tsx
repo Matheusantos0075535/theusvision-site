@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { dataBrasiliaPorExtenso, horaBrasilia, primeiroNome, saudacao } from '../../lib/tempo'
 import { useAuth } from '../auth'
 import { Marca } from '../LayoutAcesso'
-import { PlanoDoDia, SemanaMes, StoriesDia, useBlocos, ProximaAcaoHero, ProgressoHero, LinhaDoDia, ehTarefaCliente } from './Hoje'
+import { PlanoDoDia, SemanaMes, StoriesDia, useBlocos, ProximaAcaoHero, ProgressoHero, LinhaDoDia, ehTarefaCliente, semSono } from './Hoje'
 import { BarraInferior } from '../BarraInferior'
 import './inicio.css'
 
@@ -63,7 +63,8 @@ export function Inicio() {
 
   const [diaSel, setDiaSel] = useState(hoje)
   useEffect(() => { setDiaSel(hoje) }, [hoje])
-  const filaHoje = (blocos ?? []).filter((b) => b.dia === hoje)
+  // Sono/telas fora não contam como tarefa: fora do progresso e da próxima ação.
+  const filaHoje = semSono((blocos ?? []).filter((b) => b.dia === hoje))
   const filaDiaSel = (blocos ?? []).filter((b) => b.dia === diaSel)
   const feitosHoje = filaHoje.filter((b) => b.feito).length
   const pctDia = filaHoje.length ? Math.round((feitosHoje / filaHoje.length) * 100) : 0
@@ -74,7 +75,7 @@ export function Inicio() {
   const futuros = pendentes.filter((b) => b.hora && b.hora.slice(0, 5) > horaAgora)
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const proximo = futuros[0] ?? pendentes.find((b) => !b.hora)
-  const pendentesSel = filaDiaSel.filter((b) => !b.feito && b.cor !== 'azul' && !ehTarefaCliente(b))
+  const pendentesSel = semSono(filaDiaSel).filter((b) => !b.feito && b.cor !== 'azul' && !ehTarefaCliente(b))
     .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
   const proximaSel = diaSel === hoje ? (proximo ?? null) : (pendentesSel[0] ?? null)
   const verPlano = () => document.getElementById('plano-do-dia')?.scrollIntoView({ behavior: 'smooth', block: 'start' })

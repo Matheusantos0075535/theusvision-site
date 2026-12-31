@@ -146,6 +146,14 @@ function categoriaDoTexto(texto: string): CategoriaTarefa | null {
   if (temAlguma(t, ['deslocamento', 'ônibus', 'onibus', 'uber'])) return CATEGORIAS.deslocamento
   return null
 }
+/** Sono/descanso/telas fora NÃO são tarefa (decisão 2026-12-30): cama
+ *  23h, aviso 22:30 pra desligar telas. Isso é só informativo no resumo
+ *  do dia — fora do plano, do progresso, da próxima ação e dos stories.
+ *  Alimentação, evento, gravação etc. continuam itens normais. */
+export const ehSonoInformativo = (titulo: string) =>
+  /^(descanso|dormir|sono|telas fora|folga)\b/i.test(titulo.trim()) || /telas fora/i.test(titulo)
+export const semSono = <T extends { titulo: string }>(blocos: T[]): T[] => blocos.filter((b) => !ehSonoInformativo(b.titulo))
+
 export function categoriaDe(titulo: string, nomes: string[] = []): CategoriaTarefa {
   for (const nome of nomes) {
     const achada = categoriaDoTexto(nome)
@@ -173,6 +181,12 @@ export function SeloCategoria({ titulo, nomes, compacto }: { titulo: string; nom
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-30-sono-informativo',
+    titulo: 'Novidade no Hub',
+    resumo: 'Dormir e telas fora saíram das tarefas: isso tu já sabe, não precisa marcar feito. Agora é só informativo no Resumo do dia — 🌙 22:30 telas fora, cama 23h até 6h — e o resto da noite aparece livre. Alimentação, evento e gravação continuam itens normais do plano.',
+    publicadaEm: '2026-12-30T23:02:00-03:00',
+  },
   {
     id: 'novidade-2026-12-30-categoria-visual-tarefas',
     titulo: 'Novidade no Hub',
@@ -607,12 +621,12 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       tema: temaDe(nomesEt(b), b.titulo)?.chaves[0],
       bloco: b,
     })
-    const doDia = blocos.filter((b) => b.dia === hoje && naoExpirou(b) && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
+    const doDia = blocos.filter((b) => b.dia === hoje && !ehSonoInformativo(b.titulo) && naoExpirou(b) && (b.hora || b.etiquetas.length || b.cor === 'laranja'))
       .sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
     // Próxima ação: primeira pendente do plano de hoje, mesmo sem
     // hora/etiqueta e mesmo se antiga — pendente não expira. Azul não é ação.
     const proximaBloco = blocos
-      .filter((b) => b.dia === hoje && !b.feito && b.cor !== 'azul')
+      .filter((b) => b.dia === hoje && !b.feito && b.cor !== 'azul' && !ehSonoInformativo(b.titulo))
       .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)[0]
     const proxima: Story[] = proximaBloco ? [{
       ...deBloco(proximaBloco, 'acao', 'próxima'),
@@ -628,7 +642,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
     // 7 dias). Teto de 3, excedente agrupa num +N, sem lotar a linha.
     const limite = somarDias(hoje, 7)
     const confirmBlocos = blocos
-      .filter((b) => b.dia && b.dia > hoje && b.dia <= limite && b.cor === 'laranja' && !b.feito && naoExpirou(b))
+      .filter((b) => b.dia && b.dia > hoje && b.dia <= limite && b.cor === 'laranja' && !b.feito && !ehSonoInformativo(b.titulo) && naoExpirou(b))
       .sort((a, b) => a.dia!.localeCompare(b.dia!) || a.ordem - b.ordem)
     const deConfirmacao = (b: Bloco): Story => ({
       ...deBloco(b, 'feito', `${b.dia!.slice(8)}/${b.dia!.slice(5, 7)}`),
@@ -1168,7 +1182,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
     : diaSel === somarDias(hoje, 1) ? 'Amanhã'
     : diaSel === somarDias(hoje, -1) ? 'Ontem'
     : DIAS[diaDaSemana(diaSel)]
-  const fila = blocos.filter((b) => b.dia === diaSel).slice()
+  const fila = semSono(blocos.filter((b) => b.dia === diaSel)).slice()
     .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
   const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const trabalhos = fila.filter(ehBlocoTrabalho)
@@ -1389,7 +1403,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
   const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const INI = 0, FIM = 1440
   // Resumo mostra bloco, nunca tarefa específica de cliente: ela mora dentro.
-  const comHora = blocosDia.filter((b) => b.hora && !ehTarefaCliente(b)).slice()
+  const comHora = semSono(blocosDia).filter((b) => b.hora && !ehTarefaCliente(b)).slice()
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const [sel, setSel] = useState<string | null>(null)
   useEffect(() => { setSel(null) }, [dia])
@@ -1401,12 +1415,26 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
     if (tipo === 'sono') fim = FIM
     return { chave: b.id, titulo: b.titulo, ini, fim, tipo, feito: b.feito, nomes: nomesDe(b) }
   }).filter((x) => x.ini < FIM)
+  // Informativo fixo da noite (não é tarefa): 22:30 telas fora, cama
+  // 23h–6h. Só entra se nenhum bloco real ocupa esse horário.
+  const noiteLivre = !reais.some((x) => x.fim > 1350 && x.ini < FIM)
+  if (noiteLivre) {
+    reais.push({ chave: 'info-telas-fora', titulo: 'Telas fora · cama 23h', ini: 1350, fim: 1380, tipo: 'descanso', feito: false })
+    reais.push({ chave: 'info-sono-noite', titulo: 'Sono · cama 23h–6h', ini: 1380, fim: FIM, tipo: 'sono', feito: false })
+    reais.sort((a, b) => a.ini - b.ini)
+  }
   const segmentos: Seg[] = []
   let cursor = INI
   for (const seg of reais) {
     if (seg.ini > cursor) {
-      const tipo: TipoBloco = cursor === INI ? 'sono' : 'livre'
-      segmentos.push({ chave: `gap-${cursor}`, titulo: tipo === 'sono' ? 'Sono' : 'Tempo livre', ini: cursor, fim: seg.ini, tipo, feito: false })
+      // Madrugada é sono só até 6h; depois disso é tempo livre.
+      if (cursor === INI && seg.ini > 360) {
+        segmentos.push({ chave: 'info-sono-madrugada', titulo: 'Sono · cama 23h–6h', ini: INI, fim: 360, tipo: 'sono', feito: false })
+        segmentos.push({ chave: 'gap-360', titulo: 'Tempo livre', ini: 360, fim: seg.ini, tipo: 'livre', feito: false })
+      } else {
+        const tipo: TipoBloco = cursor === INI ? 'sono' : 'livre'
+        segmentos.push({ chave: `gap-${cursor}`, titulo: tipo === 'sono' ? 'Sono · cama 23h–6h' : 'Tempo livre', ini: cursor, fim: seg.ini, tipo, feito: false })
+      }
     }
     if (seg.fim > cursor) segmentos.push({ ...seg, ini: Math.max(seg.ini, cursor) })
     cursor = Math.max(cursor, seg.fim)
@@ -1449,16 +1477,17 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
           ? <>💼 Trabalho <b>{faixas.map((x) => `${fmtFaixa(x.ini)}–${fmtFaixa(x.fim)}`).join(' · ')}</b></>
           : 'Sem bloco de trabalho neste dia.'}
       </p>
+      <p className="linha-dia-sono">🌙 22:30 telas fora · cama 23h–6h <span>(informativo, não é tarefa)</span></p>
       <p className="linha-dia-proxima">
         {proxima
           ? <>Próxima: <SeloCategoria titulo={proxima.titulo} nomes={nomesDe(proxima)} /> <b>{proxima.hora ? `${proxima.hora.slice(0, 5)} · ` : ''}{proxima.titulo}</b></>
-          : blocosDia.length && blocosDia.every((b) => b.feito) ? 'Tudo feito ✓' : 'Nada pendente neste dia.'}
+          : semSono(blocosDia).length && semSono(blocosDia).every((b) => b.feito) ? 'Tudo feito ✓' : 'Nada pendente neste dia.'}
       </p>
       <div className="linha-dia-blocos" role="group" aria-label={`Resumo de ${rotuloDia} ${dia.slice(8)}/${dia.slice(5, 7)} em 24 horas`}>
         {segmentos.map(({ chave, titulo, ini, fim, tipo, feito, nomes }) => {
           const largura = pct(fim) - pct(ini)
-          const cat = chave.startsWith('gap-') ? null : categoriaDe(titulo, nomes)
-          const nome = tipo === 'clientes' || tipo === 'boha' ? '💼 Trabalho' : `${cat?.emoji ?? (tipo === 'sono' ? '😴' : '✨')} ${ROTULO_TIPO[tipo]}`
+          const cat = chave.startsWith('gap-') || chave.startsWith('info-') ? null : categoriaDe(titulo, nomes)
+          const nome = tipo === 'clientes' || tipo === 'boha' ? '💼 Trabalho' : tipo === 'descanso' ? '🌙 Telas fora' : `${cat?.emoji ?? (tipo === 'sono' ? '😴' : '✨')} ${ROTULO_TIPO[tipo]}`
           return (
             <button
               key={chave}
@@ -1480,7 +1509,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
       </div>
       <div className="linha-dia-escala" aria-hidden><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
       <p className="linha-dia-detalhe" role="status">
-        {atual ? <>{fmtHora(atual.ini)}–{fmtHora(atual.fim)} · {!atual.chave.startsWith('gap-') && <SeloCategoria titulo={atual.titulo} nomes={atual.nomes} />} {atual.titulo}{atual.feito ? ' — feito ✓' : ''}</> : 'Sem blocos com hora neste dia.'}
+        {atual ? <>{fmtHora(atual.ini)}–{fmtHora(atual.fim)} · {!atual.chave.startsWith('gap-') && !atual.chave.startsWith('info-') && <SeloCategoria titulo={atual.titulo} nomes={atual.nomes} />} {atual.titulo}{atual.feito ? ' — feito ✓' : ''}</> : 'Sem blocos com hora neste dia.'}
       </p>
     </div>
   )
@@ -1514,7 +1543,7 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
   // Mexer aqui (seta, arrasto, horário) reflete lá na hora, e vice-versa.
   const diaAberto = diaSel
   const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
-  const doDia = (d: string) => blocos.filter((b) => b.dia === d).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
+  const doDia = (d: string) => semSono(blocos.filter((b) => b.dia === d)).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
   // Janela contínua de dias (mesma faixa carregada em useBlocos), estável:
   // ela NÃO se recentra a cada seleção — quem anda é a rolagem, um dia
   // por vez, sem o salto de 1, 2, 3 direto pro 4.

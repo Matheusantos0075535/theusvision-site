@@ -281,6 +281,8 @@
 .linha-dia-ver-plano{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,159,17,.55);background:rgba(255,159,17,.14);color:#ffd9a0;font-weight:900;cursor:pointer;flex:none}
 .linha-dia-resumo{margin:0;color:var(--mut);font-size:15px;font-weight:800}
 .linha-dia-resumo b{color:#ffb84d;font-size:18px;font-weight:950}
+.linha-dia-sono{margin:4px 0 0;color:var(--mut);font-size:13px;font-weight:800;opacity:.75}
+.linha-dia-sono span{font-weight:600;opacity:.8}
 .linha-dia-proxima{margin:4px 0 12px;color:var(--mut);font-size:14px;font-weight:800}
 .linha-dia-proxima b{color:#fff}
 .plano-dia{scroll-margin-top:16px}
