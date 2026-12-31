@@ -283,6 +283,13 @@
 .linha-dia-resumo b{color:#ffb84d;font-size:18px;font-weight:950}
 .linha-dia-sono{margin:4px 0 0;color:var(--mut);font-size:13px;font-weight:800;opacity:.75}
 .linha-dia-sono span{font-weight:600;opacity:.8}
+/* Tempo livre resumido verdinho (30/12), mesma regra do trabalho. */
+.linha-dia-livre{margin-top:2px}
+.linha-dia-livre b{color:#6ee7a0}
+/* Sono em espaço próprio abaixo do Resumo (30/12), fora do cartão. */
+.sono-espaco{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 2px 0;padding:10px 14px;border:1px solid rgba(167,139,250,.28);border-radius:16px;background:rgba(28,7,82,.35)}
+.sono-espaco-rotulo{color:#c4b5fd;font-size:13px;font-weight:950;letter-spacing:.04em;text-transform:uppercase}
+.sono-espaco-nota{color:var(--mut);font-size:12px;font-weight:700;opacity:.75}
 .linha-dia-proxima{margin:4px 0 12px;color:var(--mut);font-size:14px;font-weight:800}
 .linha-dia-proxima b{color:#fff}
 .plano-dia{scroll-margin-top:16px}

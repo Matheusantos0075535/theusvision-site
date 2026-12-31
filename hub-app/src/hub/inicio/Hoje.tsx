@@ -301,6 +301,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-sono-espaco-proprio-tempo-livre',
+    titulo: 'Novidade no Hub',
+    resumo: 'O botão de sono saiu do meio do Resumo do dia e ganhou um espacinho próprio logo abaixo do cartão, pra tu mudar acordar, telas fora e cama daquele dia sem estranheza. E o Resumo agora mostra também o tempo livre do dia, resumido igual ao trabalho: total livre e as faixas, sem contar sono e telas fora como livre.',
+    publicadaEm: '2026-12-30T23:45:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-financas-grafico-anual-principal',
     titulo: 'Novidade no Hub',
     resumo: 'Finanças redesenhada pra entender de relance: todos os meses do ano no topo com o mês marcado, entra no mês, saiu no Pix e cartão separados, contas pagas e quanto falta pagar. O gráfico do ano virou o principal e atualiza conforme tu me fala os gastos — Pix desconta no mês, cartão no mês seguinte. Embaixo, contas fixas com total e o que entra dos clientes. O estudo ganhou botão próprio e tela separada, e o Fluxo de janeiro virou botão e tela separada e detalhada, inspirada no Plano do dia: próxima ação no topo, linha do tempo por dia com saldo depois de cada evento e trilha marcável.',
@@ -1747,11 +1753,24 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
     else faixas.push({ ini: x.ini, fim: x.fim })
   }
   const fmtFaixa = (min: number) => min % 60 === 0 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+  // Tempo livre resumido, mesma regra do trabalho: faixas contínuas dos
+  // segmentos da barra. Sono e telas fora NÃO contam como livre.
+  const faixasLivre: { ini: number; fim: number }[] = []
+  for (const x of segmentos.filter((x) => x.tipo === 'livre')) {
+    const ultima = faixasLivre[faixasLivre.length - 1]
+    if (ultima && x.ini <= ultima.fim) ultima.fim = Math.max(ultima.fim, x.fim)
+    else faixasLivre.push({ ini: x.ini, fim: x.fim })
+  }
+  const livreMin = faixasLivre.reduce((soma, x) => soma + (x.fim - x.ini), 0)
+  const fmtDuracao = (min: number) => min % 60 === 0 ? `${min / 60}h` : min < 60 ? `${min}min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+  // Faixas curtinhas (<30min) entram no total, mas não poluem a linha.
+  const faixasLivreVisiveis = faixasLivre.filter((x) => x.fim - x.ini >= 30)
   const rotuloDia = ehHoje ? 'Hoje'
     : dia === somarDias(hoje, 1) ? 'Amanhã'
     : dia === somarDias(hoje, -1) ? 'Ontem'
     : DIAS[diaDaSemana(dia)]
   return (
+    <>
     <div className="linha-dia">
       <div className="linha-dia-topo">
         <p className="linha-dia-titulo">Resumo do dia · {rotuloDia} {dia.slice(8)}/{dia.slice(5, 7)}</p>
@@ -1762,7 +1781,11 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
           ? <>💼 Trabalho <b>{faixas.map((x) => `${fmtFaixa(x.ini)}–${fmtFaixa(x.fim)}`).join(' · ')}</b></>
           : 'Sem bloco de trabalho neste dia.'}
       </p>
-      <p className="linha-dia-sono"><BotaoSono blocos={blocosDia} dia={dia} salvarSono={salvarSono} /> <span>(informativo, não é tarefa)</span></p>
+      <p className="linha-dia-resumo linha-dia-livre">
+        {livreMin > 0
+          ? <>🌿 Livre <b>{fmtDuracao(livreMin)}</b>{faixasLivreVisiveis.length ? <> · {faixasLivreVisiveis.map((x) => `${fmtFaixa(x.ini)}–${fmtFaixa(x.fim)}`).join(' · ')}</> : null}</>
+          : '🌿 Sem tempo livre neste dia.'}
+      </p>
       <p className="linha-dia-proxima">
         {proxima
           ? <>Próxima: <SeloCategoria titulo={proxima.titulo} nomes={nomesDe(proxima)} /> <b>{proxima.hora ? `${proxima.hora.slice(0, 5)} · ` : ''}{proxima.titulo}</b></>
@@ -1807,6 +1830,14 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
         {atual ? <>{fmtHora(atual.ini)}–{fmtHora(atual.fim)} · {(!atual.chave.startsWith('gap-') || atual.tipo === 'livre') && !atual.chave.startsWith('info-') && <SeloCategoria titulo={atual.titulo} nomes={atual.nomes} />} {atual.titulo}{atual.feito ? ' — feito ✓' : ''}</> : 'Sem blocos com hora neste dia.'}
       </p>
     </div>
+    {/* Sono tem espaço próprio logo abaixo do Resumo (30/12): não fica
+        estranho no meio do cartão. Continua informativo, não é tarefa. */}
+    <div className="sono-espaco">
+      <span className="sono-espaco-rotulo">🌙 Sono</span>
+      <BotaoSono blocos={blocosDia} dia={dia} salvarSono={salvarSono} />
+      <span className="sono-espaco-nota">informativo, não é tarefa</span>
+    </div>
+    </>
   )
 }
 
