@@ -428,3 +428,20 @@
 .editor-obs textarea{padding:6px 10px;border:1px dashed rgba(21,2,64,.22);border-radius:10px;background:transparent;font-size:14px}
 .editor-obs button{min-height:32px;padding:0 8px;background:none;color:inherit;font-size:13px;font-weight:850;opacity:.75;text-decoration:underline;text-underline-offset:3px}
 .plano-sub-toggle{min-height:34px;font-size:13px;opacity:.65}
+
+/* Calculadora de sono 8h + prévia do reajuste (31/12) */
+.sono-calc{display:flex;flex-wrap:wrap;gap:10px;align-items:end;flex-basis:100%;padding:10px;border-radius:14px;background:rgba(88,28,135,.35);border:1px solid rgba(192,132,252,.35)}
+.sono-calc label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:850;color:var(--mut,#b9b2e0)}
+.sono-calc strong{color:#f5d0fe;font-size:15px}
+.sono-calc small{flex-basis:100%;opacity:.8;font-weight:700}
+.sono-reajustar{display:flex;flex-direction:row!important;align-items:center;gap:8px;flex-basis:100%;font-size:13.5px!important;color:#e6e1ff!important;cursor:pointer}
+.sono-reajustar input{width:20px;height:20px;accent-color:#ff9f11}
+.sono-previa{display:grid;gap:6px;flex-basis:100%;max-height:220px;overflow:auto;padding:10px;border-radius:14px;background:rgba(10,6,40,.45);border:1px dashed rgba(150,140,255,.4)}
+.sono-previa-item{font-size:13px;font-weight:700;color:#e6e1ff}
+.sono-previa-item b{color:#ffb84d}
+.sono-previa-item em{opacity:.75;font-style:normal}
+.sono-previa-item[data-fixo]{opacity:.65}
+.sono-previa-item[data-fixo] b{color:#a5b4fc}
+.sono-previa-item[data-conflito]{color:#fdba74}
+.sono-previa>small{opacity:.75;font-weight:600}
+@media (max-width:480px){.sono-editor{padding:10px}.sono-calc strong{flex-basis:100%}}

@@ -6,7 +6,7 @@ import { EVENTO_EDUCATIVOS, educativosLigados } from '../../lib/preferencias'
 import { rotaDestino } from '../../lib/rotaDestino'
 import { tocar, tremer } from '../../lib/som'
 import { supabase } from '../../lib/supabase'
-import { diaDaSemana, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
+import { diaDaSemana, hojeBrasiliaIso, horaBrasilia, somarDias } from '../../lib/tempo'
 import { BOHA, ESTRELAR, HOSANA, LOGO_BOHA, LOGO_ESTRELAR, LOGO_HOSANA, MUSE } from '../carinhas'
 import { IMG_CASA, IMG_CONTEUDO, IMG_FINANCAS, IMG_TREINO } from './temasImagens'
 import './hoje.css'
@@ -204,25 +204,121 @@ export function sonoDoDia(blocos: { titulo: string; dia: string | null }[], dia:
 }
 const fmtSono = (hora: string) => hora.endsWith(':00') ? `${Number(hora.slice(0, 2))}h` : `${Number(hora.slice(0, 2))}h${hora.slice(3)}`
 
-/** Botãozinho de sono: mostra o sono daquele dia e abre a edição
- *  (acordar / telas fora / cama) ali mesmo, em qualquer lugar do Hub. */
-export function BotaoSono({ blocos, dia, salvarSono }: {
+/** Calculadora de sono de 8h + reajuste da rotina (conselho de
+ *  especialistas 2026-12-31): ele preenche "vou dormir às", o Hub sugere
+ *  acordar +8h (telas fora 30min antes) e mostra a prévia do reajuste
+ *  ANTES de aplicar. Delta é contra o acordar já planejado daquele dia,
+ *  então reaplicar o mesmo horário não desloca duas vezes. Só bloco
+ *  pendente com hora e flexível desloca; feito, sono informativo e
+ *  compromisso da noite (ceia, jantar, coletiva, gravação/reunião com
+ *  cliente) são parede e não movem. */
+export type MudancaRotina = { id: string; rotulo: string; antesHora: string; antesTitulo: string; novaHora: string; novoTitulo: string; nota?: string }
+const minutosDeHora = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
+const horaDeMinutos = (min: number) => {
+  const m = ((min % 1440) + 1440) % 1440
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+export const sono8h = (dormir: string): SonoDia => ({
+  cama: dormir,
+  telas: horaDeMinutos(minutosDeHora(dormir) - 30),
+  acordar: horaDeMinutos(minutosDeHora(dormir) + 8 * 60),
+})
+const RE_FAIXA_TITULO = /(\d{1,2})(?::(\d{2})|h(\d{2})?)\s*[–-]\s*(\d{1,2})(?::(\d{2})|h(\d{2})?)/ 
+function faixaDoTitulo(titulo: string): { ini: number; fim: number } | null {
+  const m = titulo.match(RE_FAIXA_TITULO)
+  if (!m) return null
+  const ini = Number(m[1]) * 60 + Number(m[2] ?? m[3] ?? 0)
+  const fim = Number(m[4]) * 60 + Number(m[5] ?? m[6] ?? 0)
+  return fim > ini ? { ini, fim } : null
+}
+function reescreverFaixa(titulo: string, delta: number): string {
+  return titulo.replace(RE_FAIXA_TITULO, (trecho, h1, c1, m1, h2, c2, m2) => {
+    const fmt = (min: number, comDoisPontos: boolean) => comDoisPontos
+      ? horaDeMinutos(min)
+      : min % 60 === 0 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+    const ini = Number(h1) * 60 + Number(c1 ?? m1 ?? 0) + delta
+    const fim = Number(h2) * 60 + Number(c2 ?? m2 ?? 0) + delta
+    const separador = trecho.includes('–') ? '–' : '-'
+    return `${fmt(ini, Boolean(c1))}${separador}${fmt(fim, Boolean(c2))}`
+  })
+}
+const ehFixoRotina = (b: Bloco) =>
+  minutosDeHora(b.hora!) >= 18 * 60 ||
+  /(ceia|virada|compromisso|reuni[aã]o|grava[cç][aã]o com|consulta|psic[oó]loga|joelma|anivers[aá]rio|coletivas?)/i.test(b.titulo)
+export function calcularReajuste(blocos: Bloco[], dia: string, deltaBruto: number) {
+  const delta = Math.max(-60, Math.min(180, deltaBruto))
+  const doDia = blocos.filter((b) => b.dia === dia && b.hora && !b.feito && !ehSonoInformativo(b.titulo))
+    .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
+  const fixos = doDia.filter(ehFixoRotina)
+  const flexiveis = doDia.filter((b) => !ehFixoRotina(b))
+  const parede = fixos.length ? Math.min(...fixos.map((b) => minutosDeHora(b.hora!))) : 22 * 60 + 30
+  const mudancas: MudancaRotina[] = []
+  const conflitos: string[] = []
+  let cursor = -Infinity
+  flexiveis.forEach((b, i) => {
+    const ini = minutosDeHora(b.hora!)
+    const faixa = faixaDoTitulo(b.titulo)
+    const proximo = flexiveis[i + 1]
+    const duracao = faixa ? faixa.fim - faixa.ini
+      : proximo ? Math.max(15, Math.min(240, minutosDeHora(proximo.hora!) - ini)) : 30
+    let novoIni = Math.max(ini + delta, cursor)
+    let nota: string | undefined
+    const teto = parede - 15 - duracao
+    if (novoIni > teto) {
+      if (teto <= ini) { conflitos.push(`${b.hora!.slice(0, 5)} ${b.titulo} — encostado no compromisso da noite, não move`); cursor = Math.max(cursor, ini + duracao); return }
+      novoIni = teto
+      nota = 'respiro comprimido pra não invadir a noite'
+    }
+    cursor = novoIni + duracao
+    if (novoIni === ini) return
+    mudancas.push({
+      id: b.id, rotulo: b.titulo, antesHora: b.hora!.slice(0, 5), antesTitulo: b.titulo,
+      novaHora: horaDeMinutos(novoIni), novoTitulo: reescreverFaixa(b.titulo, novoIni - ini), nota,
+    })
+  })
+  return { delta, deltaBruto, mudancas, fixos, conflitos }
+}
+const fmtDelta = (min: number) => min === 0 ? 'sem mudança'
+  : `${min > 0 ? '+' : '−'}${Math.abs(min) >= 60 ? `${Math.floor(Math.abs(min) / 60)}h${Math.abs(min) % 60 ? String(Math.abs(min) % 60).padStart(2, '0') : ''}` : `${Math.abs(min)}min`}`
+
+/** Botãozinho de sono: mostra o sono daquele dia e abre a calculadora
+ *  de 8h + edição fina (acordar / telas fora / cama) ali mesmo. */
+export function BotaoSono({ blocos, dia, salvarSono, aplicarSonoERotina }: {
   blocos: Bloco[]
   dia: string
   salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
+  aplicarSonoERotina: (dia: string, sono: SonoDia, mudancas: MudancaRotina[]) => Promise<boolean>
 }) {
   const sono = sonoDoDia(blocos, dia)
   const [aberto, setAberto] = useState(false)
   const [rascunho, setRascunho] = useState<SonoDia>(sono)
+  const [dormir, setDormir] = useState(sono.cama)
+  const [reajustar, setReajustar] = useState(true)
   const [salvando, setSalvando] = useState(false)
+  const { mostrar, elemento } = useDesfazer()
   useEffect(() => { setAberto(false) }, [dia])
-  const abrir = () => { tocar('abrir'); setRascunho(sonoDoDia(blocos, dia)); setAberto((a) => !a) }
-  const salvar = async (novo: SonoDia) => {
+  const abrir = () => {
+    tocar('abrir')
+    const atual = sonoDoDia(blocos, dia)
+    setRascunho(atual); setDormir(atual.cama); setReajustar(true); setAberto((a) => !a)
+  }
+  const usarDormir = (hora: string) => { setDormir(hora); if (hora) setRascunho(sono8h(hora)) }
+  const deltaBruto = rascunho.acordar && sono.acordar ? minutosDeHora(rascunho.acordar) - minutosDeHora(sono.acordar) : 0
+  const previa = useMemo(() => calcularReajuste(blocos, dia, deltaBruto), [blocos, dia, deltaBruto])
+  const salvar = async (novo: SonoDia, comRotina: boolean) => {
     if (salvando || !novo.acordar || !novo.telas || !novo.cama) return
     setSalvando(true)
-    const ok = await salvarSono(dia, novo)
+    const mudancas = comRotina ? previa.mudancas : []
+    const ok = mudancas.length ? await aplicarSonoERotina(dia, novo, mudancas) : await salvarSono(dia, novo)
     setSalvando(false)
-    if (ok) { tocar('marcar'); setAberto(false) }
+    if (ok) {
+      tocar('marcar'); setAberto(false)
+      if (mudancas.length) {
+        const inversas = mudancas.map((m) => ({ ...m, novaHora: m.antesHora, novoTitulo: m.antesTitulo }))
+        mostrar(`Rotina reajustada ${fmtDelta(previa.delta)} · acordar ${fmtSono(novo.acordar)}`,
+          () => void aplicarSonoERotina(dia, sono, inversas))
+      }
+    }
   }
   return (
     <span className="sono-botao-wrap">
@@ -232,6 +328,37 @@ export function BotaoSono({ blocos, dia, salvarSono }: {
       </button>
       {aberto && (
         <span className="sono-editor" role="group" aria-label={`Mudar o sono de ${dia.slice(8)}/${dia.slice(5, 7)}`}>
+          <span className="sono-calc">
+            <label>Vou dormir às
+              <input type="time" value={dormir} onChange={(e) => usarDormir(e.target.value)} aria-label="Hora que vou dormir" />
+            </label>
+            <button data-sem-som type="button" className="sono-padrao" onClick={() => usarDormir(horaBrasilia())}>Dormir agora</button>
+            <strong>8h de sono → acordar {fmtSono(rascunho.acordar)}</strong>
+            <small>telas fora {fmtSono(rascunho.telas)} · cama {fmtSono(rascunho.cama)}</small>
+          </span>
+          {deltaBruto !== 0 && (
+            <label className="sono-reajustar">
+              <input type="checkbox" checked={reajustar} onChange={(e) => setReajustar(e.target.checked)} />
+              Reajustar a rotina deste dia ({fmtDelta(previa.delta)})
+            </label>
+          )}
+          {deltaBruto !== 0 && reajustar && (
+            <span className="sono-previa" role="status">
+              {previa.delta !== deltaBruto && <small>Deslocamento limitado a {fmtDelta(previa.delta)} pra não empurrar o dia inteiro.</small>}
+              {previa.mudancas.length
+                ? previa.mudancas.map((m) => (
+                  <span key={m.id} className="sono-previa-item">
+                    <b>{m.antesHora} → {m.novaHora}</b> {m.rotulo}{m.nota ? <em> · {m.nota}</em> : null}
+                  </span>))
+                : <small>Nenhum bloco flexível pra deslocar neste dia.</small>}
+              {previa.fixos.map((b) => (
+                <span key={b.id} className="sono-previa-item" data-fixo>
+                  <b>{b.hora!.slice(0, 5)} fixo</b> {b.titulo} — não move
+                </span>))}
+              {previa.conflitos.map((c) => <span key={c} className="sono-previa-item" data-conflito>⚠ {c}</span>)}
+              <small>Feitos e sono não movem. Dá pra desfazer no aviso depois de aplicar.</small>
+            </span>
+          )}
           <label>Acordar
             <input type="time" value={rascunho.acordar} onChange={(e) => setRascunho((r) => ({ ...r, acordar: e.target.value }))} aria-label="Hora de acordar neste dia" />
           </label>
@@ -239,15 +366,18 @@ export function BotaoSono({ blocos, dia, salvarSono }: {
             <input type="time" value={rascunho.telas} onChange={(e) => setRascunho((r) => ({ ...r, telas: e.target.value }))} aria-label="Hora de desligar as telas neste dia" />
           </label>
           <label>Cama
-            <input type="time" value={rascunho.cama} onChange={(e) => setRascunho((r) => ({ ...r, cama: e.target.value }))} aria-label="Hora de ir pra cama neste dia" />
+            <input type="time" value={rascunho.cama} onChange={(e) => usarDormir(e.target.value)} aria-label="Hora de ir pra cama neste dia" />
           </label>
           <span className="sono-editor-acoes">
-            <button data-sem-som type="button" className="sono-salvar" disabled={salvando} onClick={() => void salvar(rascunho)}>{salvando ? 'Salvando…' : 'Salvar sono'}</button>
-            <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={() => void salvar(SONO_PADRAO)}>Padrão 6h</button>
+            <button data-sem-som type="button" className="sono-salvar" disabled={salvando} onClick={() => void salvar(rascunho, reajustar)}>
+              {salvando ? 'Salvando…' : deltaBruto !== 0 && reajustar && previa.mudancas.length ? 'Aplicar sono e rotina' : 'Salvar sono'}
+            </button>
+            <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={() => void salvar(SONO_PADRAO, false)}>Padrão 23h→6h</button>
           </span>
           <small>Só neste dia ({dia.slice(8)}/{dia.slice(5, 7)}). Informativo, não vira tarefa.</small>
         </span>
       )}
+      {elemento}
     </span>
   )
 }
@@ -300,6 +430,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-31-sono-8h-resumo-6h',
+    titulo: 'Novidade no Hub',
+    resumo: 'Sono com calculadora de 8h: no botão 🌙 tu preenche "vou dormir às" (ou toca Dormir agora), o Hub sugere acordar 8h depois e mostra a prévia do reajuste da rotina antes de aplicar — bloco flexível desloca, feito e compromisso da noite não movem, e dá pra desfazer. E todo dia às 6h da manhã entra o story Resumo do dia, o primeiro da linha, com o que tem no teu dia.',
+    publicadaEm: '2026-12-31T00:02:00-03:00',
+  },
   {
     id: 'novidade-2026-12-30-sono-sem-duplicar-plano',
     titulo: 'Novidade no Hub',
@@ -737,6 +873,46 @@ export function useBlocos() {
     if (!existente) void carregar()
     return true
   }, [carregar])
+  /** Sono + reajuste da rotina numa operação só: otimista na tela,
+   *  grava sono e blocos deslocados; se qualquer gravação falhar,
+   *  tenta voltar tudo ao original e relê do banco (nunca metade
+   *  aplicada em silêncio). */
+  const aplicarSonoERotina = useCallback(async (dia: string, sono: SonoDia, mudancas: MudancaRotina[]): Promise<boolean> => {
+    const titulo = tituloSono(sono)
+    let existente: Bloco | undefined
+    let originais: Bloco[] = []
+    setBlocos((bs) => {
+      if (!bs) return bs
+      existente = bs.find((b) => b.dia === dia && /^sono do dia\b/i.test(b.titulo.trim()))
+      originais = bs.filter((b) => mudancas.some((m) => m.id === b.id))
+      const porId = new Map(mudancas.map((m) => [m.id, m]))
+      const comRotina = bs.map((b) => {
+        const m = porId.get(b.id)
+        return m ? { ...b, hora: m.novaHora, titulo: m.novoTitulo } : b
+      })
+      if (existente) return comRotina.map((b) => (b.id === existente!.id ? { ...b, titulo } : b))
+      return [...comRotina, { id: crypto.randomUUID(), titulo, hora: null, dia, ordem: 5, feito: false, cor: 'azul', etiquetas: [], checklist: [] }]
+    })
+    const gravacoes = [
+      existente
+        ? supabase.from('dia_blocos').update({ titulo }).eq('id', existente.id)
+        : supabase.from('dia_blocos').insert({ titulo, dia, hora: null, ordem: 5, feito: false, cor: 'azul', etiquetas: [], checklist: [] }),
+      ...mudancas.map((m) => supabase.from('dia_blocos').update({ hora: m.novaHora, titulo: m.novoTitulo }).eq('id', m.id)),
+    ]
+    const resultados = await Promise.all(gravacoes)
+    if (resultados.some((r) => r.error)) {
+      tocar('erro')
+      // Rollback de melhor esforço: volta sono e blocos ao original.
+      await Promise.all([
+        ...(existente ? [supabase.from('dia_blocos').update({ titulo: existente.titulo }).eq('id', existente.id)] : []),
+        ...originais.map((b) => supabase.from('dia_blocos').update({ hora: b.hora, titulo: b.titulo }).eq('id', b.id)),
+      ]).catch(() => undefined)
+      void carregar()
+      return false
+    }
+    void carregar()
+    return true
+  }, [carregar])
   /** Observação do bloco/tarefa: item especial do checklist, uma por
    *  bloco; texto vazio apaga. */
   const salvarObservacao = useCallback(async (blocoId: string, texto: string): Promise<boolean> => {
@@ -764,7 +940,7 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, salvarSono, salvarObservacao }
+  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, salvarSono, aplicarSonoERotina, salvarObservacao }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
@@ -916,7 +1092,34 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
         educativosStories.push({ ...e, id: `educativo-${hoje}-${(diaNumero + i) % EDUCATIVOS.length}`, grupo: 5 })
       }
     }
-    return [...proxima, ...acoes, ...confirmacoes, ...resto, ...feriados, ...novidades, ...educativosStories]
+    // Resumo do dia às 6h da manhã (decisão 2026-12-31, importante):
+    // sempre o primeiro story a partir das 6h, com o dia de relance.
+    // Antes das 6h não entra; visto, apaga como os outros; amanhã volta.
+    const resumo6h: Story[] = horaBrasilia() >= '06:00' ? (() => {
+      const pendentesDia = semSono(blocos.filter((b) => b.dia === hoje && !b.feito))
+        .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
+      const trabalhos = pendentesDia.filter((b) => /trabalho/i.test(b.titulo) && b.hora)
+      const primeira = pendentesDia.find((b) => b.hora) ?? pendentesDia[0]
+      return [{
+        id: `resumo-dia-6h-${hoje}`,
+        titulo: 'Resumo do dia',
+        subtitulo: pendentesDia.length
+          ? `${pendentesDia.length} pendente${pendentesDia.length > 1 ? 's' : ''} hoje${trabalhos.length ? ` · trabalho ${trabalhos.map((b) => b.hora!.slice(0, 5)).join(' e ')}` : ''}${primeira ? ` · primeira: ${primeira.hora ? `${primeira.hora.slice(0, 5)} ` : ''}${primeira.titulo}` : ''}`
+          : '🌿 Dia livre — nada pendente. Aproveita.',
+        tipo: 'aviso' as const,
+        badge: 'i' as const,
+        rotulo: 'Resumo 6h',
+        rotuloCurto: 'Resumo do dia',
+        hora: '06:00',
+        carinha: MUSE,
+        tema: 'generico-calendario',
+        grupo: -1,
+        info: pendentesDia.length
+          ? { forma: 'passos' as const, itens: pendentesDia.slice(0, 4).map((b) => `${b.hora ? `${b.hora.slice(0, 5)} · ` : ''}${b.titulo}`) }
+          : { forma: 'numero' as const, grande: 'Livre', legenda: 'nenhum bloco pendente hoje' },
+      }]
+    })() : []
+    return [...resumo6h, ...proxima, ...acoes, ...confirmacoes, ...resto, ...feriados, ...novidades, ...educativosStories]
   }, [blocos, hoje, nomeEt, nomesEt, educativos])
   const ehVisto = useCallback(
     (st: Story) => vistoValido(vistos[st.id]),
@@ -1686,7 +1889,7 @@ function fimDoBloco(b: Bloco, proximo: Bloco | undefined): number {
 }
 const fmtHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
-export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlano, salvarSono }: {
+export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlano, salvarSono, aplicarSonoERotina }: {
   blocosDia: Bloco[]
   etiquetas: Etiqueta[]
   dia: string
@@ -1694,6 +1897,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
   proxima: Bloco | null
   onVerPlano: () => void
   salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
+  aplicarSonoERotina: (dia: string, sono: SonoDia, mudancas: MudancaRotina[]) => Promise<boolean>
 }) {
   const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const INI = 0, FIM = 1440
@@ -1844,7 +2048,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
         estranho no meio do cartão. Continua informativo, não é tarefa. */}
     <div className="sono-espaco">
       <span className="sono-espaco-rotulo">🌙 Sono</span>
-      <BotaoSono blocos={blocosDia} dia={dia} salvarSono={salvarSono} />
+      <BotaoSono blocos={blocosDia} dia={dia} salvarSono={salvarSono} aplicarSonoERotina={aplicarSonoERotina} />
       <span className="sono-espaco-nota">informativo, não é tarefa</span>
     </div>
     </>
@@ -1922,7 +2126,7 @@ function AnoInteiro({ ano, hoje, diaSel, doDia, rotulo, abrirMes, abrirDia }: {
   )
 }
 
-export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano, salvarSono, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao }: {
+export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano, salvarSono, aplicarSonoERotina, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
@@ -1934,6 +2138,7 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
   mudarHora: (id: string, hora: string | null) => Promise<boolean>
   abrirNoPlano: (dia: string) => void
   salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
+  aplicarSonoERotina: (dia: string, sono: SonoDia, mudancas: MudancaRotina[]) => Promise<boolean>
   inserirSubtarefa: (blocoId: string, item: ItemChecklist) => Promise<boolean>
   marcarSubtarefa: (blocoId: string, itemId: string, f: boolean) => Promise<boolean>
   removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
@@ -2137,7 +2342,7 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
     return (
       <div className="dia-conteudo">
         {ehFeriado(d) && <p className="semana-molde">★ Ano Novo</p>}
-        <p className="dia-sono"><BotaoSono blocos={blocos} dia={d} salvarSono={salvarSono} /></p>
+        <p className="dia-sono"><BotaoSono blocos={blocos} dia={d} salvarSono={salvarSono} aplicarSonoERotina={aplicarSonoERotina} /></p>
         {fila.length === 0
           ? <p className="dia-vazio dia-livre">🌿 <b>Livre</b> — nada neste dia. Acrescenta aqui embaixo se quiser.</p>
           : (
