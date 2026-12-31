@@ -1,14 +1,13 @@
 import { RefreshCw } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { BotaoSom } from '../../components/ui/BotaoSom'
 import { Engrenagem } from '../../components/ui/Engrenagem'
-import { supabase } from '../../lib/supabase'
 import { dataBrasiliaPorExtenso, horaBrasilia, primeiroNome, saudacao } from '../../lib/tempo'
 import { useAuth } from '../auth'
 import { Marca } from '../LayoutAcesso'
 import { PlanoDoDia, SemanaMes, StoriesDia, useBlocos, ProximaAcaoHero, ProgressoHero, LinhaDoDia, ehTarefaCliente, semSono } from './Hoje'
 import { BarraInferior } from '../BarraInferior'
+import { DuoInicio } from './DuoInicio'
 import './inicio.css'
 
 function useAgora() {
@@ -24,25 +23,6 @@ function useAgora() {
   return agora
 }
 
-/** Placar DuoNoSmkg. Erro é erro — nunca vira número inventado. */
-function useDnsmk() {
-  const [dnsmk, setDnsmk] = useState<{ numero: number | null; linha: string }>({ numero: null, linha: 'Dias sem fumar' })
-  useEffect(() => {
-    let vivo = true
-    supabase.rpc('dnsmk_estado').then((d) => {
-      if (!vivo) return
-      const dn = !d.error ? d.data : null
-      setDnsmk(dn
-        ? (dn.tem_jornada
-          ? { numero: dn.sequencia_atual, linha: `próxima meta: ${dn.proxima_meta}` }
-          : { numero: 0, linha: 'Comece sua jornada' })
-        : { numero: null, linha: 'Não carregou' })
-    })
-    return () => { vivo = false }
-  }, [])
-  return dnsmk
-}
-
 /**
  * Hoje aprovado 2026-12-29: stories no topo, saudação + placares,
  * plano do dia em cartão branco (executável), semana/mês compacta.
@@ -53,7 +33,6 @@ export function Inicio() {
   const { acesso } = useAuth()
   const nome = acesso ? primeiroNome(acesso.nome) : ''
   const agora = useAgora()
-  const dnsmk = useDnsmk()
   const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora } = useBlocos()
   const horaAtualizado = ultimaAtualizacao
     ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Sao_Paulo' }).format(ultimaAtualizacao)
@@ -144,11 +123,7 @@ export function Inicio() {
               <><div className="big">{pctDia}<span className="unit">%</span></div><span className="sub">{feitosHoje} de {filaHoje.length} feitas</span><div className="pctbar"><i style={{ width: `${pctDia}%` }} /></div></>
             )}
           </div>
-          <Link className="score" to="/dnsmk" aria-label="Abrir DuoNoSmkg">
-            <span className="lbl">DuoNoSmkg</span>
-            <div className="big">{dnsmk.numero ?? '—'}<span className="unit"> dias</span></div>
-            <span className="sub">{dnsmk.linha}</span>
-          </Link>
+          <DuoInicio />
         </div>
         {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} mudarHora={mudarHora} remover={remover} restaurar={restaurar} inserirSubtarefa={inserirSubtarefa} removerSubtarefa={removerSubtarefa} />}
         {blocos && !erro && <SemanaMes blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} mudarHora={mudarHora} abrirNoPlano={setDiaSel} />}

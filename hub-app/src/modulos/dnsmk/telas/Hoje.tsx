@@ -153,7 +153,7 @@ export function Hoje({ aoPedirAjuda }: { aoPedirAjuda: () => void }) {
           <Snowflake aria-hidden />
           <div>
             <b>Ofensiva congelada hoje — escolha consciente.</b>
-            <p>A sequência não quebrou: amanhã ela continua de onde estava. A gente é humano.</p>
+            <p>Hoje não avança a contagem e não quebra a sequência: amanhã ela continua de onde estava. A gente é humano.</p>
           </div>
         </div>
       ) : e.recaida_hoje ? (

@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { mensagemDeErroBanco } from '../../lib/erros'
 import { supabase } from '../../lib/supabase'
+import { corrigirEstado } from './ofensiva'
 
 export type EstadoDnsmk = {
   tem_jornada: boolean
@@ -19,6 +20,12 @@ export type EstadoDnsmk = {
   congelado_hoje?: boolean
   congelamentos_saldo?: number
   congelamentos_usados?: number
+  /** Dias congelados da sequência atual (uso consciente: não avança, não quebra). */
+  congelados_datas?: string[]
+  /** Contagem de calendário antes de descontar os congelados (backend pré-0020). */
+  sequencia_calendario?: number
+  /** Backend já desconta os congelados da sequência (migration 0020). */
+  regra_congelado_nao_avanca?: boolean
   proxima_licao?: { id: string; unidade: number; dia: number; liberada: boolean } | null
 }
 
@@ -43,20 +50,28 @@ export function DnsmkProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoDnsmk | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [config, setConfig] = useState<ConfigDnsmk>(PADRAO)
+  const congeladosRef = useRef<string[]>([])
+
+  // Toda entrada de estado passa pela regra: dia congelado não avança a ofensiva.
+  const definirEstado = useCallback((e: EstadoDnsmk) => {
+    setEstado(corrigirEstado(e, congeladosRef.current))
+  }, [])
 
   const recarregar = useCallback(async () => {
     setErro(null)
-    const [e, c] = await Promise.all([
+    const [e, c, r] = await Promise.all([
       supabase.rpc('dnsmk_estado'),
       supabase.from('dnsmk_config').select('som, vibracao, gasto_semanal').maybeSingle(),
+      supabase.from('dnsmk_recaidas').select('dia').eq('tipo', 'consciente'),
     ])
     if (e.error) {
       setErro(mensagemDeErroBanco(e.error))
       return
     }
-    setEstado(e.data as EstadoDnsmk)
+    if (!r.error && r.data) congeladosRef.current = r.data.map((x: { dia: string }) => x.dia)
+    definirEstado(e.data as EstadoDnsmk)
     if (c.data) setConfig({ ...c.data, gasto_semanal: c.data.gasto_semanal === null ? null : Number(c.data.gasto_semanal) })
-  }, [])
+  }, [definirEstado])
 
   useEffect(() => {
     void recarregar()
@@ -74,7 +89,7 @@ export function DnsmkProvider({ children }: { children: ReactNode }) {
   )
 
   return (
-    <DnsmkCtx.Provider value={{ estado, erro, recarregar, definirEstado: setEstado, config, salvarConfig }}>
+    <DnsmkCtx.Provider value={{ estado, erro, recarregar, definirEstado, config, salvarConfig }}>
       {children}
     </DnsmkCtx.Provider>
   )

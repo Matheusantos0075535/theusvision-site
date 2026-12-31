@@ -220,6 +220,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-duonosmkg-botao-calendario',
+    titulo: 'Novidade no Hub',
+    resumo: 'DuoNoSmkg na tela inicial com botão pra marcar hoje sem fumar, e calendário da ofensiva no Progresso: 🔥 confirmado, verde limpo, ❄️ congelado. Dia congelado não avança nem quebra: 27, 28 e 29/12 descontados, 119 vira 116 dias reais.',
+    publicadaEm: '2026-12-30T23:12:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-cores-categorias-clientes',
     titulo: 'Novidade no Hub',
     resumo: 'Cores por categoria do teu jeito: momento livre verdinho e explícito, alimentação azulzinha, casa laranja e trabalho vermelho, sem tudo roxo. Tarefa de cliente agora se identifica pela logo oficial e pela cor dele — Boha amarelo e preto, Estrelar rosa e preto, Dra. Hosana dourado — no Plano, na Semana, no Mês e no Resumo do dia.',

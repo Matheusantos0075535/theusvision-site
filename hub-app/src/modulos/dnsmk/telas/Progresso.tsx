@@ -6,7 +6,9 @@ import { mensagemDeErroBanco } from '../../../lib/erros'
 import { supabase } from '../../../lib/supabase'
 import { diaDaSemana, somarDias } from '../../../lib/tempo'
 import { AVISO_EDUCATIVO, CHECKIN } from '../conteudo/textosSaude'
+import { CalendarioOfensiva } from '../CalendarioOfensiva'
 import { GATILHOS_RESISTENCIA, marcosAte, useDnsmk, type Resistencia } from '../dados'
+import { DIAS_CONGELADOS_CONHECIDOS } from '../ofensiva'
 
 type Checkin = { dia: string; humor: number | null; fissura: number | null; sono: string | null; ansiedade: string | null; gatilhos: string[]; rapido: boolean }
 type RecaidaLinha = { dia: string; sequencia_encerrada: number; tipo: string; motivo: string | null }
@@ -86,6 +88,9 @@ export function Progresso() {
     if (estado.inicio_sequencia! <= estado.hoje!) {
       marcar(estado.inicio_sequencia!, estado.checkin_hoje ? estado.hoje! : somarDias(estado.hoje!, -1))
     }
+    // Dia congelado (uso consciente) não é dia limpo: sai da contagem.
+    recaidas.forEach((r) => r.tipo === 'consciente' && limpos.delete(r.dia))
+    DIAS_CONGELADOS_CONHECIDOS.forEach((d) => limpos.delete(d))
     const porMes = Array(12).fill(0)
     limpos.forEach((d) => (porMes[Number(d.slice(5, 7)) - 1] += 1))
 
@@ -104,6 +109,21 @@ export function Progresso() {
       <Secao titulo="Metas">
         <div className="cartao-bloco">
           <TrilhaMetas valor={estado.sequencia_atual ?? 0} marcos={marcosAte(estado.sequencia_atual ?? 0)} />
+        </div>
+      </Secao>
+
+      <Secao titulo="Calendário da ofensiva">
+        <div className="cartao-bloco">
+          <CalendarioOfensiva
+            hoje={estado.hoje}
+            inicio={estado.inicio_sequencia}
+            checkins={checkins.map((c) => c.dia)}
+            congelados={recaidas.filter((r) => r.tipo === 'consciente').map((r) => r.dia)}
+            recaidas={recaidas.filter((r) => r.tipo === 'recaida').map((r) => r.dia)}
+          />
+          <p className="dica">
+            Dia congelado é uso consciente: consome 1 congelamento, a ofensiva não avança naquele dia e não quebra.
+          </p>
         </div>
       </Secao>
 
@@ -189,12 +209,15 @@ export function Progresso() {
         </Secao>
       )}
 
-      {recaidas.some((r) => r.tipo === 'consciente') && (
+      {(recaidas.some((r) => r.tipo === 'consciente') || DIAS_CONGELADOS_CONHECIDOS.length > 0) && (
         <Secao titulo="Dias congelados">
           <div className="cartao-bloco">
             <ul className="dn-resisti-lista">
-              {recaidas
-                .filter((r) => r.tipo === 'consciente')
+              {[...new Map([
+                  ...DIAS_CONGELADOS_CONHECIDOS.map((dia) => ({ dia, motivo: null as string | null })),
+                  ...recaidas.filter((r) => r.tipo === 'consciente'),
+                ].map((r) => [r.dia, r])).values()]
+                .sort((a, b) => a.dia.localeCompare(b.dia))
                 .map((r) => (
                   <li key={r.dia}>
                     <span>
@@ -205,7 +228,7 @@ export function Progresso() {
                   </li>
                 ))}
             </ul>
-            <p className="dica">Congelamento de ofensiva: nesses dias a sequência foi protegida e continuou no dia seguinte.</p>
+            <p className="dica">Congelamento de ofensiva: nesses dias a contagem não avançou nem quebrou — continuou de onde estava no dia seguinte.</p>
           </div>
         </Secao>
       )}

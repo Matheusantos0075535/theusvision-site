@@ -1475,3 +1475,33 @@ input[type='date'].entrada {
 .dn-licao-textos b { font-size: 18px; }
 .ajuda-pilula { min-height: 44px; }
 .dn-pendentes .btn { min-height: 44px; }
+
+/* ===== calendário da ofensiva ===== */
+.dn-calendario { display: grid; gap: 12px; }
+.dn-cal-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dn-cal-topo b { text-transform: capitalize; font-size: 17px; }
+.dn-cal-seta {
+  width: 44px; height: 44px; border-radius: 50%; font-size: 24px; line-height: 1;
+  border: 1px solid rgba(196,181,253,.25); background: rgba(255,255,255,.04); color: inherit;
+}
+.dn-cal-seta:disabled { opacity: .3; }
+.dn-cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dn-cal-semana { text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .08em; opacity: .55; padding: 2px 0; }
+.dn-cal-dia {
+  aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; align-content: center;
+  border: 1px solid rgba(196,181,253,.12); background: rgba(255,255,255,.025); font-size: 15px; line-height: 1.1;
+}
+.dn-cal-dia small { font-size: 12px; font-weight: 700; opacity: .85; }
+.dn-cal-vazio { border: 0; background: transparent; }
+.dn-cal-limpo { background: rgba(74,222,128,.14); border-color: rgba(74,222,128,.35); }
+.dn-cal-confirmado { background: rgba(255,159,17,.18); border-color: rgba(255,159,17,.5); }
+.dn-cal-congelado { background: rgba(159,216,245,.16); border-color: rgba(159,216,245,.55); }
+.dn-cal-recaida { background: rgba(248,113,113,.14); border-color: rgba(248,113,113,.45); }
+.dn-cal-futuro, .dn-cal-fora { opacity: .38; }
+.dn-cal-hoje { outline: 2px solid #FF9F11; outline-offset: 1px; }
+.dn-cal-legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 13.5px; opacity: .92; }
+.dn-cal-legenda li { display: flex; align-items: center; gap: 9px; }
+.dn-cal-amostra {
+  width: 26px; height: 26px; flex: none; border-radius: 8px; display: grid; place-items: center; font-size: 13px;
+  border: 1px solid rgba(196,181,253,.2);
+}
