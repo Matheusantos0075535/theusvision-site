@@ -156,10 +156,19 @@ li[data-feito] { color: var(--texto-2); }
 .dia-item-remover { flex: 0 0 36px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.07); color: #ffb4b4; font-size: 20px; cursor: pointer; }
 .dia-captura .dia-captura-hora { flex: 0 0 104px; padding: 10px 8px; color-scheme: dark; }
 .dia-captura button { flex: 0 0 48px; padding: 0; font-size: 22px; }
-.mes-celula { align-content: start; justify-items: stretch; text-align: left; padding: 8px; gap: 3px; min-height: 84px; }
+.mes-celula { align-content: start; justify-items: start; text-align: left; padding: 8px; gap: 5px; min-height: 62px; }
 .mes-celula strong { font-size: 16px; }
 .mes-celula small { display: block; color: var(--texto-2); font-size: 10.5px; font-weight: 750; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mes-celula small[data-feito] { opacity: .55; }
 .mes-celula[data-hoje] small { color: rgba(36,17,0,.75); }
 .mes-dia-aberto { display: grid; gap: 10px; border: 1px solid rgba(196,181,253,.22); border-radius: 20px; padding: 14px; background: rgba(21,2,64,.5); }
 .mes-dia-aberto h3 { margin: 0; color: #fff; text-transform: capitalize; }
+
+.mes-resumo { display: grid; gap: 3px; }
+.mes-pontos { display: inline-flex; gap: 3px; }
+.mes-pontos i { width: 6px; height: 6px; border-radius: 50%; background: #ffa028; }
+.mes-pontos i[data-feito] { background: #4ade80; opacity: .7; }
+.mes-celula[data-hoje] .mes-pontos i { background: rgba(36,17,0,.65); }
+.mes-celula[data-hoje] .mes-pontos i[data-feito] { background: rgba(36,17,0,.35); }
+.dia-item-hora { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.dia-item-hora .hora-editavel { min-height: 28px; padding: 0 4px; font-size: 12.5px; color: #ffd9a0; }

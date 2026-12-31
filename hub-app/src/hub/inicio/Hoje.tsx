@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-mes-sutil-mudar-hora',
+    titulo: 'Novidade no Hub',
+    resumo: 'Visão do Mês mais sutil: a célula mostra só um resuminho (pontinhos e quantos itens tem), sem título apertado — clicando no dia, abre tudo embaixo. E tarefa que já existe agora muda de horário na mão: toca na hora dela no Plano do dia, na Semana ou no Mês e escolhe a nova, com desfazer no aviso.',
+    publicadaEm: '2026-12-30T22:52:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-semana-mes-autonomia',
     titulo: 'Novidade no Hub',
     resumo: 'Semana virou carrossel de retângulos: cada dia já mostra o que tem dentro, tu arrasta entre os dias e mexe direto no cartão — marca feito, remove com desfazer e acrescenta com hora se quiser. No Mês, cada dia mostra um resumo do que tem e, clicando, abre o dia inteiro pra acrescentar ou remover. O Hub funciona sem mim; eu leio o que tu coloca lá.',
@@ -378,6 +384,13 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
+  /** Ele muda o horário de uma tarefa que já existe, na mão. */
+  const mudarHora = useCallback(async (id: string, hora: string | null): Promise<boolean> => {
+    setBlocos((bs) => bs?.map((b) => (b.id === id ? { ...b, hora } : b)) ?? bs)
+    const r = await supabase.from('dia_blocos').update({ hora }).eq('id', id)
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
+  }, [carregar])
   /** Captura simples num dia (semana/mês): bloco novo naquele dia. */
   const adicionar = useCallback(async (titulo: string, dia: string, hora?: string | null): Promise<string | null> => {
     const id = crypto.randomUUID()
@@ -438,7 +451,7 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa }
+  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
@@ -808,13 +821,39 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
 
 /** Item do plano com swipe: → feito (verde), ← adia pra amanhã (laranja).
  *  Segue o dedo, não captura o scroll vertical (touch-action: pan-y). */
-export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; alternar: () => void; remover?: () => void }
+export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; alternar: () => void; remover?: () => void; mudarHora?: (hora: string | null) => void }
 
-function ItemPlano({ b, etiquetas, marcar, mover, removerBloco, adicionarManual, mostrar, subtarefas, blocoTrabalho }: {
+/** Hora tocável: toca e escolhe a nova no seletor do aparelho.
+ *  Sem hora, mostra "sem hora" e dá pra marcar uma. */
+function HoraEditavel({ hora, titulo, onMudar, prefixo }: {
+  hora?: string | null
+  titulo: string
+  onMudar: (hora: string | null) => void
+  prefixo?: string
+}) {
+  return (
+    <label className="hora-editavel" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+      <span>{prefixo ?? ''}{hora ? hora.slice(0, 5) : 'sem hora'}</span>
+      <input
+        type="time"
+        value={hora ? hora.slice(0, 5) : ''}
+        aria-label={`Mudar horário de ${titulo}`}
+        onChange={(e) => {
+          const v = e.target.value
+          if (v === '') { if (hora) onMudar(null); return }
+          if (/^\d{2}:\d{2}$/.test(v) && v !== hora?.slice(0, 5)) onMudar(v)
+        }}
+      />
+    </label>
+  )
+}
+
+function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, adicionarManual, mostrar, subtarefas, blocoTrabalho }: {
   b: Bloco
   etiquetas: Etiqueta[]
   marcar: (id: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
+  mudarHora: (id: string, hora: string | null) => Promise<boolean>
   removerBloco: (b: Bloco) => void
   adicionarManual?: (texto: string) => Promise<boolean>
   mostrar: (texto: string, desfazer: () => void) => void
@@ -910,7 +949,12 @@ function ItemPlano({ b, etiquetas, marcar, mover, removerBloco, adicionarManual,
       >
         <span className="plano-hora">
           <i className="led" data-verde={b.feito || undefined} aria-hidden />
-          <small>{b.hora ? b.hora.slice(0, 5) : '—'}</small>
+          <HoraEditavel hora={b.hora} titulo={b.titulo} onMudar={(h) => {
+            const antes = b.hora
+            void mudarHora(b.id, h).then((ok) => {
+              if (ok) mostrar(h ? `Horário novo ${h}: ${b.titulo}` : `Sem hora: ${b.titulo}`, () => void mudarHora(b.id, antes))
+            })
+          }} />
         </span>
         <span className="plano-corpo">
           {blocoTrabalho && (
@@ -936,7 +980,9 @@ function ItemPlano({ b, etiquetas, marcar, mover, removerBloco, adicionarManual,
                       <button data-sem-som type="button" className="plano-sub" data-feito={sub.feito || undefined} aria-pressed={sub.feito} onClick={sub.alternar}>
                         <span className="plano-sub-caixa" aria-hidden>{sub.feito ? <Check size={15} /> : null}</span>
                         <span className="plano-sub-texto">{sub.texto}</span>
-                        {sub.hora && <small>{sub.hora.slice(0, 5)}</small>}
+                        {sub.mudarHora
+                          ? <HoraEditavel hora={sub.hora} titulo={sub.texto} onMudar={sub.mudarHora} />
+                          : sub.hora && <small>{sub.hora.slice(0, 5)}</small>}
                       </button>
                       {sub.remover && (
                         <button data-sem-som type="button" className="plano-sub-remover" aria-label={`Remover do bloco: ${sub.texto}`} onClick={sub.remover}>
@@ -1005,7 +1051,7 @@ const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
   return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
 }
 
-export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, remover, restaurar, inserirSubtarefa, removerSubtarefa }: {
+export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, mudarHora, remover, restaurar, inserirSubtarefa, removerSubtarefa }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
@@ -1014,6 +1060,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
   marcar: (id: string, f: boolean) => Promise<boolean>
   marcarSubtarefa: (blocoId: string, itemId: string, f: boolean) => Promise<boolean>
   mover: (id: string, dia: string) => Promise<boolean>
+  mudarHora: (id: string, hora: string | null) => Promise<boolean>
   remover: (id: string) => Promise<boolean>
   restaurar: (b: Bloco) => Promise<boolean>
   inserirSubtarefa: (blocoId: string, item: ItemChecklist) => Promise<boolean>
@@ -1025,6 +1072,12 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
     tocar('desmarcar'); tremer([10, 30, 10])
     void remover(b.id).then((ok) => {
       if (ok) mostrar(`Removido do dia: ${b.titulo}`, () => void restaurar(b))
+    })
+  }
+  const mudarHoraComDesfazer = (b: Bloco, h: string | null) => {
+    const antes = b.hora
+    void mudarHora(b.id, h).then((ok) => {
+      if (ok) mostrar(h ? `Horário novo ${h}: ${b.titulo}` : `Sem hora: ${b.titulo}`, () => void mudarHora(b.id, antes))
     })
   }
   // Navegação do plano: avança/volta de dia e pula direto pra data que
@@ -1072,6 +1125,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
           chave: `bloco-${c.id}`, texto: c.titulo, feito: c.feito, hora: c.hora,
           alternar: () => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) },
           remover: () => removerComDesfazer(c),
+          mudarHora: (h) => mudarHoraComDesfazer(c, h),
         })
       }
     }
@@ -1126,7 +1180,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
       ) : (
         <ul>
           {visiveis.map((b) => (
-            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} removerBloco={removerComDesfazer} adicionarManual={infoBloco(b) ? (texto) => inserirSubtarefa(b.id, { id: crypto.randomUUID(), texto, feito: false }) : undefined} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} blocoTrabalho={infoBloco(b)} />
+            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mudarHora={mudarHora} removerBloco={removerComDesfazer} adicionarManual={infoBloco(b) ? (texto) => inserirSubtarefa(b.id, { id: crypto.randomUUID(), texto, feito: false }) : undefined} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} blocoTrabalho={infoBloco(b)} />
           ))}
           {orfas.length > 0 && (
             <li className="plano-swipe"><div className="plano-item">
@@ -1139,7 +1193,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
                       <button data-sem-som type="button" className="plano-sub" data-feito={c.feito || undefined} aria-pressed={c.feito} onClick={() => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) }}>
                         <span className="plano-sub-caixa" aria-hidden>{c.feito ? <Check size={15} /> : null}</span>
                         <span className="plano-sub-texto">{c.titulo}</span>
-                        {c.hora && <small>{c.hora.slice(0, 5)}</small>}
+                        <HoraEditavel hora={c.hora} titulo={c.titulo} onMudar={(h) => mudarHoraComDesfazer(c, h)} />
                       </button>
                       <button data-sem-som type="button" className="plano-sub-remover" aria-label={`Remover do dia: ${c.titulo}`} onClick={() => removerComDesfazer(c)}>
                         <X aria-hidden size={18} />
@@ -1347,13 +1401,14 @@ export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
   )
 }
 
-export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar, abrirNoPlano }: {
+export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano }: {
   blocos: Bloco[]
   hoje: string
   adicionar: (titulo: string, dia: string, hora?: string | null) => Promise<string | null>
   remover: (id: string) => Promise<boolean>
   restaurar: (b: Bloco) => Promise<boolean>
   marcar: (id: string, feito: boolean) => Promise<boolean>
+  mudarHora: (id: string, hora: string | null) => Promise<boolean>
   abrirNoPlano: (dia: string) => void
 }) {
   const [vista, setVista] = useState<'semana' | 'mes'>('semana')
@@ -1433,7 +1488,15 @@ export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar,
                   >{b.feito ? '✓' : ''}</button>
                   <span className="dia-item-texto">
                     <b>{b.titulo}</b>
-                    <small>{b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Sem hora'}{(b.checklist?.length ?? 0) > 0 ? ` · ${b.checklist!.filter((i) => i.feito).length}/${b.checklist!.length} dentro` : ''}</small>
+                    <small className="dia-item-hora">
+                      <HoraEditavel hora={b.hora} titulo={b.titulo} prefixo={b.hora ? 'Às ' : ''} onMudar={(h) => {
+                        const antes = b.hora
+                        void mudarHora(b.id, h).then((ok) => {
+                          if (ok) mostrar(h ? `Horário novo ${h}: ${b.titulo}` : `Sem hora: ${b.titulo}`, () => void mudarHora(b.id, antes))
+                        })
+                      }} />
+                      {(b.checklist?.length ?? 0) > 0 ? <span>· {b.checklist!.filter((i) => i.feito).length}/{b.checklist!.length} dentro</span> : null}
+                    </small>
                   </span>
                   <button
                     type="button"
@@ -1529,10 +1592,14 @@ export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar,
                   aria-label={`${rotulo(d)}${ehFeriado(d) ? ', Ano Novo' : ''}, ${fila.length} itens`}
                 >
                   <strong>{i + 1}{ehFeriado(d) ? '★' : ''}</strong>
-                  {fila.slice(0, 2).map((b) => (
-                    <small key={b.id} data-feito={b.feito || undefined}>{b.hora ? `${b.hora.slice(0, 5)} ` : ''}{b.titulo}</small>
-                  ))}
-                  {fila.length > 2 && <small className="mes-mais">+{fila.length - 2}</small>}
+                  {fila.length > 0 && (
+                    <span className="mes-resumo" aria-hidden>
+                      <span className="mes-pontos">
+                        {fila.slice(0, 4).map((b) => <i key={b.id} data-feito={b.feito || undefined} />)}
+                      </span>
+                      <small>{fila.length} {fila.length === 1 ? 'item' : 'itens'}{fila.every((b) => b.feito) ? ' ✓' : ''}</small>
+                    </span>
+                  )}
                 </button>
               )
             })}
