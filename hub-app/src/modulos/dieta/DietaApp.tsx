@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react'
+import { useState } from 'react'
+import { Check, Plus } from 'lucide-react'
 import { Carregando, ErroCarregar, ShellModulo, Secao } from '../../components/compartilhado/ShellModulo'
 import { useDesfazer } from '../../components/ui/Desfazer'
 import { useBlocos } from '../../hub/inicio/Hoje'
@@ -6,6 +7,7 @@ import '../dia/dia.css'
 import '../prototipo/prototipo.css'
 import { semAcento } from '../../lib/rotaDestino'
 import { tocar } from '../../lib/som'
+import { supabase } from '../../lib/supabase'
 import './dieta.css'
 
 /**
@@ -15,10 +17,17 @@ import './dieta.css'
  * - Prováveis refeições de hoje = dia_blocos de hoje com etiqueta "Dieta"
  *   (ou título de refeição), que o Muse estipula pelo chat a partir do
  *   que o Matheus fala que tem em casa. Ele só marca feito.
+ * - Manual (pedido 2026-12-30): ele também adiciona item na despensa
+ *   e refeição de hoje direto aqui, sem depender de falar no chat.
  * Sem inventar dieta fechada: vazio é vazio.
  */
 export default function DietaApp() {
-  const { hoje, blocos, etiquetas, erro, recarregar, marcar } = useBlocos()
+  const { hoje, blocos, etiquetas, erro, recarregar, marcar, remover } = useBlocos()
+  const [itemDespensa, setItemDespensa] = useState('')
+  const [nomeRefeicao, setNomeRefeicao] = useState('')
+  const [horaRefeicao, setHoraRefeicao] = useState('')
+  const [salvando, setSalvando] = useState<'despensa' | 'refeicao' | null>(null)
+  const [erroForm, setErroForm] = useState('')
   const { mostrar, elemento } = useDesfazer()
   // Etiqueta manda primeiro; título só sem etiqueta conflitante.
   // Comparação sem acento e com trim (" Café da Manhã " = cafe da manha).
@@ -39,6 +48,42 @@ export default function DietaApp() {
       mostrar(feito ? `Reaberto: ${titulo}` : `Feito: ${titulo}`, () => void marcar(id, feito))
     }
   }
+  const idEtiqueta = async (nome: string): Promise<string | null> => {
+    const achada = etiquetas.find((e) => semAcento(e.nome) === semAcento(nome))
+    if (achada) return achada.id
+    const id = crypto.randomUUID()
+    const r = await supabase.from('dia_etiquetas').insert({ id, nome })
+    return r.error ? null : id
+  }
+  const adicionarManual = async (tipo: 'despensa' | 'refeicao') => {
+    const titulo = (tipo === 'despensa' ? itemDespensa : nomeRefeicao).trim()
+    if (!titulo || salvando) return
+    setSalvando(tipo)
+    setErroForm('')
+    const etiqueta = await idEtiqueta(tipo === 'despensa' ? 'Despensa' : 'Dieta')
+    const id = crypto.randomUUID()
+    const r = etiqueta
+      ? await supabase.from('dia_blocos').insert({
+          id,
+          titulo,
+          dia: tipo === 'despensa' ? null : hoje,
+          hora: tipo === 'refeicao' && horaRefeicao ? horaRefeicao : null,
+          ordem: 900 + (tipo === 'despensa' ? despensa.length : refeicoes.length),
+          etiquetas: [etiqueta],
+        })
+      : { error: true }
+    setSalvando(null)
+    if (r.error) {
+      tocar('erro')
+      setErroForm('Não consegui salvar agora. Tenta de novo.')
+      return
+    }
+    tocar('marcar')
+    if (tipo === 'despensa') setItemDespensa('')
+    else { setNomeRefeicao(''); setHoraRefeicao('') }
+    await recarregar()
+    mostrar(`Adicionado: ${titulo}`, () => void remover(id).then(() => recarregar()))
+  }
   return (
     <ShellModulo titulo="Dieta" abas={[]}>
       <div className="pt-tela">
@@ -48,6 +93,10 @@ export default function DietaApp() {
             {despensa.length === 0
               ? <p className="vazio">Nada na despensa.</p>
               : <ul className="dieta-despensa">{despensa.map((b) => <li key={b.id}>{b.titulo}</li>)}</ul>}
+            <form className="dieta-form" onSubmit={(e) => { e.preventDefault(); void adicionarManual('despensa') }}>
+              <input value={itemDespensa} onChange={(e) => setItemDespensa(e.target.value)} placeholder="Adicionar item: ex. ovos, frango…" aria-label="Item da despensa" maxLength={80} />
+              <button type="submit" disabled={!itemDespensa.trim() || salvando !== null}><Plus aria-hidden size={16} /> {salvando === 'despensa' ? 'Salvando…' : 'Adicionar'}</button>
+            </form>
           </div>
         </Secao>
         <Secao titulo="Prováveis refeições de hoje">
@@ -71,6 +120,12 @@ export default function DietaApp() {
                 <span className="dieta-barra" aria-hidden><i style={{ width: `${Math.round((feitas / refeicoes.length) * 100)}%` }} /></span>
               </p>
             </>)}
+            <form className="dieta-form dieta-form-refeicao" onSubmit={(e) => { e.preventDefault(); void adicionarManual('refeicao') }}>
+              <input value={nomeRefeicao} onChange={(e) => setNomeRefeicao(e.target.value)} placeholder="Adicionar refeição: ex. Jantar — omelete" aria-label="Refeição de hoje" maxLength={80} />
+              <input type="time" value={horaRefeicao} onChange={(e) => setHoraRefeicao(e.target.value)} aria-label="Hora da refeição (opcional)" />
+              <button type="submit" disabled={!nomeRefeicao.trim() || salvando !== null}><Plus aria-hidden size={16} /> {salvando === 'refeicao' ? 'Salvando…' : 'Adicionar'}</button>
+            </form>
+            {erroForm && <p className="dieta-erro" role="alert">{erroForm}</p>}
           </div>
         </Secao>
         </>)}

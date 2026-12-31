@@ -65,3 +65,26 @@
 .dieta-barra { display: block; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .dieta-barra i { display: block; height: 100%; border-radius: 999px; background: #3ddc97; transition: width 0.3s ease; }
 @media (prefers-reduced-motion: reduce) { .dieta-barra i { transition: none; } }
+
+/* Adição manual (despensa e refeição de hoje): campo + botão, alvo de
+   toque de 44px, sem depender de falar no chat. */
+.dieta-form { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.dieta-form input {
+  flex: 1 1 180px; min-width: 0; min-height: 44px;
+  padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: rgba(9, 5, 34, 0.55);
+  color: #fff; font: inherit; font-size: 15px; font-weight: 650;
+}
+.dieta-form input::placeholder { color: rgba(201, 194, 232, 0.6); }
+.dieta-form input:focus-visible { outline: 2px solid #ff9f11; outline-offset: 2px; }
+.dieta-form input[type='time'] { flex: 0 1 128px; color-scheme: dark; }
+.dieta-form button {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid #ff9f11;
+  background: linear-gradient(140deg, #ffb03a, #ff9f11);
+  color: #1a0a00; font-weight: 850; font-size: 14.5px; cursor: pointer;
+}
+.dieta-form button:disabled { opacity: 0.45; cursor: default; }
+.dieta-erro { margin: 10px 0 0; color: #ffb4a2; font-size: 14px; font-weight: 700; }
