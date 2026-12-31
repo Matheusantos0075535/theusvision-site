@@ -47,7 +47,7 @@ export function Resumo() {
   const [mes, setMes] = useState(() => (Number(hoje.slice(8)) >= 25 ? somarMeses(mesAtual, 1) : mesAtual))
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [erroAcao, setErroAcao] = useState('')
-  const [aba, setAba] = useState<'visao' | 'trilha' | 'pix' | 'guardar'>('visao')
+  const [aba, setAba] = useState<'fluxo' | 'fixas' | 'ano' | 'guardar'>('fluxo')
   const [saldoTexto, setSaldoTexto] = useState('')
   const [saldoAnterior, setSaldoAnterior] = useState(0)
   const [trilhaFeita, setTrilhaFeita] = useState<Record<string, boolean>>({})
@@ -228,6 +228,60 @@ export function Resumo() {
   const proximoPasso = trilha.find((x) => !trilhaFeita[x.id])
 
 
+  // Grade anual estilo planilha dele (protótipo aprovado 30/12): meses lado a
+  // lado, blocos sempre na mesma ordem, total embaixo de cada bloco, SOBRA
+  // depois das fixas e SOBRA final. Estimativa do já conhecido, marcada.
+  // Tênis: só janeiro fora da fatura (R$ 48,33, cartão); de fevereiro em
+  // diante já mora dentro da fatura prevista — nunca Pix, nunca duas vezes.
+  // Comida de janeiro (R$ 400) já está na fatura de fevereiro; a reserva de
+  // R$ 500/mês de fevereiro em diante é comida/transporte variável fora da
+  // fatura, pra não contar duas vezes.
+  const anoMeses = Array.from({ length: 12 }, (_, i) => {
+    const chave = `2027-${String(i + 1).padStart(2, '0')}`
+    const boha = i === 0 ? 1500 : 2500
+    const entra = boha + 600 + 700 + 300
+    const maeAno = i === 0 ? 810 : i <= 2 ? 550 : 0
+    const viniciusAno = i === 0 ? 100 : 0
+    const fixasAno = 575 + 145 + 85 + 109 + maeAno + viniciusAno
+    const faturaAno = [724.63, 880.15, 250.65, 250.65, 202.32][i] ?? 154.83
+    const tenisAno = i === 0 ? 48.33 : 0
+    const reservaAno = i === 0 ? 0 : 500
+    const cartaoAno = faturaAno + tenisAno + reservaAno
+    const sobraAno = (i === 0 ? SALDO_29_12 : 0) + entra - fixasAno - cartaoAno
+    return { chave, rotulo: ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][i],
+      boha, entra, maeAno, viniciusAno, fixasAno, faturaAno, tenisAno, reservaAno, cartaoAno,
+      sobraAposFixas: entra - fixasAno, sobraAno, guardarAno: Math.round((sobraAno / 2) * 100) / 100 }
+  })
+  let guardadoAcumulado = 0
+  const anoComAcumulado = anoMeses.map((m) => { guardadoAcumulado += m.guardarAno; return { ...m, acumulado: guardadoAcumulado } })
+  type LinhaAno = { rotulo: string; bloco?: boolean; total?: boolean; destaque?: boolean; valor: (m: (typeof anoComAcumulado)[number]) => number | null }
+  const linhasAno: LinhaAno[] = [
+    { rotulo: 'Recebimentos', bloco: true, valor: () => null },
+    { rotulo: 'Boha (dia 05)', valor: (m) => m.boha },
+    { rotulo: 'Hosana (dia 10)', valor: () => 600 },
+    { rotulo: 'Estrelar/Aline (dia 11)', valor: () => 700 },
+    { rotulo: 'Thaís (20–30)', valor: () => 300 },
+    { rotulo: 'Total que entra', total: true, valor: (m) => m.entra },
+    { rotulo: 'Contas fixas · Pix', bloco: true, valor: () => null },
+    { rotulo: 'Aluguel (dia 11)', valor: () => 575 },
+    { rotulo: 'Enel', valor: () => 145 },
+    { rotulo: 'Sabesp', valor: () => 85 },
+    { rotulo: 'Internet/wifi (dia 09)', valor: () => 109 },
+    { rotulo: 'Mãe', valor: (m) => m.maeAno || null },
+    { rotulo: 'Vinícius', valor: (m) => m.viniciusAno || null },
+    { rotulo: 'Total fixas Pix', total: true, valor: (m) => m.fixasAno },
+    { rotulo: 'Sobra depois das fixas', total: true, valor: (m) => m.sobraAposFixas },
+    { rotulo: 'Cartão · fecha dia 09', bloco: true, valor: () => null },
+    { rotulo: 'Fatura do cartão', valor: (m) => m.faturaAno },
+    { rotulo: 'Tênis · cartão (fora da fatura de jan)', valor: (m) => m.tenisAno || null },
+    { rotulo: 'Reserva comida/transporte', valor: (m) => m.reservaAno || null },
+    { rotulo: 'Total cartão + reserva', total: true, valor: (m) => m.cartaoAno },
+    { rotulo: 'SOBRA do mês', destaque: true, valor: (m) => m.sobraAno },
+    { rotulo: 'Guardar metade', valor: (m) => m.guardarAno },
+    { rotulo: 'Guardado acumulado', total: true, valor: (m) => m.acumulado },
+  ]
+
+
   return (
     <div className="pt-tela">
       <header className="fin-cabeca">
@@ -264,11 +318,31 @@ export function Resumo() {
       {erroAcao && <p className="fin-erro" role="alert">{erroAcao}</p>}
 
       <div className="planejamento-troca fin-abas" role="group" aria-label="Parte das finanças">
-        {([['visao', 'Visão'], ['trilha', 'Trilha do mês'], ['pix', 'Custos Pix'], ['guardar', 'Guardar']] as const).map(([id, rotulo]) => (
+        {([['fluxo', mes === '2027-01' ? 'Fluxo de janeiro' : 'Fluxo do mês'], ['fixas', 'Contas fixas e dívidas'], ['ano', 'Ano · planilha'], ['guardar', 'Guardar']] as const).map(([id, rotulo]) => (
           <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{rotulo}</button>
         ))}
       </div>
-      {aba === 'visao' && (<>
+      {aba === 'fluxo' && (<>
+
+      <Secao titulo={`Fluxo de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
+        {mes === '2027-01' && (
+          <p className="fin-alerta">
+            Começa do saldo anterior que tu preencheu: <b>{real(saldoAnterior)}</b>.
+            {aperto && <> O aperto é dia <b>{aperto.dia}</b> ({aperto.rotulo.toLowerCase()}): acumulado <b>{real(aperto.acumulado)}</b> depois de pagar a fatura que fecha dia 09. É o único aperto: dia 10 a Hosana entra e respira.</>}
+          </p>
+        )}
+        <ul className="fin-fluxo">
+          {fluxo.map((e, i) => (
+            <li key={i} data-entra={e.valor > 0 || undefined}>
+              <span className="fin-fluxo-dia">{String(e.dia).padStart(2, '0')}</span>
+              <span className="fin-fluxo-rotulo">{e.rotulo}</span>
+              <strong>{e.valor > 0 ? '+' : '−'}{real(Math.abs(e.valor))}</strong>
+              <em data-negativo={e.acumulado < 0 || undefined}>{real(e.acumulado)}</em>
+            </li>
+          ))}
+        </ul>
+        <p className="fin-nota-rodape">Mãe metade dia 05, metade no fim do mês depois da Thaís. Comida de janeiro (R$ 400) vai no cartão e cai na fatura de fevereiro, sem descontar duas vezes.</p>
+      </Secao>
 
       <Secao titulo="Recebimentos">
         <ul className="fin-lista">
@@ -293,7 +367,10 @@ export function Resumo() {
         <div className="fin-total"><span><small>Total que entra</small><b>{real(entraClientes + entradasExtras)}</b></span><span><small>Sequência</small><b>05 Boha · 10 Hosana · 11 Aline</b></span></div>
       </Secao>
 
-      <Secao titulo="Gastos no Pix">
+      </>)}
+      {aba === 'fixas' && (<>
+
+      <Secao titulo="Contas fixas · Pix">
         <p className="fin-nota-rodape">Contas fixas e Pix descontando no dia de cada uma. É o Pix que paga as contas; comida vai no cartão.</p>
         <ul className="fin-lista">
           {fixasPix.map((f) => linhaFixa(f, f.dia_vencimento ? `desconta dia ${f.dia_vencimento}` : 'sem vencimento'))}
@@ -341,24 +418,21 @@ export function Resumo() {
         )}
       </Secao>
 
-      <Secao titulo={`Fluxo de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
-        {mes === '2027-01' && (
-          <p className="fin-alerta">
-            Começa do saldo anterior que tu preencheu: <b>{real(saldoAnterior)}</b>.
-            {aperto && <> O aperto é dia <b>{aperto.dia}</b> ({aperto.rotulo.toLowerCase()}): acumulado <b>{real(aperto.acumulado)}</b> depois de pagar a fatura que fecha dia 09. É o único aperto: dia 10 a Hosana entra e respira.</>}
-          </p>
-        )}
-        <ul className="fin-fluxo">
-          {fluxo.map((e, i) => (
-            <li key={i} data-entra={e.valor > 0 || undefined}>
-              <span className="fin-fluxo-dia">{String(e.dia).padStart(2, '0')}</span>
-              <span className="fin-fluxo-rotulo">{e.rotulo}</span>
-              <strong>{e.valor > 0 ? '+' : '−'}{real(Math.abs(e.valor))}</strong>
-              <em data-negativo={e.acumulado < 0 || undefined}>{real(e.acumulado)}</em>
-            </li>
+      <Secao titulo="Dívidas e parcelas">
+        <p className="fin-nota-rodape">O que ainda deve e quando acaba. Parcela de cartão mora dentro da fatura — aqui é pra enxergar o fim, não soma de novo na sobra.</p>
+        <ul className="fin-lista">
+          {vinicius > 0 && (
+            <li><span><b>Vinícius · {real(100)}</b><small>dia 12 de janeiro · no Pix, conta uma vez só nas fixas</small></span>{etiqueta('pix')}<strong>{real(100)}</strong></li>
+          )}
+          <li><span><b>Celular da mãe · {real(550)}/mês</b><small>metade dia 05, metade no fim do mês · última em março/2027 · janeiro soma R$ 260 do Natal, total R$ 810</small></span>{etiqueta('pix')}</li>
+          <li><span><b>Refinanciamento · {real(154.5)}/mês</b><small>dentro da fatura do cartão · termina em fevereiro/2027</small></span>{etiqueta('credito')}</li>
+          <li><span><b>Manual (cabelo) · {real(75)}/mês</b><small>dentro da fatura do cartão · termina em fevereiro/2027</small></span>{etiqueta('credito')}</li>
+          <li><span><b>Mercado Livre · {real(47.49)}/mês</b><small>dentro da fatura · última parcela em maio/2027 · o tênis ({real(48.33)}) está embutido aqui, conta de cartão, nunca no Pix nem duas vezes</small></span>{etiqueta('credito')}</li>
+          <li><span><b>Assinaturas limpas · {real(154.83)}/mês</b><small>dentro da fatura · Stoqui 59 (decisão com a Aline) · Claro Flex 39,99 · Google 23,99 · Spotify 23,90 · iFood Club 7,95 · junho, parcela zero</small></span>{etiqueta('credito')}</li>
+          {dividasAbertas.map((d) => (
+            <li key={d.id}><span><b>{d.nome}</b><small>registrada no Hub{d.parcela > 0 ? ` · parcela ${real(d.parcela)}` : ''}</small></span><strong>{real(d.saldo)}</strong></li>
           ))}
         </ul>
-        <p className="fin-nota-rodape">Mãe metade dia 05, metade no fim do mês depois da Thaís. Comida de janeiro (R$ 400) vai no cartão e cai na fatura de fevereiro, sem descontar duas vezes.</p>
       </Secao>
 
       <Secao titulo="Panorama · hábitos com nomes">
@@ -394,7 +468,7 @@ export function Resumo() {
       </Secao>
 
       </>)}
-      {aba === 'trilha' && (
+      {aba === 'fluxo' && (
       <Secao titulo={`Trilha de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
         <p className="fin-nota-rodape">Plano tático na ordem do dinheiro: faz, marca, próximo. {trilhaCount} de {trilha.length} feitos{proximoPasso ? <> · próximo: <b>{proximoPasso.titulo}</b></> : ' · mês fechado ✓'}.</p>
         <ol className="fin-trilha">
@@ -412,7 +486,7 @@ export function Resumo() {
         </ol>
       </Secao>
       )}
-      {aba === 'pix' && (
+      {aba === 'fixas' && (
       <Secao titulo="Custos Pix — o que tu vai falando">
         <p className="fin-lancar-chat">Gastou no Pix, me fala no chat ou lança aqui: entra nesta aba e desconta da sobra na hora. Gasto no crédito não desconta agora, cai na fatura do mês que vem.</p>
         <div className="fin-custo-form">
@@ -458,7 +532,38 @@ export function Resumo() {
         </ul>
       </Secao>
       )}
-      {aba === 'visao' && <Entendimento />}
+      {aba === 'ano' && (
+      <Secao titulo="Ano 2027 · meses lado a lado">
+        <p className="fin-nota-rodape">Do jeito da tua planilha: blocos sempre na mesma ordem, total embaixo de cada bloco, sobra depois das fixas e SOBRA final. Rola pro lado pra ver o ano. Meses futuros são estimativa do já conhecido. Janeiro fecha com o saldo anterior de {real(SALDO_29_12)}: sobra {real(anoComAcumulado[0].sobraAno)}, guardar metade {real(anoComAcumulado[0].guardarAno)}. Fevereiro entra {real(4100)} com a Boha a {real(2500)}.</p>
+        <div className="fin-grade-wrap">
+          <table className="fin-grade" aria-label="Grade anual de 2027, meses lado a lado">
+            <thead>
+              <tr>
+                <th scope="col" className="fin-grade-rotulo">2027</th>
+                {anoComAcumulado.map((m) => (
+                  <th key={m.chave} scope="col" data-atual={m.chave === mes || undefined}>{m.rotulo}{m.chave === '2027-01' ? ' · travessia' : ''}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {linhasAno.map((linha) => linha.bloco ? (
+                <tr key={linha.rotulo} className="fin-grade-bloco"><th scope="row" colSpan={13}>{linha.rotulo}</th></tr>
+              ) : (
+                <tr key={linha.rotulo} data-total={linha.total || undefined} data-destaque={linha.destaque || undefined}>
+                  <th scope="row" className="fin-grade-rotulo">{linha.rotulo}</th>
+                  {anoComAcumulado.map((m) => {
+                    const v = linha.valor(m)
+                    return <td key={m.chave} data-atual={m.chave === mes || undefined}>{v == null ? '—' : real(v)}</td>
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="fin-nota-rodape">Tênis é cartão: em janeiro a parcela de {real(48.33)} está fora da fatura e entra uma vez na linha dele; de fevereiro em diante já está dentro da fatura prevista. Comida de janeiro ({real(400)}) já está na fatura de fevereiro ({real(880.15)}); a reserva de {real(500)}/mês de fevereiro em diante é comida/transporte variável fora da fatura. Guardando metade todo mês, o acumulado fecha o ano em {real(anoComAcumulado[11].acumulado)} (estimativa, sem extras nem Johnny).</p>
+      </Secao>
+      )}
+      {aba === 'ano' && <Entendimento />}
 
       <details className="fin-antigas">
         <summary>Telas antigas</summary>

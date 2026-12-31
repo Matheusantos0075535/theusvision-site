@@ -132,3 +132,20 @@
 .fin-guardar p strong{color:#fff}
 .fin-guardar .fin-botao{justify-self:start;margin-top:8px}
 .fin-guardar .fin-botao:disabled{opacity:.55}
+
+/* Grade anual estilo planilha (protótipo aprovado 30/12): meses lado a
+   lado, rolagem horizontal, rótulos fixos à esquerda, mês atual destacado */
+.fin-abas{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.fin-abas button{flex:none;white-space:nowrap}
+.fin-grade-wrap{margin-top:14px;overflow-x:auto;border:1px solid rgba(196,181,253,.22);border-radius:18px;background:rgba(21,2,64,.45);-webkit-overflow-scrolling:touch}
+.fin-grade{border-collapse:separate;border-spacing:0;min-width:1180px;width:100%;color:#fff;font-size:13.5px}
+.fin-grade th,.fin-grade td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(196,181,253,.12)}
+.fin-grade thead th{color:#ffb84d;font-weight:900;text-transform:uppercase;letter-spacing:.06em;font-size:12px;background:rgba(7,1,19,.55)}
+.fin-grade .fin-grade-rotulo{position:sticky;left:0;z-index:1;text-align:left;font-weight:800;background:#1c0752;min-width:210px;box-shadow:8px 0 14px -10px rgba(0,0,0,.7)}
+.fin-grade thead .fin-grade-rotulo{z-index:2;background:#150240}
+.fin-grade-bloco th{text-align:left;color:#ffb84d;font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:12px;background:rgba(255,159,17,.12)}
+.fin-grade tr[data-total] td,.fin-grade tr[data-total] th{font-weight:900;background:rgba(124,58,237,.16)}
+.fin-grade tr[data-total] .fin-grade-rotulo{background:#2a1060}
+.fin-grade tr[data-destaque] td,.fin-grade tr[data-destaque] th{font-weight:900;font-size:15px;color:#3ddc97;background:rgba(61,220,151,.13)}
+.fin-grade tr[data-destaque] .fin-grade-rotulo{background:#123a2e;color:#3ddc97}
+.fin-grade td[data-atual],.fin-grade th[data-atual]{background:rgba(255,159,17,.16)}

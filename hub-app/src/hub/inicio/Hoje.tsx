@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-financas-planilha',
+    titulo: 'Novidade no Hub',
+    resumo: 'Finanças no estilo da tua planilha: aba Fluxo de janeiro dia a dia, aba Contas fixas e dívidas (Pix separado do cartão, tênis dentro do cartão sem contar duas vezes) e aba Ano com os meses lado a lado, sobra depois das fixas e SOBRA final. Guardar metade continua.',
+    publicadaEm: '2026-12-30T22:16:17-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-24h-stories-enxutos',
     titulo: 'Novidade no Hub',
     resumo: 'Reunião de especialistas aplicada: cartão 24h enxuto, sem legenda nem texto cortado, trabalho manhã/tarde numa linha só. Stories com teto total: próxima + ações, confirmações e avisos sem lotar, educativo 1 por dia. Bloco 14h–15h sem sentido saiu de janeiro inteiro.',
