@@ -685,6 +685,11 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   }
   const podeSalvar = Boolean(atual && !atual.agrupados && (atual.bloco || atual.info))
   const etiquetaAtual = !atual ? '' : atual.proxima ? 'PRÓXIMA AÇÃO' : atual.confirmacao ? 'COLOCADO ✓' : atual.tipo === 'acao' ? 'TUA AÇÃO' : atual.tipo === 'feito' ? 'FEITO ✓' : 'SÓ PRA SABER'
+  // Caixa só entra com conteúdo próprio (infográfico, lista ou frase
+  // diferente do subtítulo). Aviso/novidade/confirmação sem infográfico
+  // repetia o subtítulo palavra por palavra — nesses, sem caixa.
+  const textoCaixa = !atual ? '' : atual.proxima ? `Próxima ação pendente: ${atual.titulo}. Marca feito lá no plano.` : atual.tipo === 'acao' ? `Pendente no plano: ${atual.titulo}` : atual.tipo === 'feito' && !atual.confirmacao ? 'Concluído. Pode desligar disso.' : ''
+  const mostraCaixa = Boolean(atual && (atual.info || atual.agrupados || textoCaixa))
 
   return (
     <>
@@ -755,13 +760,15 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
           <div className="flashcard-texto">
             <h2>{atual.titulo}</h2>
             <p className="flashcard-frase">{atual.subtitulo}</p>
-            <div className="flashcard-caixa">
-              <span>{etiquetaAtual}</span>
-              {atual.info && <InfoGrafico info={atual.info} />}
-              {!atual.info && (atual.agrupados
-                ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
-                : <p>{atual.proxima ? `Próxima ação pendente: ${atual.titulo}. Marca feito lá no plano.` : atual.tipo === 'acao' ? `Pendente no plano: ${atual.titulo}` : atual.tipo === 'feito' && !atual.confirmacao ? 'Concluído. Pode desligar disso.' : atual.subtitulo}</p>)}
-            </div>
+            {mostraCaixa && (
+              <div className="flashcard-caixa">
+                <span>{etiquetaAtual}</span>
+                {atual.info && <InfoGrafico info={atual.info} />}
+                {!atual.info && (atual.agrupados
+                  ? <ul>{atual.agrupados.map((b) => <li key={b.id}>{b.hora ? `${b.hora.slice(0, 5)} · ` : ''}{b.titulo}</li>)}</ul>
+                  : <p>{textoCaixa}</p>)}
+              </div>
+            )}
             {erroSalvar && <p className="flashcard-erro" role="status">Não consegui salvar agora.</p>}
             <div className="flashcard-cta">
               <button data-sem-som className="flashcard-botao" onClick={agir}>
