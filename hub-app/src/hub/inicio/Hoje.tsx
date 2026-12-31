@@ -109,6 +109,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-semana-mes-autonomia',
+    titulo: 'Novidade no Hub',
+    resumo: 'Semana virou carrossel de retângulos: cada dia já mostra o que tem dentro, tu arrasta entre os dias e mexe direto no cartão — marca feito, remove com desfazer e acrescenta com hora se quiser. No Mês, cada dia mostra um resumo do que tem e, clicando, abre o dia inteiro pra acrescentar ou remover. O Hub funciona sem mim; eu leio o que tu coloca lá.',
+    publicadaEm: '2026-12-30T22:47:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-plano-desfazer-remover-manual',
     titulo: 'Novidade no Hub',
     resumo: 'Plano do dia agora tem Desfazer no que tu marcou feito e Remover pra tirar a tarefa daquele dia, com desfazer no aviso se foi sem querer. E dentro do Bloco 1 e do Bloco 2 de trabalho tu escreve manualmente o que vai fazer, direto no bloco.',
@@ -373,11 +379,11 @@ export function useBlocos() {
     return true
   }, [carregar])
   /** Captura simples num dia (semana/mês): bloco novo naquele dia. */
-  const adicionar = useCallback(async (titulo: string, dia: string): Promise<string | null> => {
+  const adicionar = useCallback(async (titulo: string, dia: string, hora?: string | null): Promise<string | null> => {
     const id = crypto.randomUUID()
-    const r = await supabase.from('dia_blocos').insert({ id, titulo, dia, ordem: 999 })
+    const r = await supabase.from('dia_blocos').insert({ id, titulo, dia, hora: hora || null, ordem: 999 })
     if (r.error) { tocar('erro'); return null }
-    setBlocos((bs) => [...(bs ?? []), { id, titulo, hora: null, dia, ordem: 999, feito: false, cor: 'roxo', etiquetas: [] }])
+    setBlocos((bs) => [...(bs ?? []), { id, titulo, hora: hora || null, dia, ordem: 999, feito: false, cor: 'roxo', etiquetas: [] }])
     return id
   }, [])
   /** Subtarefa do checklist dentro do bloco de trabalho. */
@@ -1341,119 +1347,126 @@ export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
   )
 }
 
-export function SemanaMes({ blocos, hoje, adicionar, remover }: {
+export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar, abrirNoPlano }: {
   blocos: Bloco[]
   hoje: string
-  adicionar: (titulo: string, dia: string) => Promise<string | null>
+  adicionar: (titulo: string, dia: string, hora?: string | null) => Promise<string | null>
   remover: (id: string) => Promise<boolean>
+  restaurar: (b: Bloco) => Promise<boolean>
+  marcar: (id: string, feito: boolean) => Promise<boolean>
+  abrirNoPlano: (dia: string) => void
 }) {
   const [vista, setVista] = useState<'semana' | 'mes'>('semana')
   const [diaAberto, setDiaAberto] = useState(hoje)
+  const [semanaRef, setSemanaRef] = useState(0)
   const [mesRef, setMesRef] = useState(hoje.slice(0, 7))
-  const [mesInteiro, setMesInteiro] = useState(false)
   const [novo, setNovo] = useState('')
+  const [novaHora, setNovaHora] = useState('')
   const [gravando, setGravando] = useState(false)
+  const carrosselRef = useRef<HTMLDivElement>(null)
   const { mostrar, elemento } = useDesfazer()
   const doDia = (d: string) => blocos.filter((b) => b.dia === d).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
-  const segunda = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
+  const segundaBase = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
+  const segunda = somarDias(segundaBase, semanaRef * 7)
   const semana = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
   const diasNoMes = new Date(Number(mesRef.slice(0, 4)), Number(mesRef.slice(5, 7)), 0).getDate()
   const primeiroDow = diaDaSemana(`${mesRef}-01`)
   const nomeMes = nomeMesDe(mesRef)
+  const rotulo = (d: string) => `${DIAS[diaDaSemana(d)]} ${d.slice(8)}/${d.slice(5, 7)}`
+
+  const selecionar = (d: string) => { setDiaAberto(d); abrirNoPlano(d) }
   const trocarMes = (n: number) => {
     const d = new Date(Date.UTC(Number(mesRef.slice(0, 4)), Number(mesRef.slice(5, 7)) - 1 + n, 1))
     const novoMes = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
     setMesRef(novoMes)
-    setMesInteiro(true)
-    setDiaAberto(novoMes === hoje.slice(0, 7) ? hoje : `${novoMes}-01`)
+    selecionar(novoMes === hoje.slice(0, 7) ? hoje : `${novoMes}-01`)
   }
-  // Mês colapsado (mês atual): só 2 semanas — a de hoje e a seguinte (ou as 2 últimas).
-  const totalLinhas = Math.ceil((primeiroDow + diasNoMes) / 7)
-  const linhaHoje = mesRef === hoje.slice(0, 7) ? Math.floor((primeiroDow + Number(hoje.slice(8)) - 1) / 7) : 0
-  const linhaIni = Math.min(linhaHoje, Math.max(totalLinhas - 2, 0))
-  const celulaVisivel = (indice: number) => mesInteiro || (Math.floor(indice / 7) >= linhaIni && Math.floor(indice / 7) < linhaIni + 2)
+  const trocarSemana = (n: number) => {
+    const ref = semanaRef + n
+    setSemanaRef(ref)
+    selecionar(somarDias(segundaBase, ref * 7 + ((diaDaSemana(diaAberto) + 6) % 7)))
+  }
+  const voltarHoje = () => {
+    setSemanaRef(0)
+    setMesRef(hoje.slice(0, 7))
+    selecionar(hoje)
+    carrosselRef.current?.querySelector(`[data-dia="${hoje}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+  }
 
-  const capturar = async () => {
+  const capturar = async (d: string) => {
     const t = novo.trim()
     if (!t || gravando) return
     setGravando(true)
-    const id = await adicionar(t.slice(0, 200), diaAberto)
+    const id = await adicionar(t.slice(0, 200), d, novaHora || null)
     setGravando(false)
     if (!id) return
     tocar('marcar')
     setNovo('')
-    mostrar(`Incluído ${diaAberto.slice(8)}/${diaAberto.slice(5, 7)}: ${t}`, () => void remover(id))
+    setNovaHora('')
+    mostrar(`Adicionado ${rotulo(d)}: ${t}`, () => void remover(id))
+  }
+  const apagar = async (b: Bloco) => {
+    if (await remover(b.id)) mostrar(`Removido: ${b.titulo}`, () => void restaurar(b))
   }
 
-  // Semana enxuta: só Bloco 1 / Bloco 2 de trabalho. Tarefa de cliente
-  // mora dentro do bloco (contagem), nunca na lista do dia.
-  const listaDia = (d: string) => {
+  /** Conteúdo do dia, editável na mão: marcar, remover, acrescentar.
+   *  O Hub funciona sem o Muse — ele só lê o que foi colocado aqui. */
+  const conteudoDia = (d: string, compacto = false) => {
     const fila = doDia(d)
-    const trabalhos = fila.filter(ehBlocoTrabalho)
-    const clientes = fila.filter(ehTarefaCliente)
-    const dentroDe = (t: Bloco) => {
-      const [ini, fim] = janelaDe(t, fila)
-      return clientes.filter((c) => {
-        const m = c.hora ? minutosHora(c.hora) : ini
-        const alguma = trabalhos.some((x) => { const [a, z] = janelaDe(x, fila); return m >= a && m < z })
-        if (m >= ini && m < fim) return true
-        if (alguma) return false
-        const dist = (x: Bloco) => { const [a, z] = janelaDe(x, fila); return m < a ? a - m : m >= z ? m - z : 0 }
-        return trabalhos.every((x) => dist(t) <= dist(x))
-      }).length + (t.checklist?.length ?? 0)
-    }
+    const abertos = fila.filter((b) => !b.feito).length
     return (
-    <>
-      <ul className="mes-dia mes-dia-blocos">
-        {ehFeriado(d) && <li className="semana-molde">★ Ano Novo</li>}
-        {trabalhos.length === 0 && clientes.length === 0
-          ? <li className="vazio">Sem bloco de trabalho.</li>
-          : trabalhos.length === 0
-            ? <li><i className="led" aria-hidden /><b>Bloco 1 de trabalho</b><small>{clientes.length} dentro</small></li>
-            : trabalhos.map((b, i) => {
-              const [ini, fim] = janelaDe(b, fila)
-              const dur = fim - ini
-              const n = dentroDe(b)
-              return (
+      <div className="dia-conteudo">
+        {ehFeriado(d) && <p className="semana-molde">★ Ano Novo</p>}
+        {fila.length === 0
+          ? <p className="dia-vazio">Nada neste dia. Acrescenta aqui embaixo se quiser.</p>
+          : (
+            <ul className="dia-itens">
+              {fila.map((b) => (
                 <li key={b.id} data-feito={b.feito || undefined}>
-                  <i className="led" data-verde={b.feito || undefined} aria-hidden />
-                  <b>Bloco {i + 1} de trabalho</b>
-                  <small>{ini < 720 ? 'manhã' : 'tarde'} · {String(Math.floor(ini / 60)).padStart(2, '0')}h–{String(Math.floor(fim / 60)).padStart(2, '0')}h · {dur >= 60 ? `${Math.floor(dur / 60)}h${dur % 60 ? String(dur % 60).padStart(2, '0') : ''}` : `${dur}min`}{n > 0 ? ` · ${n} dentro` : ''}</small>
+                  <button
+                    type="button"
+                    className="dia-item-check"
+                    data-sem-som
+                    aria-pressed={b.feito}
+                    aria-label={b.feito ? `Desfazer feito: ${b.titulo}` : `Marcar feito: ${b.titulo}`}
+                    onClick={() => { tocar(b.feito ? 'abrir' : 'marcar'); void marcar(b.id, !b.feito) }}
+                  >{b.feito ? '✓' : ''}</button>
+                  <span className="dia-item-texto">
+                    <b>{b.titulo}</b>
+                    <small>{b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Sem hora'}{(b.checklist?.length ?? 0) > 0 ? ` · ${b.checklist!.filter((i) => i.feito).length}/${b.checklist!.length} dentro` : ''}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="dia-item-remover"
+                    data-sem-som
+                    aria-label={`Remover ${b.titulo} de ${rotulo(d)}`}
+                    onClick={() => void apagar(b)}
+                  >×</button>
                 </li>
-              )
-            })}
-      </ul>
-      <form
-        className="dia-captura"
-        onSubmit={(e) => { e.preventDefault(); void capturar() }}
-      >
-        <input
-          value={novo}
-          onChange={(e) => setNovo(e.target.value)}
-          maxLength={200}
-          placeholder={`Incluir em ${d.slice(8)}/${d.slice(5, 7)}…`}
-          aria-label={`Incluir bloco em ${d.slice(8)}/${d.slice(5, 7)}`}
-        />
-        <button type="submit" data-sem-som disabled={!novo.trim() || gravando}>Incluir</button>
-      </form>
-    </>
-    )
-  }
-  const botaoDia = (d: string, rotulo: string) => {
-    const n = doDia(d).length
-    const feitos = doDia(d).filter((b) => b.feito).length
-    return (
-      <button
-        key={d}
-        data-hoje={d === hoje || undefined}
-        data-aberto={d === diaAberto || undefined}
-        onClick={() => setDiaAberto(d)}
-        aria-label={`${rotulo}${ehFeriado(d) ? ', Ano Novo' : ''}, ${n} blocos`}
-        aria-pressed={d === diaAberto}
-      >
-        {rotulo}{ehFeriado(d) ? '★' : ''}
-        {n > 0 && <i className="led" data-verde={feitos === n || undefined} aria-hidden />}
-      </button>
+              ))}
+            </ul>
+          )}
+        {!compacto && fila.length > 0 && <p className="dia-resumo">{abertos === 0 ? 'Tudo feito ✓' : `${abertos} em aberto`}</p>}
+        <form className="dia-captura" onSubmit={(e) => { e.preventDefault(); void capturar(d) }}>
+          <input
+            value={diaAberto === d ? novo : ''}
+            onFocus={() => selecionar(d)}
+            onChange={(e) => { selecionar(d); setNovo(e.target.value) }}
+            maxLength={200}
+            placeholder={`Acrescentar em ${d.slice(8)}/${d.slice(5, 7)}…`}
+            aria-label={`Acrescentar em ${rotulo(d)}`}
+          />
+          <input
+            type="time"
+            className="dia-captura-hora"
+            value={diaAberto === d ? novaHora : ''}
+            onFocus={() => selecionar(d)}
+            onChange={(e) => { selecionar(d); setNovaHora(e.target.value) }}
+            aria-label={`Hora do item em ${rotulo(d)} (opcional)`}
+          />
+          <button type="submit" data-sem-som disabled={diaAberto !== d || !novo.trim() || gravando}>+</button>
+        </form>
+      </div>
     )
   }
 
@@ -1461,49 +1474,73 @@ export function SemanaMes({ blocos, hoje, adicionar, remover }: {
   return (
     <section className="planejamento" aria-label="Semana e mês">
       <div className="planejamento-pilulas">
-        <span className="pilula-hoje">HOJE · {hoje.slice(8)}/{hoje.slice(5, 7)}</span>
+        <button type="button" className="pilula-hoje pilula-botao" data-sem-som onClick={voltarHoje}>HOJE · {hoje.slice(8)}/{hoje.slice(5, 7)}</button>
         {feriadoSemana && <span className="pilula-feriado">★ {feriadoSemana.slice(8)}/{feriadoSemana.slice(5, 7)} FERIADO</span>}
       </div>
       <div className="planejamento-cabeca">
         <h2>{vista === 'semana' ? 'Semana' : `${nomeMes[0].toUpperCase() + nomeMes.slice(1)} ${mesRef.slice(0, 4)}`}</h2>
-        {vista === 'mes' && (
-          <span className="planejamento-mes-nav">
-            <button onClick={() => trocarMes(-1)} aria-label="Mês anterior">‹</button>
-            <button onClick={() => trocarMes(1)} aria-label="Próximo mês">›</button>
-          </span>
-        )}
+        <span className="planejamento-mes-nav">
+          <button data-sem-som onClick={() => (vista === 'semana' ? trocarSemana(-1) : trocarMes(-1))} aria-label={vista === 'semana' ? 'Semana anterior' : 'Mês anterior'}>‹</button>
+          <button data-sem-som onClick={() => (vista === 'semana' ? trocarSemana(1) : trocarMes(1))} aria-label={vista === 'semana' ? 'Próxima semana' : 'Próximo mês'}>›</button>
+        </span>
         <div className="planejamento-troca" role="group" aria-label="Semana ou mês">
-          <button aria-pressed={vista === 'semana'} onClick={() => { setVista('semana'); setDiaAberto(hoje) }}>Semana</button>
-          <button aria-pressed={vista === 'mes'} onClick={() => { setVista('mes'); setDiaAberto(hoje); setMesRef(hoje.slice(0, 7)) }}>Mês</button>
+          <button aria-pressed={vista === 'semana'} onClick={() => { setVista('semana'); voltarHoje() }}>Semana</button>
+          <button aria-pressed={vista === 'mes'} onClick={() => { setVista('mes'); setMesRef(hoje.slice(0, 7)); selecionar(hoje) }}>Mês</button>
         </div>
       </div>
       {vista === 'semana' ? (
-        <>
-          <div className="semana-linha" role="group" aria-label="Dias da semana">
-            {semana.map((d) => (
-              <span key={d} className="semana-dia">
+        <div className="semana-carrossel" ref={carrosselRef} role="group" aria-label="Dias da semana, arrasta pro lado">
+          {semana.map((d) => (
+            <article
+              key={d}
+              data-dia={d}
+              className="semana-cartao"
+              data-hoje={d === hoje || undefined}
+              data-aberto={d === diaAberto || undefined}
+              aria-label={`${rotulo(d)}${d === hoje ? ', hoje' : ''}`}
+            >
+              <button type="button" className="semana-cartao-cabeca" data-sem-som onClick={() => selecionar(d)} aria-pressed={d === diaAberto}>
                 <small>{DIAS[diaDaSemana(d)]}</small>
-                {botaoDia(d, String(Number(d.slice(8))))}
-              </span>
-            ))}
-          </div>
-          {listaDia(diaAberto)}
-        </>
+                <strong>{Number(d.slice(8))}</strong>
+                <span>{d === hoje ? 'hoje' : `${d.slice(8)}/${d.slice(5, 7)}`}</span>
+              </button>
+              {conteudoDia(d, true)}
+            </article>
+          ))}
+        </div>
       ) : (
         <>
           <div className="mes-grade" role="grid" aria-label="Dias do mês">
             {DIAS.map((d) => <span key={d} className="mes-dow">{d}</span>)}
-            {Array.from({ length: primeiroDow }, (_, i) => celulaVisivel(i) ? <span key={`v${i}`} /> : null)}
+            {Array.from({ length: primeiroDow }, (_, i) => <span key={`v${i}`} />)}
             {Array.from({ length: diasNoMes }, (_, i) => {
-              if (!celulaVisivel(primeiroDow + i)) return null
               const d = `${mesRef}-${String(i + 1).padStart(2, '0')}`
-              return botaoDia(d, String(i + 1))
+              const fila = doDia(d)
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  className="mes-celula"
+                  data-sem-som
+                  data-hoje={d === hoje || undefined}
+                  data-aberto={d === diaAberto || undefined}
+                  onClick={() => selecionar(d)}
+                  aria-pressed={d === diaAberto}
+                  aria-label={`${rotulo(d)}${ehFeriado(d) ? ', Ano Novo' : ''}, ${fila.length} itens`}
+                >
+                  <strong>{i + 1}{ehFeriado(d) ? '★' : ''}</strong>
+                  {fila.slice(0, 2).map((b) => (
+                    <small key={b.id} data-feito={b.feito || undefined}>{b.hora ? `${b.hora.slice(0, 5)} ` : ''}{b.titulo}</small>
+                  ))}
+                  {fila.length > 2 && <small className="mes-mais">+{fila.length - 2}</small>}
+                </button>
+              )
             })}
           </div>
-          <button className="mes-expandir" onClick={() => setMesInteiro((v) => !v)} aria-expanded={mesInteiro}>
-            {mesInteiro ? 'Recolher' : `Ver ${nomeMes} inteiro`}
-          </button>
-          {listaDia(diaAberto)}
+          <div className="mes-dia-aberto">
+            <h3>{rotulo(diaAberto)}{diaAberto === hoje ? ' · hoje' : ''}</h3>
+            {conteudoDia(diaAberto)}
+          </div>
         </>
       )}
       {elemento}

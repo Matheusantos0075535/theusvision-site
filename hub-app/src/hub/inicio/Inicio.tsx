@@ -150,7 +150,7 @@ export function Inicio() {
           </Link>
         </div>
         {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} remover={remover} restaurar={restaurar} inserirSubtarefa={inserirSubtarefa} removerSubtarefa={removerSubtarefa} />}
-        {blocos && !erro && <SemanaMes blocos={blocos} hoje={hoje} adicionar={adicionar} remover={remover} />}
+        {blocos && !erro && <SemanaMes blocos={blocos} hoje={hoje} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} abrirNoPlano={setDiaSel} />}
       </main>
       <BarraInferior />
     </div>
