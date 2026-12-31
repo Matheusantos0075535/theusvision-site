@@ -418,3 +418,15 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .engrenagem-toggle i { width: 18px; height: 18px; border-radius: 50%; background: #fff; opacity: .65; transition: transform .18s ease, opacity .18s ease; }
 .engrenagem-toggle[data-ligado] { background: #ff9f11; }
 .engrenagem-toggle[data-ligado] i { transform: translateX(16px); opacity: 1; }
+
+.engrenagem-tamanho { display: grid; gap: 6px; padding: 8px 10px; }
+.engrenagem-tamanho-rotulo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; color: #fff; }
+.engrenagem-tamanho-rotulo svg { width: 18px; height: 18px; }
+.engrenagem-tamanho-opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.engrenagem-menu .engrenagem-tamanho-opcoes button {
+  justify-content: center; min-height: 40px; padding: 6px 4px; font-size: 13.5px;
+  border: 1px solid rgba(196, 181, 253, .35); border-radius: 999px; color: var(--texto-2);
+}
+.engrenagem-menu .engrenagem-tamanho-opcoes button[data-ativo] {
+  background: #ff9f11; border-color: #ff9f11; color: #1c0752;
+}

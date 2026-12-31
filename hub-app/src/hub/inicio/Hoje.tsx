@@ -428,6 +428,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-31-tamanho-da-tela-engrenagem',
+    titulo: 'Novidade no Hub',
+    resumo: 'Agora tu escolhe o tamanho da visualização na engrenagem ⚙️: Menor, Normal ou Maior. Já vem no Menor, daquele jeito compacto que tu curtiu, e fica salvo no aparelho. Mudou, vale pra tela inteira na hora.',
+    publicadaEm: '2026-12-31T01:20:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-31-responsividade-calendario-grafico',
     titulo: 'Novidade no Hub',
     resumo: 'Responsividade corrigida no celular, mantendo o visual menor que tu curtiu: o calendário do mês não corta mais na direita (as 7 colunas agora cabem na tela), o gráfico do ano nas Finanças não sobrepõe mais janeiro e fevereiro — o valor do mês virou uma etiquetinha por cima da barra — e a barra de cima não fica mais pela metade. Tudo compacto e agradável, do jeito que apareceu pra ti.',

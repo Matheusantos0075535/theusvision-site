@@ -1,7 +1,7 @@
-import { LogOut, Settings, Sparkles } from 'lucide-react'
+import { LogOut, Settings, Sparkles, Type } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../hub/auth'
-import { definirEducativos, educativosLigados } from '../../lib/preferencias'
+import { definirEducativos, definirTamanho, educativosLigados, tamanhoAtual, type TamanhoVisualizacao } from '../../lib/preferencias'
 import { primeiroNome } from '../../lib/tempo'
 
 /** Engrenagem "Você": no Hoje e em todos os módulos (Shell), ao lado do som.
@@ -10,6 +10,7 @@ export function Engrenagem() {
   const { acesso, sair } = useAuth()
   const [aberto, setAberto] = useState(false)
   const [educativos, setEducativos] = useState(educativosLigados)
+  const [tamanho, setTamanho] = useState<TamanhoVisualizacao>(tamanhoAtual)
   const caixa = useRef<HTMLSpanElement>(null)
   const nome = acesso ? primeiroNome(acesso.nome) : ''
 
@@ -53,6 +54,22 @@ export function Engrenagem() {
             <Sparkles aria-hidden /> Stories educativos
             <span className="engrenagem-toggle" data-ligado={educativos || undefined} aria-hidden><i /></span>
           </button>
+          <span className="engrenagem-tamanho">
+            <span className="engrenagem-tamanho-rotulo"><Type aria-hidden /> Tamanho da tela</span>
+            <span className="engrenagem-tamanho-opcoes" role="radiogroup" aria-label="Tamanho da visualização">
+              {(['menor', 'normal', 'maior'] as TamanhoVisualizacao[]).map((t) => (
+                <button
+                  key={t}
+                  role="radio"
+                  aria-checked={tamanho === t}
+                  data-ativo={tamanho === t || undefined}
+                  onClick={() => { setTamanho(t); definirTamanho(t) }}
+                >
+                  {t === 'menor' ? 'Menor' : t === 'normal' ? 'Normal' : 'Maior'}
+                </button>
+              ))}
+            </span>
+          </span>
           <button role="menuitem" onClick={() => void sair()}>
             <LogOut aria-hidden /> Sair
           </button>
