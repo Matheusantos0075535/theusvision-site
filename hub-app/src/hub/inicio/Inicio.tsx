@@ -33,7 +33,7 @@ export function Inicio() {
   const { acesso } = useAuth()
   const nome = acesso ? primeiroNome(acesso.nome) : ''
   const agora = useAgora()
-  const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora } = useBlocos()
+  const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, salvarSono } = useBlocos()
   const horaAtualizado = ultimaAtualizacao
     ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Sao_Paulo' }).format(ultimaAtualizacao)
     : null
@@ -104,7 +104,7 @@ export function Inicio() {
           ) : estadoSemProxima ? (
             <p className="next-estado" data-livre={estadoSemProxima.startsWith('🌿') || undefined}>{estadoSemProxima}</p>
           ) : null}
-          {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosDia={filaDiaSel} etiquetas={etiquetas} dia={diaSel} hoje={hoje} proxima={proximaSel} onVerPlano={verPlano} /></>}
+          {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosDia={filaDiaSel} etiquetas={etiquetas} dia={diaSel} hoje={hoje} proxima={proximaSel} onVerPlano={verPlano} salvarSono={salvarSono} /></>}
         </section>
         {erro && (
           <div className="hoje-erro" role="alert">
@@ -125,8 +125,8 @@ export function Inicio() {
           </div>
           <DuoInicio />
         </div>
-        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} mudarHora={mudarHora} remover={remover} restaurar={restaurar} inserirSubtarefa={inserirSubtarefa} removerSubtarefa={removerSubtarefa} />}
-        {blocos && !erro && <SemanaMes blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} mudarHora={mudarHora} abrirNoPlano={setDiaSel} />}
+        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} mudarHora={mudarHora} remover={remover} restaurar={restaurar} inserirSubtarefa={inserirSubtarefa} removerSubtarefa={removerSubtarefa} salvarSono={salvarSono} />}
+        {blocos && !erro && <SemanaMes blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} mudarHora={mudarHora} abrirNoPlano={setDiaSel} salvarSono={salvarSono} />}
       </main>
       <BarraInferior />
     </div>

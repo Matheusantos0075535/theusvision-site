@@ -173,6 +173,70 @@ export const ehSonoInformativo = (titulo: string) =>
   /^(descanso|dormir|sono|telas fora|folga)\b/i.test(titulo.trim()) || /telas fora/i.test(titulo)
 export const semSono = <T extends { titulo: string }>(blocos: T[]): T[] => blocos.filter((b) => !ehSonoInformativo(b.titulo))
 
+/** Sono editável POR DIA (decisão 2026-12-30): padrão acordar 6h, telas
+ *  fora 22:30, cama 23h — mas dia de folga/feriado ele muda na mão, ex.
+ *  31/12 acordar 7:30. Mora em dia_blocos como bloco informativo
+ *  "Sono do dia · acordar HH:MM · telas HH:MM · cama HH:MM" (sem hora,
+ *  nunca tarefa): o app funciona sem o Muse e o Muse lê o que ele pôs. */
+export type SonoDia = { acordar: string; telas: string; cama: string }
+export const SONO_PADRAO: SonoDia = { acordar: '06:00', telas: '22:30', cama: '23:00' }
+export const tituloSono = (sono: SonoDia) => `Sono do dia · acordar ${sono.acordar} · telas ${sono.telas} · cama ${sono.cama}`
+export function sonoDoDia(blocos: { titulo: string; dia: string | null }[], dia: string): SonoDia {
+  const b = blocos.find((x) => x.dia === dia && /^sono do dia\b/i.test(x.titulo.trim()))
+  if (!b) return SONO_PADRAO
+  const pega = (rotulo: string, padrao: string) => b.titulo.match(new RegExp(`${rotulo} (\\d{2}:\\d{2})`, 'i'))?.[1] ?? padrao
+  return { acordar: pega('acordar', SONO_PADRAO.acordar), telas: pega('telas', SONO_PADRAO.telas), cama: pega('cama', SONO_PADRAO.cama) }
+}
+const fmtSono = (hora: string) => hora.endsWith(':00') ? `${Number(hora.slice(0, 2))}h` : `${Number(hora.slice(0, 2))}h${hora.slice(3)}`
+
+/** Botãozinho de sono: mostra o sono daquele dia e abre a edição
+ *  (acordar / telas fora / cama) ali mesmo, em qualquer lugar do Hub. */
+export function BotaoSono({ blocos, dia, salvarSono }: {
+  blocos: Bloco[]
+  dia: string
+  salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
+}) {
+  const sono = sonoDoDia(blocos, dia)
+  const [aberto, setAberto] = useState(false)
+  const [rascunho, setRascunho] = useState<SonoDia>(sono)
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => { setAberto(false) }, [dia])
+  const abrir = () => { tocar('abrir'); setRascunho(sonoDoDia(blocos, dia)); setAberto((a) => !a) }
+  const salvar = async (novo: SonoDia) => {
+    if (salvando || !novo.acordar || !novo.telas || !novo.cama) return
+    setSalvando(true)
+    const ok = await salvarSono(dia, novo)
+    setSalvando(false)
+    if (ok) { tocar('marcar'); setAberto(false) }
+  }
+  return (
+    <span className="sono-botao-wrap">
+      <button data-sem-som type="button" className="sono-botao" onClick={abrir} aria-expanded={aberto}
+        aria-label={`Sono de ${dia.slice(8)}/${dia.slice(5, 7)}: acordar ${fmtSono(sono.acordar)}, telas fora ${fmtSono(sono.telas)}, cama ${fmtSono(sono.cama)}. Tocar pra mudar`}>
+        🌙 acordar {fmtSono(sono.acordar)} · telas {fmtSono(sono.telas)} · cama {fmtSono(sono.cama)} <small>✎</small>
+      </button>
+      {aberto && (
+        <span className="sono-editor" role="group" aria-label={`Mudar o sono de ${dia.slice(8)}/${dia.slice(5, 7)}`}>
+          <label>Acordar
+            <input type="time" value={rascunho.acordar} onChange={(e) => setRascunho((r) => ({ ...r, acordar: e.target.value }))} aria-label="Hora de acordar neste dia" />
+          </label>
+          <label>Telas fora
+            <input type="time" value={rascunho.telas} onChange={(e) => setRascunho((r) => ({ ...r, telas: e.target.value }))} aria-label="Hora de desligar as telas neste dia" />
+          </label>
+          <label>Cama
+            <input type="time" value={rascunho.cama} onChange={(e) => setRascunho((r) => ({ ...r, cama: e.target.value }))} aria-label="Hora de ir pra cama neste dia" />
+          </label>
+          <span className="sono-editor-acoes">
+            <button data-sem-som type="button" className="sono-salvar" disabled={salvando} onClick={() => void salvar(rascunho)}>{salvando ? 'Salvando…' : 'Salvar sono'}</button>
+            <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={() => void salvar(SONO_PADRAO)}>Padrão 6h</button>
+          </span>
+          <small>Só neste dia ({dia.slice(8)}/{dia.slice(5, 7)}). Informativo, não vira tarefa.</small>
+        </span>
+      )}
+    </span>
+  )
+}
+
 export function categoriaDe(titulo: string, nomes: string[] = []): CategoriaTarefa {
   for (const nome of nomes) {
     const achada = categoriaDoTexto(nome)
@@ -219,6 +283,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-30-sono-editavel-por-dia',
+    titulo: 'Novidade no Hub',
+    resumo: 'Sono agora tu muda por dia, na mão: o botãozinho 🌙 no Resumo do dia, no Plano do dia e no dia aberto da Semana/Mês abre acordar, telas fora e cama daquele dia. Amanhã, 31/12, já deixei acordar 7:30 em vez de 6h. O padrão segue 6h · telas 22:30 · cama 23h, e continua informativo, sem virar tarefa.',
+    publicadaEm: '2026-12-30T23:14:00-03:00',
+  },
   {
     id: 'novidade-2026-12-30-duonosmkg-botao-calendario',
     titulo: 'Novidade no Hub',
@@ -581,6 +651,24 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
+  /** Sono daquele dia, editado na mão: upsert do bloco informativo. */
+  const salvarSono = useCallback(async (dia: string, sono: SonoDia): Promise<boolean> => {
+    const titulo = tituloSono(sono)
+    let existente: Bloco | undefined
+    setBlocos((bs) => {
+      existente = bs?.find((b) => b.dia === dia && /^sono do dia\b/i.test(b.titulo.trim()))
+      if (!bs) return bs
+      if (existente) return bs.map((b) => (b.id === existente!.id ? { ...b, titulo } : b))
+      return [...bs, { id: crypto.randomUUID(), titulo, hora: null, dia, ordem: 5, feito: false, cor: 'azul', etiquetas: [], checklist: [] }]
+    })
+    // O id otimista precisa ser o mesmo do banco: relê do estado via ref simples
+    const r = existente
+      ? await supabase.from('dia_blocos').update({ titulo }).eq('id', existente.id)
+      : await supabase.from('dia_blocos').insert({ titulo, dia, hora: null, ordem: 5, feito: false, cor: 'azul', etiquetas: [], checklist: [] }).select('id').single()
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    if (!existente) void carregar()
+    return true
+  }, [carregar])
   const removerSubtarefa = useCallback(async (blocoId: string, itemId: string): Promise<boolean> => {
     let novoChecklist: ItemChecklist[] = []
     setBlocos((bs) => bs?.map((b) => {
@@ -592,7 +680,7 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora }
+  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, salvarSono }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
@@ -1198,7 +1286,7 @@ const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
   return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
 }
 
-export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, mudarHora, remover, restaurar, inserirSubtarefa, removerSubtarefa }: {
+export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, mudarHora, remover, restaurar, inserirSubtarefa, removerSubtarefa, salvarSono }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
@@ -1212,6 +1300,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
   restaurar: (b: Bloco) => Promise<boolean>
   inserirSubtarefa: (blocoId: string, item: ItemChecklist) => Promise<boolean>
   removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
+  salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
 }) {
   const { mostrar, elemento } = useDesfazer()
   /** Remover do dia com desfazer no toast: volta do jeito que estava. */
@@ -1323,6 +1412,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
           )}
         </div>
       </div>
+      <p className="plano-sono"><BotaoSono blocos={blocos} dia={diaSel} salvarSono={salvarSono} /></p>
       {visiveis.length === 0 && orfas.length === 0 ? (
         <p className="plano-vazio plano-livre">🌿 <b>Livre</b> — {diaSel === hoje ? 'dia livre, nada na fila.' : `nada planejado em ${diaSel.slice(8)}/${diaSel.slice(5, 7)}.`}</p>
       ) : (
@@ -1446,13 +1536,14 @@ function fimDoBloco(b: Bloco, proximo: Bloco | undefined): number {
 }
 const fmtHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
-export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlano }: {
+export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlano, salvarSono }: {
   blocosDia: Bloco[]
   etiquetas: Etiqueta[]
   dia: string
   hoje: string
   proxima: Bloco | null
   onVerPlano: () => void
+  salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
 }) {
   const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const INI = 0, FIM = 1440
@@ -1469,25 +1560,31 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
     if (tipo === 'sono') fim = FIM
     return { chave: b.id, titulo: b.titulo, ini, fim, tipo, feito: b.feito, nomes: nomesDe(b) }
   }).filter((x) => x.ini < FIM)
-  // Informativo fixo da noite (não é tarefa): 22:30 telas fora, cama
-  // 23h–6h. Só entra se nenhum bloco real ocupa esse horário.
-  const noiteLivre = !reais.some((x) => x.fim > 1350 && x.ini < FIM)
+  // Informativo da noite (não é tarefa), editável por dia no botãozinho
+  // 🌙: padrão telas 22:30, cama 23h, acordar 6h. Só entra se nenhum
+  // bloco real ocupa esse horário.
+  const sono = sonoDoDia(blocosDia, dia)
+  const acordarMin = minutosDe(sono.acordar)
+  const telasMin = minutosDe(sono.telas)
+  const camaMin = Math.max(minutosDe(sono.cama), telasMin + 15)
+  const tituloSonoSeg = `Sono · cama ${fmtSono(sono.cama)}–${fmtSono(sono.acordar)}`
+  const noiteLivre = !reais.some((x) => x.fim > telasMin && x.ini < FIM)
   if (noiteLivre) {
-    reais.push({ chave: 'info-telas-fora', titulo: 'Telas fora · cama 23h', ini: 1350, fim: 1380, tipo: 'descanso', feito: false })
-    reais.push({ chave: 'info-sono-noite', titulo: 'Sono · cama 23h–6h', ini: 1380, fim: FIM, tipo: 'sono', feito: false })
+    reais.push({ chave: 'info-telas-fora', titulo: `Telas fora · cama ${fmtSono(sono.cama)}`, ini: telasMin, fim: camaMin, tipo: 'descanso', feito: false })
+    reais.push({ chave: 'info-sono-noite', titulo: tituloSonoSeg, ini: camaMin, fim: FIM, tipo: 'sono', feito: false })
     reais.sort((a, b) => a.ini - b.ini)
   }
   const segmentos: Seg[] = []
   let cursor = INI
   for (const seg of reais) {
     if (seg.ini > cursor) {
-      // Madrugada é sono só até 6h; depois disso é tempo livre.
-      if (cursor === INI && seg.ini > 360) {
-        segmentos.push({ chave: 'info-sono-madrugada', titulo: 'Sono · cama 23h–6h', ini: INI, fim: 360, tipo: 'sono', feito: false })
-        segmentos.push({ chave: 'gap-360', titulo: 'Livre', ini: 360, fim: seg.ini, tipo: 'livre', feito: false })
+      // Madrugada é sono só até a hora de acordar daquele dia; depois é livre.
+      if (cursor === INI && seg.ini > acordarMin) {
+        segmentos.push({ chave: 'info-sono-madrugada', titulo: tituloSonoSeg, ini: INI, fim: acordarMin, tipo: 'sono', feito: false })
+        segmentos.push({ chave: `gap-${acordarMin}`, titulo: 'Livre', ini: acordarMin, fim: seg.ini, tipo: 'livre', feito: false })
       } else {
         const tipo: TipoBloco = cursor === INI ? 'sono' : 'livre'
-        segmentos.push({ chave: `gap-${cursor}`, titulo: tipo === 'sono' ? 'Sono · cama 23h–6h' : 'Livre', ini: cursor, fim: seg.ini, tipo, feito: false })
+        segmentos.push({ chave: `gap-${cursor}`, titulo: tipo === 'sono' ? tituloSonoSeg : 'Livre', ini: cursor, fim: seg.ini, tipo, feito: false })
       }
     }
     if (seg.fim > cursor) segmentos.push({ ...seg, ini: Math.max(seg.ini, cursor) })
@@ -1531,7 +1628,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
           ? <>💼 Trabalho <b>{faixas.map((x) => `${fmtFaixa(x.ini)}–${fmtFaixa(x.fim)}`).join(' · ')}</b></>
           : 'Sem bloco de trabalho neste dia.'}
       </p>
-      <p className="linha-dia-sono">🌙 22:30 telas fora · cama 23h–6h <span>(informativo, não é tarefa)</span></p>
+      <p className="linha-dia-sono"><BotaoSono blocos={blocosDia} dia={dia} salvarSono={salvarSono} /> <span>(informativo, não é tarefa)</span></p>
       <p className="linha-dia-proxima">
         {proxima
           ? <>Próxima: <SeloCategoria titulo={proxima.titulo} nomes={nomesDe(proxima)} /> <b>{proxima.hora ? `${proxima.hora.slice(0, 5)} · ` : ''}{proxima.titulo}</b></>
@@ -1579,7 +1676,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
   )
 }
 
-export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano }: {
+export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano, salvarSono }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
@@ -1590,6 +1687,7 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
   marcar: (id: string, feito: boolean) => Promise<boolean>
   mudarHora: (id: string, hora: string | null) => Promise<boolean>
   abrirNoPlano: (dia: string) => void
+  salvarSono: (dia: string, sono: SonoDia) => Promise<boolean>
 }) {
   const [vista, setVista] = useState<'semana' | 'mes'>('semana')
   const [mesRef, setMesRef] = useState(hoje.slice(0, 7))
@@ -1744,6 +1842,7 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
     return (
       <div className="dia-conteudo">
         {ehFeriado(d) && <p className="semana-molde">★ Ano Novo</p>}
+        <p className="dia-sono"><BotaoSono blocos={blocos} dia={d} salvarSono={salvarSono} /></p>
         {fila.length === 0
           ? <p className="dia-vazio dia-livre">🌿 <b>Livre</b> — nada neste dia. Acrescenta aqui embaixo se quiser.</p>
           : (

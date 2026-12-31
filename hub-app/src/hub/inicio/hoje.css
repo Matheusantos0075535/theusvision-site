@@ -376,3 +376,19 @@
 .linha-dia-legenda i[data-tipo='boha']{background:#fff000}
 .linha-dia-legenda i[data-tipo='estrelar']{background:#ff1493}
 .linha-dia-legenda i[data-tipo='hosana']{background:#d8ba84}
+
+/* Botãozinho de sono editável por dia (Resumo, Plano, Semana/Mês) */
+.sono-botao-wrap{display:inline-block;max-width:100%}
+.sono-botao{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(150,140,255,.45);background:rgba(70,58,150,.35);color:#e6e1ff;font:inherit;font-size:13px;font-weight:850;cursor:pointer}
+.sono-botao small{opacity:.7;font-size:12px}
+.sono-botao:active{transform:scale(.98)}
+.sono-editor{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px;padding:12px;border-radius:16px;border:1px solid rgba(150,140,255,.4);background:rgba(30,20,80,.55)}
+.sono-editor label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:850;color:var(--mut,#b9b2e0)}
+.sono-editor input[type=time]{min-height:44px;padding:6px 10px;border-radius:12px;border:1px solid rgba(150,140,255,.45);background:rgba(10,6,40,.6);color:#fff;font:inherit;font-weight:800;color-scheme:dark}
+.sono-editor-acoes{display:inline-flex;gap:8px}
+.sono-salvar{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--orange,#ff9f11);color:#241100;font:inherit;font-weight:900;cursor:pointer}
+.sono-padrao{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(150,140,255,.45);background:transparent;color:#e6e1ff;font:inherit;font-weight:850;cursor:pointer}
+.sono-editor>small{flex-basis:100%;opacity:.75;font-weight:600}
+.plano-sono{margin:0 0 12px}
+.dia-sono{margin:0 0 10px}
+.linha-dia-sono .sono-botao{margin-right:6px}
