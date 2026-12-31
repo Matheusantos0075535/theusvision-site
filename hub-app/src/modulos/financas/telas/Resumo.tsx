@@ -181,7 +181,7 @@ export function Resumo() {
     setSaldoAnterior(v)
     try { localStorage.setItem(`fin-saldo-anterior-${mes}`, String(v)) } catch { /* aparelho sem armazenamento */ }
     tocar('marcar')
-    mostrar(`Saldo anterior de ${nomeMes(mes)}: ${real(v)}`, () => {})
+    mostrar(mes === '2027-01' ? `Saldo atual salvo: ${real(v)}` : `Saldo de partida de ${nomeMes(mes)}: ${real(v)}`, () => {})
   }
   const alternarTrilha = (id: string) => {
     setTrilhaFeita((atual) => {
@@ -218,7 +218,7 @@ export function Resumo() {
   // Plano tático: trilha do mês dia a dia, marcável, na ordem do dinheiro.
   type Passo = { id: string; dia: string; titulo: string; detalhe: string }
   const trilha: Passo[] = mes === '2027-01' ? [
-    { id: 'saldo', dia: 'antes', titulo: 'Confere o saldo anterior', detalhe: `É o que tu tinha antes de janeiro começar. Hoje está ${real(saldoAnterior)} — se mudou, corrige na Visão geral, tu que preenche.` },
+    { id: 'saldo', dia: 'antes', titulo: 'Confere o saldo atual', detalhe: `É o que tu tem hoje, antes de janeiro começar. Está ${real(saldoAnterior)} — se mudou, corrige no quadradinho Saldo atual da Visão geral.` },
     { id: 'boha-mae', dia: '05', titulo: 'Boha entra R$ 1.500 · paga a mãe metade', detalhe: 'Mãe metade: R$ 405 (celular + Natal). Pagou, não mexe no resto ainda.' },
     { id: 'separa-09', dia: '05', titulo: 'Separa R$ 834 pras contas do dia 09', detalhe: 'Fatura R$ 724,63 + wifi R$ 109. Esse dinheiro já tem dono, não é sobra.' },
     { id: 'fatura', dia: '09', titulo: 'Paga a fatura R$ 724,63 e o wifi R$ 109', detalhe: 'Pagou a fatura, libera o limite. Nesse ciclo não gasta mais no cartão depois do fechamento.' },
@@ -229,7 +229,7 @@ export function Resumo() {
     { id: 'thais-mae', dia: '20–30', titulo: 'Thaís entra R$ 300 · paga a mãe outra metade', detalhe: 'Mãe outra metade: R$ 405. Fecha as contas do mês.' },
     { id: 'guardar', dia: 'fim', titulo: `Guarda metade da sobra: ${real(guardarMetade)}`, detalhe: `Sobra depois das contas: ${real(sobra)}. Metade guarda, metade é tua livre: ${real(livreMetade)}.` },
   ] : [
-    { id: 'saldo', dia: 'antes', titulo: 'Preenche o saldo anterior', detalhe: 'Quanto tu tinha antes do mês começar. Sem isso a sobra mente.' },
+    { id: 'saldo', dia: 'antes', titulo: 'Confere o saldo de partida', detalhe: 'Quanto tu tinha antes do mês começar. Sem isso a sobra mente.' },
     { id: 'boha', dia: '05', titulo: `Boha entra ${real(CLIENTES_FIXOS[0].valor(mes))}`, detalhe: mae > 0 ? `Paga a mãe metade: ${real(mae / 2)}. Separa o dinheiro da fatura do dia 09.` : 'Separa o dinheiro da fatura do dia 09.' },
     { id: 'fatura', dia: '09', titulo: fatura ? `Paga a fatura ${real(fatura.valor)}` : 'Fatura do cartão', detalhe: 'Fecha dia 09. Pagou, libera o limite; nesse ciclo não gasta mais no cartão.' },
     { id: 'hosana', dia: '10', titulo: 'Hosana entra R$ 600', detalhe: 'Paga Enel e Sabesp.' },
@@ -318,15 +318,26 @@ export function Resumo() {
   ]
 
 
-  const saldoForm = (
-    <div className="fin-saldo-anterior">
-      <label htmlFor="fin-saldo">Saldo anterior — tu preenche</label>
-      <span>Quanto tu tinha antes de {nomeMes(mes).replace(/ \d{4}$/, '')} começar. É esse número que fecha a conta.</span>
-      <div>
-        <input id="fin-saldo" inputMode="decimal" value={saldoTexto} onChange={(e) => setSaldoTexto(e.target.value.replace(/[^\d,.-]/g, ''))} aria-label="Saldo anterior" />
-        <button type="button" className="fin-botao" onClick={salvarSaldoAnterior}>Salvar</button>
+  // Quadradinho próprio do saldo atual (pedido 30/12): os -R$ 293,92 não são
+  // "saldo anterior" escondido num recolhido — são o saldo de hoje, bem exposto
+  // e editável. É o mesmo número que abre a conta de janeiro, sem contar duas vezes.
+  const saldoAtualBox = (
+    <section className="fin-saldo-atual" aria-label={mes === '2027-01' ? 'Saldo atual' : `Saldo de partida de ${nomeMes(mes)}`}>
+      <div className="fin-saldo-atual-info">
+        <small>{mes === '2027-01' ? '💰 Saldo atual' : `Saldo de partida · ${nomeMes(mes).replace(/ \d{4}$/, '')}`}</small>
+        <b data-negativo={saldoAnterior < 0 || undefined}>{real(saldoAnterior)}</b>
+        <span>{mes === '2027-01'
+          ? 'É o que tu tem hoje, antes de janeiro começar. É esse número que fecha a conta do mês.'
+          : `Quanto tu tinha antes de ${nomeMes(mes).replace(/ \d{4}$/, '')} começar. É esse número que fecha a conta.`}</span>
       </div>
-    </div>
+      <div className="fin-saldo-atual-form">
+        <label htmlFor="fin-saldo">{mes === '2027-01' ? 'Corrigir saldo atual' : 'Corrigir saldo de partida'}</label>
+        <div>
+          <input id="fin-saldo" inputMode="decimal" value={saldoTexto} onChange={(e) => setSaldoTexto(e.target.value.replace(/[^\d,.-]/g, ''))} aria-label={mes === '2027-01' ? 'Saldo atual' : 'Saldo de partida'} />
+          <button type="button" className="fin-botao" onClick={salvarSaldoAnterior}>Salvar</button>
+        </div>
+      </div>
+    </section>
   )
 
   if (aba === 'estudo') {
@@ -361,7 +372,7 @@ export function Resumo() {
           <span className="fin-sobra-barra" aria-hidden><i style={{ width: `${trilha.length ? (trilhaCount / trilha.length) * 100 : 0}%` }} /></span>
         </section>
         <section className="fin-cards fin-cards-3" aria-label="Números do fluxo">
-          <div className="fin-card"><small>Saldo de partida</small><b>{real(saldoAnterior)}</b><em>ponto de partida, não fracasso</em></div>
+          <div className="fin-card" data-tipo="saldo"><small>{mes === '2027-01' ? 'Saldo atual' : 'Saldo de partida'}</small><b data-negativo={saldoAnterior < 0 || undefined}>{real(saldoAnterior)}</b><em>{mes === '2027-01' ? 'o que tu tem hoje' : 'ponto de partida do mês'}</em></div>
           <div className="fin-card" data-tipo="entra"><small>Sobra projetada</small><b>{real(sobra)}</b><em>depois de todas as contas</em></div>
           <div className="fin-card" data-tipo="cartao"><small>Guardar no fim</small><b>{real(guardarMetade)}</b><em>metade da sobra · livre {real(livreMetade)}</em></div>
         </section>
@@ -438,7 +449,7 @@ export function Resumo() {
         <small>Sobra depois das contas · {nomeMes(mes)}</small>
         <b data-negativo={sobra < 0 || undefined}>{real(sobra)}</b>
         <p>
-          Saldo anterior <strong>{real(saldoAnterior)}</strong> + entra <strong>{real(entraClientes + entradasExtras)}</strong> ·
+          {mes === '2027-01' ? 'Saldo atual' : 'Saldo de partida'} <strong>{real(saldoAnterior)}</strong> + entra <strong>{real(entraClientes + entradasExtras)}</strong> ·
           contas <strong>{real(saiComprometido)}</strong>
           {totalGastos > 0 ? <> · custos Pix falados <strong>{real(totalGastos)}</strong></> : null}
           {' '}= sobra. Guardar metade: <strong>{real(guardarMetade)}</strong> · tua livre: <strong>{real(livreMetade)}</strong>.
@@ -456,6 +467,7 @@ export function Resumo() {
       </div>
 
       {aba === 'principal' && (<>
+      {saldoAtualBox}
       <section className="fin-cards" aria-label={`Resumo de ${nomeMes(mes)}`}>
         <div className="fin-card" data-tipo="entra"><small>Entra no mês</small><b>{real(entraClientes + entradasExtras)}</b><em>{recebidoTotal > 0 ? `já recebido ${real(recebidoTotal)}` : 'previsto dos clientes'}</em></div>
         <div className="fin-card" data-tipo="pix"><small>Saiu no Pix</small><b>{real(saiuPix)}</b><em>contas pagas + custos falados</em></div>
@@ -464,8 +476,6 @@ export function Resumo() {
       </section>
       <p className="fin-sobra-linha">Sobra prevista em {nomeMes(mes).replace(/ \d{4}$/, '')}: <b data-negativo={sobra < 0 || undefined}>{real(sobra)}</b> · guardar metade <b>{real(guardarMetade)}</b> · tua livre <b>{real(livreMetade)}</b></p>
       <button type="button" className="fin-fluxo-btn" onClick={() => setAba('fluxo')}>Fluxo de {nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia, detalhado →</button>
-      <details className="fin-saldo-details"><summary>Saldo anterior: {real(saldoAnterior)} — corrigir</summary>{saldoForm}</details>
-
       <Secao titulo={`Gráfico do ano ${anoGrafico} — sobra de cada mês`}>
         <p className="fin-nota-rodape">É o principal: cada barra é a sobra daquele mês depois de tudo. Me falou um gasto, ele entra aqui — Pix desconta no mês, cartão desconta no mês seguinte, na fatura. Toca numa barra pra ver aquele mês.</p>
         <div className="fin-grafico" role="group" aria-label="Sobra prevista por mês">
@@ -517,7 +527,7 @@ export function Resumo() {
       <Secao titulo={`Fluxo de ${nomeMes(mes).replace(/ \d{4}$/, '')} — dia a dia`}>
         {mes === '2027-01' && (
           <p className="fin-alerta">
-            Começa do saldo anterior que tu preencheu: <b>{real(saldoAnterior)}</b>.
+            Começa do {mes === '2027-01' ? 'saldo atual' : 'saldo de partida'} que tu preencheu: <b>{real(saldoAnterior)}</b>.
             {aperto && <> O aperto é dia <b>{aperto?.dia}</b> ({aperto?.rotulo.toLowerCase()}): acumulado <b>{real(aperto?.acumulado ?? 0)}</b> depois de pagar a fatura que fecha dia 09. É o único aperto: dia 10 a Hosana entra e respira.</>}
           </p>
         )}
@@ -717,14 +727,14 @@ export function Resumo() {
           {metas.length === 0 && <p className="fin-nota-rodape">Sem meta cadastrada pra registrar o aporte — o valor pra guardar é esse aí de cima.</p>}
         </div>
         <ul className="fin-lista">
-          <li><span><b>Como a conta fecha</b><small>saldo anterior {real(saldoAnterior)} + entra {real(entraClientes + entradasExtras)} − contas {real(saiComprometido)} − custos Pix {real(totalGastos)} = sobra {real(sobra)}</small></span></li>
+          <li><span><b>Como a conta fecha</b><small>{mes === '2027-01' ? 'saldo atual' : 'saldo de partida'} {real(saldoAnterior)} + entra {real(entraClientes + entradasExtras)} − contas {real(saiComprometido)} − custos Pix {real(totalGastos)} = sobra {real(sobra)}</small></span></li>
           <li><span><b>Quando guardar</b><small>no fim do mês, depois da última conta — ou separa metade de cada sobra que aparecer. O que não pode é gastar a metade guardada.</small></span></li>
         </ul>
       </Secao>
       )}
       {aba === 'ano' && (
       <Secao titulo="Ano 2027 · meses lado a lado">
-        <p className="fin-nota-rodape">Do jeito da tua planilha: blocos sempre na mesma ordem, total embaixo de cada bloco, sobra depois das fixas e SOBRA final. Rola pro lado pra ver o ano. Meses futuros são estimativa do já conhecido. Janeiro fecha com o saldo anterior de {real(SALDO_29_12)}: sobra {real(anoComAcumulado[0].sobraAno)}, guardar metade {real(anoComAcumulado[0].guardarAno)}. Fevereiro entra {real(4100)} com a Boha a {real(2500)}.</p>
+        <p className="fin-nota-rodape">Do jeito da tua planilha: blocos sempre na mesma ordem, total embaixo de cada bloco, sobra depois das fixas e SOBRA final. Rola pro lado pra ver o ano. Meses futuros são estimativa do já conhecido. Janeiro parte do saldo atual de {real(SALDO_29_12)}: sobra {real(anoComAcumulado[0].sobraAno)}, guardar metade {real(anoComAcumulado[0].guardarAno)}. Fevereiro entra {real(4100)} com a Boha a {real(2500)}.</p>
         <div className="fin-grade-wrap">
           <table className="fin-grade" aria-label="Grade anual de 2027, meses lado a lado">
             <thead>

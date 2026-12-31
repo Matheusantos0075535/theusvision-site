@@ -301,6 +301,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-financas-saldo-atual',
+    titulo: 'Novidade no Hub',
+    resumo: 'Finanças ganhou o quadradinho próprio do Saldo atual, bem exposto na Visão geral: os -R$ 293,92 são o teu saldo de hoje, não um "saldo anterior" escondido. Tu corrige ali mesmo quando mudar, e é esse número que abre a conta de janeiro, sem contar duas vezes.',
+    publicadaEm: '2026-12-30T23:50:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-sono-espaco-proprio-tempo-livre',
     titulo: 'Novidade no Hub',
     resumo: 'O botão de sono saiu do meio do Resumo do dia e ganhou um espacinho próprio logo abaixo do cartão, pra tu mudar acordar, telas fora e cama daquele dia sem estranheza. E o Resumo agora mostra também o tempo livre do dia, resumido igual ao trabalho: total livre e as faixas, sem contar sono e telas fora como livre.',
