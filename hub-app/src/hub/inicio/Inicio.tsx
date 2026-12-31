@@ -33,7 +33,7 @@ export function Inicio() {
   const { acesso } = useAuth()
   const nome = acesso ? primeiroNome(acesso.nome) : ''
   const agora = useAgora()
-  const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, salvarSono } = useBlocos()
+  const { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, salvarSono, salvarObservacao } = useBlocos()
   const horaAtualizado = ultimaAtualizacao
     ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Sao_Paulo' }).format(ultimaAtualizacao)
     : null
@@ -125,8 +125,8 @@ export function Inicio() {
           </div>
           <DuoInicio />
         </div>
-        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} mudarHora={mudarHora} remover={remover} restaurar={restaurar} inserirSubtarefa={inserirSubtarefa} removerSubtarefa={removerSubtarefa} salvarSono={salvarSono} />}
-        {blocos && !erro && <SemanaMes blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} mudarHora={mudarHora} abrirNoPlano={setDiaSel} salvarSono={salvarSono} />}
+        {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} mudarHora={mudarHora} remover={remover} restaurar={restaurar} inserirSubtarefa={inserirSubtarefa} removerSubtarefa={removerSubtarefa} salvarSono={salvarSono} salvarObservacao={salvarObservacao} />}
+        {blocos && !erro && <SemanaMes blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} mudarHora={mudarHora} abrirNoPlano={setDiaSel} salvarSono={salvarSono} inserirSubtarefa={inserirSubtarefa} marcarSubtarefa={marcarSubtarefa} removerSubtarefa={removerSubtarefa} salvarObservacao={salvarObservacao} />}
       </main>
       <BarraInferior />
     </div>

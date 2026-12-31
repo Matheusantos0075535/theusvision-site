@@ -208,3 +208,15 @@ li[data-feito] { color: var(--texto-2); }
 .mes-categorias .categoria-selo[data-compacto]{padding:1px 4px;font-size:11px}
 .mes-categorias .cliente-logo{height:14px;max-width:38px;border-radius:3px}
 .mes-categorias .cliente-inicial{width:14px;height:14px;font-size:9px}
+
+/* Dentro do bloco + observação na Semana/Mês (30/12): título clica e
+   abre o editor embaixo do item; sobe pro Plano do dia na hora. */
+.dia-itens li{flex-wrap:wrap}
+.dia-item-abrir{border:0;background:none;font:inherit;color:#fff;text-align:left;cursor:pointer;padding:0;min-height:36px}
+.dia-item-editor{flex:1 1 100%;min-width:0}
+.dia-item-editor .plano-sub{background:rgba(255,255,255,.06);border-color:rgba(196,181,253,.25);color:#fff}
+.dia-item-editor .plano-sub-caixa{background:transparent;border-color:rgba(196,181,253,.5)}
+.dia-item-editor .plano-sub-vazio{border-color:rgba(196,181,253,.3);color:var(--texto-2)}
+.dia-item-editor .editor-obs label{color:#fff}
+.dia-item-editor .editor-obs textarea{background:rgba(7,1,19,.55);border-color:rgba(196,181,253,.3);color:#fff}
+.dia-item-editor .plano-sub-remover{border-color:rgba(255,180,180,.4);color:#ffb4b4}

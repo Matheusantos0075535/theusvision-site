@@ -392,3 +392,15 @@
 .plano-sono{margin:0 0 12px}
 .dia-sono{margin:0 0 10px}
 .linha-dia-sono .sono-botao{margin-right:6px}
+
+/* Dentro do bloco + observação (30/12): clicar em qualquer bloco/tarefa
+   abre o que vai ter dentro e a observação, no Plano, Semana e Mês. */
+.plano-texto-botao{border:0;background:none;font:inherit;text-align:left;cursor:pointer;padding:0;width:100%}
+.plano-obs-resumo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plano-abrir-modulo{display:inline-flex;align-items:center;gap:4px;min-height:36px;font-weight:900;font-size:13.5px;color:#7c3aed;text-decoration:none}
+.editor-dentro{display:grid;gap:8px;width:100%}
+.editor-obs{display:grid;gap:6px}
+.editor-obs label{font-weight:900;font-size:13.5px}
+.editor-obs textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(21,2,64,.25);border-radius:14px;background:#fff;color:#150240;font:inherit;font-weight:700;font-size:15px;resize:vertical}
+.editor-obs button{justify-self:start;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--orange);color:#241100;font-weight:900;font-size:14.5px;cursor:pointer}
+.editor-obs button:disabled{opacity:.45;cursor:default}
