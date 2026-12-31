@@ -105,9 +105,80 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
   for (const c of normalizar(titulo)) soma += c.charCodeAt(0)
   return TEMAS_GENERICOS[soma % TEMAS_GENERICOS.length]
 }
+/** Categoria visual da tarefa: emoji + nome explícito, pra alimentação
+ *  não parecer tarefa de trabalho e casa não parecer cliente. Etiqueta
+ *  manda; sem etiqueta reconhecida, o título decide. */
+export type CategoriaTarefa = { chave: string; emoji: string; rotulo: string }
+const CATEGORIAS: Record<string, CategoriaTarefa> = {
+  alimentacao: { chave: 'alimentacao', emoji: '🍽️', rotulo: 'Alimentação' },
+  trabalho: { chave: 'trabalho', emoji: '💼', rotulo: 'Trabalho' },
+  casa: { chave: 'casa', emoji: '🏠', rotulo: 'Casa' },
+  treino: { chave: 'treino', emoji: '🏋️', rotulo: 'Treino' },
+  estudo: { chave: 'estudo', emoji: '📚', rotulo: 'Estudo' },
+  financas: { chave: 'financas', emoji: '💸', rotulo: 'Finanças' },
+  saude: { chave: 'saude', emoji: '❤️', rotulo: 'Saúde' },
+  familia: { chave: 'familia', emoji: '👪', rotulo: 'Família' },
+  descanso: { chave: 'descanso', emoji: '🌙', rotulo: 'Descanso' },
+  deslocamento: { chave: 'deslocamento', emoji: '🚗', rotulo: 'Deslocamento' },
+  pessoal: { chave: 'pessoal', emoji: '📌', rotulo: 'Pessoal' },
+}
+const temAlguma = (texto: string, chaves: string[]) => chaves.some((k) => temPalavra(texto, k))
+function categoriaDoTexto(texto: string): CategoriaTarefa | null {
+  const t = texto
+  if (temAlguma(t, ['descanso', 'dormir', 'sono', 'telas fora', 'folga', 'desligar'])) return { ...CATEGORIAS.descanso, emoji: temPalavra(t, 'dormir') || temPalavra(t, 'sono') ? '😴' : '🌙' }
+  if (temAlguma(t, ['café', 'cafe', 'almoço', 'almoco', 'jantar', 'lanche', 'comida', 'refeição', 'refeicao', 'alimentação', 'alimentacao', 'dieta', 'comer', 'marmita'])) {
+    const emoji = temAlguma(t, ['café', 'cafe']) ? '☕' : temPalavra(t, 'lanche') ? '🥪' : temAlguma(t, ['comida', 'marmita']) ? '🍲' : '🍽️'
+    return { ...CATEGORIAS.alimentacao, emoji }
+  }
+  if (temAlguma(t, ['mercado', 'feira', 'despensa'])) return { ...CATEGORIAS.alimentacao, emoji: '🛒' }
+  if (temAlguma(t, ['louça', 'louca', 'pia', 'panela'])) return { ...CATEGORIAS.casa, emoji: '🧽' }
+  if (temAlguma(t, ['varrer', 'vassoura'])) return { ...CATEGORIAS.casa, emoji: '🧹' }
+  if (temAlguma(t, ['banheiro', 'banho'])) return { ...CATEGORIAS.casa, emoji: '🚿' }
+  if (temPalavra(t, 'lixo')) return { ...CATEGORIAS.casa, emoji: '🗑️' }
+  if (temAlguma(t, ['roupa', 'lavanderia'])) return { ...CATEGORIAS.casa, emoji: '👕' }
+  if (temAlguma(t, ['casa', 'cozinha', 'limpar', 'arrumar', 'organizar', 'mesa', 'cama', 'quarto'])) return CATEGORIAS.casa
+  if (temAlguma(t, ['trabalho', 'cliente', 'clientes', 'boha', 'estrelar', 'aline', 'hosana', 'thaís', 'thais', 'gravar', 'gravação', 'gravacao', 'coletiva', 'coletivas', 'editar', 'edição', 'edicao', 'post', 'reel', 'story', 'stories', 'campanha', 'roteiro', 'arte', 'artes', 'site', 'sistema', 'marketing', 'vendas', 'recepção', 'recepcao', 'reunião', 'reuniao'])) return CATEGORIAS.trabalho
+  if (temAlguma(t, ['treino', 'treinar', 'academia', 'musculação', 'musculacao', 'corrida', 'bike'])) return CATEGORIAS.treino
+  if (temAlguma(t, ['g4', 'estudo', 'estudar', 'aula', 'ler', 'leitura', 'livro', 'curso'])) return CATEGORIAS.estudo
+  if (temAlguma(t, ['finanças', 'financas', 'pagar', 'fatura', 'pix', 'boleto', 'aluguel', 'banco', 'dinheiro', 'conta'])) return CATEGORIAS.financas
+  if (temAlguma(t, ['saúde', 'saude', 'psicóloga', 'psicologa', 'joelma', 'médico', 'medico', 'dentista', 'remédio', 'remedio'])) return { ...CATEGORIAS.saude, emoji: temAlguma(t, ['remédio', 'remedio']) ? '💊' : '❤️' }
+  if (temAlguma(t, ['família', 'familia', 'mãe', 'mae', 'alice', 'enzo', 'sobrinho', 'sobrinhos', 'filha'])) return CATEGORIAS.familia
+  if (temAlguma(t, ['deslocamento', 'ônibus', 'onibus', 'uber'])) return CATEGORIAS.deslocamento
+  return null
+}
+export function categoriaDe(titulo: string, nomes: string[] = []): CategoriaTarefa {
+  for (const nome of nomes) {
+    const achada = categoriaDoTexto(nome)
+    if (achada) {
+      // Etiqueta diz a categoria; o título ainda escolhe o emoji fino
+      // (louça dentro de Casa vira 🧽, café dentro de Alimentação vira ☕).
+      const doTitulo = categoriaDoTexto(titulo)
+      return doTitulo && doTitulo.chave === achada.chave ? doTitulo : achada
+    }
+  }
+  return categoriaDoTexto(titulo) ?? CATEGORIAS.pessoal
+}
+/** Selo emoji + nome da categoria. Compacto = só o emoji (prévias e
+ *  subtarefas), com o nome no aria-label. */
+export function SeloCategoria({ titulo, nomes, compacto }: { titulo: string; nomes?: string[]; compacto?: boolean }) {
+  const cat = categoriaDe(titulo, nomes)
+  return (
+    <span className="categoria-selo" data-categoria={cat.chave} data-compacto={compacto || undefined} role="img" aria-label={`Categoria: ${cat.rotulo}`} title={cat.rotulo}>
+      <span aria-hidden>{cat.emoji}</span>
+      {!compacto && <span>{cat.rotulo}</span>}
+    </span>
+  )
+}
+
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-30-categoria-visual-tarefas',
+    titulo: 'Novidade no Hub',
+    resumo: 'Tarefa agora tem identificação visual por categoria: 🍽️ Alimentação, 💼 Trabalho, 🏠 Casa, 🏋️ Treino, 📚 Estudo e o resto, com emoji e nome no Plano do dia, na Semana, no Mês e no Resumo do dia. Almoço não parece mais tarefa de trampo, e louça aparece como casa.',
+    publicadaEm: '2026-12-30T22:53:00-03:00',
+  },
   {
     id: 'novidade-2026-12-30-carrossel-dia-centrado',
     titulo: 'Novidade no Hub',
@@ -827,7 +898,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
 
 /** Item do plano com swipe: → feito (verde), ← adia pra amanhã (laranja).
  *  Segue o dedo, não captura o scroll vertical (touch-action: pan-y). */
-export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; alternar: () => void; remover?: () => void; mudarHora?: (hora: string | null) => void }
+export type Subtarefa = { chave: string; texto: string; feito: boolean; hora?: string | null; nomes?: string[]; alternar: () => void; remover?: () => void; mudarHora?: (hora: string | null) => void }
 
 /** Hora tocável: toca e escolhe a nova no seletor do aparelho.
  *  Sem hora, mostra "sem hora" e dá pra marcar uma. */
@@ -970,7 +1041,10 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, adici
             </span>
           )}
           <Link to={rotaDestino(b.titulo, nomes)} className="plano-texto">
-            <b>{b.titulo}</b>
+            <span className="plano-titulo-linha">
+              <SeloCategoria titulo={b.titulo} nomes={nomes} />
+              <b>{b.titulo}</b>
+            </span>
             <small>{nomes.length ? nomes.join(' · ') : b.feito ? 'Feito ✓' : b.hora ? `Às ${b.hora.slice(0, 5)}` : 'Sem hora marcada'}</small>
           </Link>
           {(blocoTrabalho || (subtarefas && subtarefas.length > 0)) && (
@@ -985,6 +1059,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, adici
                     <li key={sub.chave} className="plano-sub-linha">
                       <button data-sem-som type="button" className="plano-sub" data-feito={sub.feito || undefined} aria-pressed={sub.feito} onClick={sub.alternar}>
                         <span className="plano-sub-caixa" aria-hidden>{sub.feito ? <Check size={15} /> : null}</span>
+                        <SeloCategoria titulo={sub.texto} nomes={sub.nomes} compacto />
                         <span className="plano-sub-texto">{sub.texto}</span>
                         {sub.mudarHora
                           ? <HoraEditavel hora={sub.hora} titulo={sub.texto} onMudar={sub.mudarHora} />
@@ -1095,6 +1170,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
     : DIAS[diaDaSemana(diaSel)]
   const fila = blocos.filter((b) => b.dia === diaSel).slice()
     .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
+  const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const trabalhos = fila.filter(ehBlocoTrabalho)
   const subsPorBloco = new Map<string, Subtarefa[]>()
   const absorvidas = new Set<string>()
@@ -1128,7 +1204,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
       if (dentro || (!algumaJanela && maisProximo.id === t.id)) {
         absorvidas.add(c.id)
         subs.push({
-          chave: `bloco-${c.id}`, texto: c.titulo, feito: c.feito, hora: c.hora,
+          chave: `bloco-${c.id}`, texto: c.titulo, feito: c.feito, hora: c.hora, nomes: nomesDe(c),
           alternar: () => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) },
           remover: () => removerComDesfazer(c),
           mudarHora: (h) => mudarHoraComDesfazer(c, h),
@@ -1198,6 +1274,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
                     <li key={c.id} className="plano-sub-linha">
                       <button data-sem-som type="button" className="plano-sub" data-feito={c.feito || undefined} aria-pressed={c.feito} onClick={() => { tocar(c.feito ? 'desmarcar' : 'marcar'); tremer(10); void marcar(c.id, !c.feito) }}>
                         <span className="plano-sub-caixa" aria-hidden>{c.feito ? <Check size={15} /> : null}</span>
+                        <SeloCategoria titulo={c.titulo} nomes={nomesDe(c)} compacto />
                         <span className="plano-sub-texto">{c.titulo}</span>
                         <HoraEditavel hora={c.hora} titulo={c.titulo} onMudar={(h) => mudarHoraComDesfazer(c, h)} />
                       </button>
@@ -1238,9 +1315,9 @@ export function ProximaAcaoHero({ bloco, etiquetas, marcar }: {
   }
   return (
     <div className="next-action">
-      <span className="next-icone" aria-hidden><CalendarClock /></span>
+      <span className="next-icone" aria-hidden>{categoriaDe(bloco.titulo, nomes).emoji}</span>
       <span className="next-txt">
-        <span className="next-when">Próxima ação{bloco.hora ? ` · ${bloco.hora.slice(0, 5)}` : ''}</span>
+        <span className="next-when">Próxima ação{bloco.hora ? ` · ${bloco.hora.slice(0, 5)}` : ''} <SeloCategoria titulo={bloco.titulo} nomes={nomes} /></span>
         <span className="next-title">{bloco.titulo}</span>
         <span className="next-sub">{nomes.length ? nomes.join(' · ') : bloco.hora ? `Às ${bloco.hora.slice(0, 5)} de hoje` : 'Sem hora marcada — quando der'}</span>
       </span>
@@ -1275,20 +1352,19 @@ export function ProgressoHero({ blocosHoje }: { blocosHoje: Bloco[] }) {
 
 /** Linha do dia em blocos proporcionais: trabalho aparece como bloco,
     não tarefa solta. Cor por tipo, largura = duração real. */
-type TipoBloco = 'sono' | 'livre' | 'treino' | 'g4' | 'boha' | 'clientes' | 'casa' | 'descanso' | 'outro'
+type TipoBloco = 'sono' | 'livre' | 'treino' | 'g4' | 'boha' | 'clientes' | 'alimentacao' | 'casa' | 'descanso' | 'outro'
 const ROTULO_TIPO: Record<TipoBloco, string> = {
   sono: 'Sono', livre: 'Livre', treino: 'Treino', g4: 'G4', boha: 'Boha', clientes: 'Clientes',
-  casa: 'Casa', descanso: 'Descanso', outro: 'Outro',
+  alimentacao: 'Alimentação', casa: 'Casa', descanso: 'Descanso', outro: 'Outro',
 }
-function tipoDoBloco(titulo: string): TipoBloco {
-  const t = titulo.toLowerCase()
-  if (/treino|academia/.test(t)) return 'treino'
-  if (/g4|estud/.test(t)) return 'g4'
-  if (/boha/.test(t)) return 'boha'
-  if (/hosana|estrelar|aline|cliente|trabalho|grava/.test(t)) return 'clientes'
-  if (/dormir|sono/.test(t)) return 'sono'
-  if (/descanso|telas fora|livre|folga/.test(t)) return 'livre'
-  if (/café|cafe|almoço|almoco|jantar|comida|louça|louca|casa|deslocamento|banho/.test(t)) return 'casa'
+function tipoDoBloco(titulo: string, nomes: string[] = []): TipoBloco {
+  const cat = categoriaDe(titulo, nomes).chave
+  if (cat === 'alimentacao') return 'alimentacao'
+  if (cat === 'casa' || cat === 'familia' || cat === 'deslocamento') return 'casa'
+  if (cat === 'treino') return 'treino'
+  if (cat === 'estudo') return 'g4'
+  if (cat === 'trabalho') return temPalavra(titulo, 'boha') ? 'boha' : 'clientes'
+  if (cat === 'descanso') return /dormir|sono/i.test(titulo) ? 'sono' : 'livre'
   return 'outro'
 }
 const minutosDe = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
@@ -1302,26 +1378,28 @@ function fimDoBloco(b: Bloco, proximo: Bloco | undefined): number {
 }
 const fmtHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
-export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
+export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlano }: {
   blocosDia: Bloco[]
+  etiquetas: Etiqueta[]
   dia: string
   hoje: string
   proxima: Bloco | null
   onVerPlano: () => void
 }) {
+  const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const INI = 0, FIM = 1440
   // Resumo mostra bloco, nunca tarefa específica de cliente: ela mora dentro.
   const comHora = blocosDia.filter((b) => b.hora && !ehTarefaCliente(b)).slice()
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const [sel, setSel] = useState<string | null>(null)
   useEffect(() => { setSel(null) }, [dia])
-  type Seg = { chave: string; titulo: string; ini: number; fim: number; tipo: TipoBloco; feito: boolean }
+  type Seg = { chave: string; titulo: string; ini: number; fim: number; tipo: TipoBloco; feito: boolean; nomes?: string[] }
   const reais: Seg[] = comHora.map((b, i) => {
     const ini = Math.max(INI, minutosDe(b.hora!))
     let fim = Math.min(FIM, Math.max(ini + 15, fimDoBloco(b, comHora[i + 1])))
-    const tipo: TipoBloco = ehBlocoTrabalho(b) || /fechar o trabalho/i.test(b.titulo) ? 'clientes' : tipoDoBloco(b.titulo)
+    const tipo: TipoBloco = ehBlocoTrabalho(b) || /fechar o trabalho/i.test(b.titulo) ? 'clientes' : tipoDoBloco(b.titulo, nomesDe(b))
     if (tipo === 'sono') fim = FIM
-    return { chave: b.id, titulo: b.titulo, ini, fim, tipo, feito: b.feito }
+    return { chave: b.id, titulo: b.titulo, ini, fim, tipo, feito: b.feito, nomes: nomesDe(b) }
   }).filter((x) => x.ini < FIM)
   const segmentos: Seg[] = []
   let cursor = INI
@@ -1368,18 +1446,19 @@ export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
       </div>
       <p className="linha-dia-resumo">
         {faixas.length
-          ? <>Trabalho <b>{faixas.map((x) => `${fmtFaixa(x.ini)}–${fmtFaixa(x.fim)}`).join(' · ')}</b></>
+          ? <>💼 Trabalho <b>{faixas.map((x) => `${fmtFaixa(x.ini)}–${fmtFaixa(x.fim)}`).join(' · ')}</b></>
           : 'Sem bloco de trabalho neste dia.'}
       </p>
       <p className="linha-dia-proxima">
         {proxima
-          ? <>Próxima: <b>{proxima.hora ? `${proxima.hora.slice(0, 5)} · ` : ''}{proxima.titulo}</b></>
+          ? <>Próxima: <SeloCategoria titulo={proxima.titulo} nomes={nomesDe(proxima)} /> <b>{proxima.hora ? `${proxima.hora.slice(0, 5)} · ` : ''}{proxima.titulo}</b></>
           : blocosDia.length && blocosDia.every((b) => b.feito) ? 'Tudo feito ✓' : 'Nada pendente neste dia.'}
       </p>
       <div className="linha-dia-blocos" role="group" aria-label={`Resumo de ${rotuloDia} ${dia.slice(8)}/${dia.slice(5, 7)} em 24 horas`}>
-        {segmentos.map(({ chave, titulo, ini, fim, tipo, feito }) => {
+        {segmentos.map(({ chave, titulo, ini, fim, tipo, feito, nomes }) => {
           const largura = pct(fim) - pct(ini)
-          const nome = tipo === 'clientes' || tipo === 'boha' ? 'Trabalho' : ROTULO_TIPO[tipo]
+          const cat = chave.startsWith('gap-') ? null : categoriaDe(titulo, nomes)
+          const nome = tipo === 'clientes' || tipo === 'boha' ? '💼 Trabalho' : `${cat?.emoji ?? (tipo === 'sono' ? '😴' : '✨')} ${ROTULO_TIPO[tipo]}`
           return (
             <button
               key={chave}
@@ -1390,7 +1469,7 @@ export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
               data-sel={atual?.chave === chave || undefined}
               style={{ left: `${pct(ini)}%`, width: `calc(${largura}% - 3px)` }}
               onClick={() => { tocar('abrir'); setSel(chave) }}
-              aria-label={`${fmtHora(ini)} às ${fmtHora(fim)} ${titulo}${feito ? ', feito' : ''}`}
+              aria-label={`${fmtHora(ini)} às ${fmtHora(fim)} ${titulo}, categoria ${cat?.rotulo ?? ROTULO_TIPO[tipo]}${feito ? ', feito' : ''}`}
               aria-pressed={atual?.chave === chave}
             >
               {largura > 15 && <span className="linha-dia-bloco-nome">{nome}{feito ? ' ✓' : ''}</span>}
@@ -1401,14 +1480,15 @@ export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
       </div>
       <div className="linha-dia-escala" aria-hidden><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
       <p className="linha-dia-detalhe" role="status">
-        {atual ? `${fmtHora(atual.ini)}–${fmtHora(atual.fim)} · ${atual.titulo}${atual.feito ? ' — feito ✓' : ''}` : 'Sem blocos com hora neste dia.'}
+        {atual ? <>{fmtHora(atual.ini)}–{fmtHora(atual.fim)} · {!atual.chave.startsWith('gap-') && <SeloCategoria titulo={atual.titulo} nomes={atual.nomes} />} {atual.titulo}{atual.feito ? ' — feito ✓' : ''}</> : 'Sem blocos com hora neste dia.'}
       </p>
     </div>
   )
 }
 
-export function SemanaMes({ blocos, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano }: {
+export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano }: {
   blocos: Bloco[]
+  etiquetas: Etiqueta[]
   hoje: string
   diaSel: string
   adicionar: (titulo: string, dia: string, hora?: string | null) => Promise<string | null>
@@ -1433,6 +1513,7 @@ export function SemanaMes({ blocos, hoje, diaSel, adicionar, remover, restaurar,
   // Fonte única do dia: o mesmo diaSel do Plano do dia e do Resumo.
   // Mexer aqui (seta, arrasto, horário) reflete lá na hora, e vice-versa.
   const diaAberto = diaSel
+  const nomesDe = (b: Bloco) => b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
   const doDia = (d: string) => blocos.filter((b) => b.dia === d).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
   // Janela contínua de dias (mesma faixa carregada em useBlocos), estável:
   // ela NÃO se recentra a cada seleção — quem anda é a rolagem, um dia
@@ -1585,7 +1666,10 @@ export function SemanaMes({ blocos, hoje, diaSel, adicionar, remover, restaurar,
                     onClick={() => { tocar(b.feito ? 'abrir' : 'marcar'); void marcar(b.id, !b.feito) }}
                   >{b.feito ? '✓' : ''}</button>
                   <span className="dia-item-texto">
-                    <b>{b.titulo}</b>
+                    <span className="dia-item-titulo-linha">
+                      <SeloCategoria titulo={b.titulo} nomes={nomesDe(b)} />
+                      <b>{b.titulo}</b>
+                    </span>
                     <small className="dia-item-hora">
                       <HoraEditavel hora={b.hora} titulo={b.titulo} prefixo={b.hora ? 'Às ' : ''} onMudar={(h) => {
                         const antes = b.hora
@@ -1642,6 +1726,7 @@ export function SemanaMes({ blocos, hoje, diaSel, adicionar, remover, restaurar,
           : fila.slice(0, 4).map((b) => (
             <span key={b.id} className="semana-previa-item" data-feito={b.feito || undefined}>
               <small>{b.hora ? b.hora.slice(0, 5) : 'sem hora'}</small>
+              <SeloCategoria titulo={b.titulo} nomes={nomesDe(b)} compacto />
               <b>{b.titulo}</b>
             </span>
           ))}
@@ -1720,8 +1805,10 @@ export function SemanaMes({ blocos, hoje, diaSel, adicionar, remover, restaurar,
                   <strong>{i + 1}{ehFeriado(d) ? '★' : ''}</strong>
                   {fila.length > 0 && (
                     <span className="mes-resumo" aria-hidden>
-                      <span className="mes-pontos">
-                        {fila.slice(0, 4).map((b) => <i key={b.id} data-feito={b.feito || undefined} />)}
+                      <span className="mes-categorias">
+                        {[...new Map(fila.map((b) => { const c = categoriaDe(b.titulo, nomesDe(b)); return [c.chave, c] })).values()].slice(0, 4).map((c) => (
+                          <span key={c.chave} title={c.rotulo}>{c.emoji}</span>
+                        ))}
                       </span>
                       <small>{fila.length} {fila.length === 1 ? 'item' : 'itens'}{fila.every((b) => b.feito) ? ' ✓' : ''}</small>
                     </span>

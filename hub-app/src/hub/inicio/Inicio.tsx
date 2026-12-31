@@ -124,7 +124,7 @@ export function Inicio() {
           ) : estadoSemProxima ? (
             <p className="next-estado">{estadoSemProxima}</p>
           ) : null}
-          {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosDia={filaDiaSel} dia={diaSel} hoje={hoje} proxima={proximaSel} onVerPlano={verPlano} /></>}
+          {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosDia={filaDiaSel} etiquetas={etiquetas} dia={diaSel} hoje={hoje} proxima={proximaSel} onVerPlano={verPlano} /></>}
         </section>
         {erro && (
           <div className="hoje-erro" role="alert">
@@ -150,7 +150,7 @@ export function Inicio() {
           </Link>
         </div>
         {blocos && !erro && <PlanoDoDia blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} setDiaSel={setDiaSel} marcar={marcar} marcarSubtarefa={marcarSubtarefa} mover={mover} mudarHora={mudarHora} remover={remover} restaurar={restaurar} inserirSubtarefa={inserirSubtarefa} removerSubtarefa={removerSubtarefa} />}
-        {blocos && !erro && <SemanaMes blocos={blocos} hoje={hoje} diaSel={diaSel} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} mudarHora={mudarHora} abrirNoPlano={setDiaSel} />}
+        {blocos && !erro && <SemanaMes blocos={blocos} etiquetas={etiquetas} hoje={hoje} diaSel={diaSel} adicionar={adicionar} remover={remover} restaurar={restaurar} marcar={marcar} mudarHora={mudarHora} abrirNoPlano={setDiaSel} />}
       </main>
       <BarraInferior />
     </div>
