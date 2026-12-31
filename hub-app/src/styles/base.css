@@ -9,6 +9,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  max-width: 100%;
   background: var(--fundo);
 }
 
@@ -21,7 +23,8 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
   touch-action: manipulation;
   /* Respiro único: barra inferior (90px) + lane do Muse flutuante
      (bottom 104px + 58px de altura = topo a 162px) não cobrem o fim do

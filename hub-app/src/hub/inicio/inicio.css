@@ -3,8 +3,12 @@
    própria (item da barra), Sair mora no menu da engrenagem. */
 .inicio {
   min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: clip;
 }
 .inicio-topo {
+  width: 100%;
+  max-width: 100%;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -68,6 +72,8 @@
 }
 /* Compacto: stories + painel + placares + plano na primeira tela. */
 .inicio-miolo {
+  width: 100%;
+  min-width: 0;
   max-width: 1200px;
   margin: 0 auto;
   padding: 14px var(--margem) 16px;
@@ -95,7 +101,7 @@ li[data-feito] .led, .led[data-verde] { background: #3ddc97; box-shadow: 0 0 12p
 li[data-feito] { color: var(--texto-2); }
 
 /* Semana/mês compacto: roxo = informação, hoje laranja, ★ feriado. */
-.planejamento { display: grid; gap: 12px; margin-top: 10px; border: 1px solid rgba(196, 180, 255, .35); border-radius: 24px; padding: 18px 16px; background: linear-gradient(180deg, rgba(23,16,56,.85), rgba(13,8,40,.85)); }
+.planejamento { min-width: 0; max-width: 100%; display: grid; gap: 12px; margin-top: 10px; border: 1px solid rgba(196, 180, 255, .35); border-radius: 24px; padding: 18px 16px; background: linear-gradient(180deg, rgba(23,16,56,.85), rgba(13,8,40,.85)); }
 .planejamento-pilulas { display: flex; gap: 8px; flex-wrap: wrap; }
 .pilula-hoje, .pilula-feriado { padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 900; letter-spacing: .06em; }
 .pilula-hoje { background: #ffa028; color: #241100; }
@@ -107,7 +113,7 @@ li[data-feito] { color: var(--texto-2); }
 .planejamento-troca { display: flex; gap: 6px; align-items: center; }
 .planejamento-troca button { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(196, 181, 253, .35); background: rgba(7, 1, 19, .5); color: var(--texto-2); font-weight: 850; cursor: pointer; }
 .planejamento-troca button[aria-pressed='true'] { background: rgba(255, 159, 17, .22); color: #ffb84d; border-color: rgba(255, 159, 17, .65); }
-.semana-linha { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.semana-linha { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .semana-dia { display: grid; gap: 4px; justify-items: stretch; }
 .semana-dia small { text-align: center; color: var(--texto-2); font-size: 12px; font-weight: 850; text-transform: uppercase; }
 .semana-dia button, .mes-grade button { position: relative; min-height: 48px; border-radius: 14px; border: 1px solid rgba(196, 181, 253, .18); background: rgba(21, 2, 64, .45); color: #fff; font-weight: 800; cursor: pointer; display: grid; place-items: center; }
@@ -115,7 +121,7 @@ li[data-feito] { color: var(--texto-2); }
 .semana-dia button[data-aberto], .mes-grade button[data-aberto] { background: rgba(124, 92, 255, .38); color: #fff; border-color: rgba(196, 180, 255, .8); }
 .semana-dia button[data-hoje][data-aberto], .mes-grade button[data-hoje][data-aberto] { background: #ffa028; color: #241100; outline: 2px solid #fff; outline-offset: 1px; }
 .semana-dia button .led, .mes-grade button .led { position: absolute; bottom: 6px; }
-.mes-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.mes-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 0; }
 .mes-dow { text-align: center; color: var(--texto-2); font-size: 12px; font-weight: 850; text-transform: uppercase; }
 .mes-expandir { justify-self: center; min-height: 44px; padding: 8px 22px; border-radius: 999px; border: 1px solid rgba(196, 181, 253, .35); background: rgba(7, 1, 19, .5); color: #fff; font-weight: 850; cursor: pointer; }
 .mes-dia { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; color: #fff; }
@@ -165,7 +171,7 @@ li[data-feito] { color: var(--texto-2); }
 .dia-item-remover { flex: 0 0 36px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.07); color: #ffb4b4; font-size: 20px; cursor: pointer; }
 .dia-captura .dia-captura-hora { flex: 0 0 104px; padding: 10px 8px; color-scheme: dark; }
 .dia-captura button { flex: 0 0 48px; padding: 0; font-size: 22px; }
-.mes-celula { align-content: start; justify-items: start; text-align: left; padding: 8px; gap: 5px; min-height: 62px; }
+.mes-celula { align-content: start; justify-items: start; text-align: left; padding: 8px; gap: 5px; min-height: 62px; min-width: 0; overflow: hidden; }
 .mes-celula strong { font-size: 16px; }
 .mes-celula small { display: block; color: var(--texto-2); font-size: 10.5px; font-weight: 750; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mes-celula small[data-feito] { opacity: .55; }
@@ -204,9 +210,9 @@ li[data-feito] { color: var(--texto-2); }
 .mes-celula[data-livre]{background:rgba(22,101,52,.28)}
 .mes-livre{display:inline-flex;align-items:center;gap:3px;color:#86efac;font-size:10.5px;font-weight:900;line-height:1.2}
 .mes-celula[data-hoje] .mes-livre{color:#14532d}
-.mes-categorias{align-items:center;flex-wrap:wrap}
+.mes-categorias{align-items:center;flex-wrap:wrap;max-width:100%;min-width:0}
 .mes-categorias .categoria-selo[data-compacto]{padding:1px 4px;font-size:11px}
-.mes-categorias .cliente-logo{height:14px;max-width:38px;border-radius:3px}
+.mes-categorias .cliente-logo{height:14px;width:auto;max-width:min(38px,100%);object-fit:contain;border-radius:3px}
 .mes-categorias .cliente-inicial{width:14px;height:14px;font-size:9px}
 
 /* Dentro do bloco + observação na Semana/Mês (30/12): título clica e
@@ -242,7 +248,7 @@ li[data-feito] { color: var(--texto-2); }
 .ano-legenda i[data-nivel='0']{background:rgba(22,101,52,.45)}
 .ano-legenda i[data-nivel='2']{background:rgba(255,159,17,.75)}
 .ano-legenda i[data-hoje]{background:#ffa028;box-shadow:0 0 0 2px #fff inset}
-.ano-grade{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ano-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:720px){.ano-grade{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1024px){.ano-grade{grid-template-columns:repeat(4,1fr)}}
 .ano-mes{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid rgba(196,181,253,.18);border-radius:18px;background:rgba(21,2,64,.45)}
@@ -251,7 +257,7 @@ li[data-feito] { color: var(--texto-2); }
 .ano-mes-cabeca{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:2px;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer;text-transform:capitalize}
 .ano-mes-cabeca strong{font-size:16.5px}
 .ano-mes-cabeca small{color:var(--texto-2);font-size:11.5px;font-weight:800;text-transform:none;white-space:nowrap}
-.ano-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.ano-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .ano-dow{text-align:center;color:var(--texto-2);font-size:10px;font-weight:850;text-transform:uppercase}
 .ano-dia{aspect-ratio:1;min-height:24px;padding:0;border:0;border-radius:7px;background:rgba(22,101,52,.35);color:#dcfce7;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;display:grid;place-items:center}
 .ano-dia[data-nivel='1']{background:rgba(255,159,17,.28);color:#fff}
@@ -262,3 +268,18 @@ li[data-feito] { color: var(--texto-2); }
 .ano-dia[data-hoje]{background:#ffa028;color:#241100;box-shadow:0 0 0 2px #fff inset;opacity:1}
 .ano-dia[data-aberto]{box-shadow:0 0 0 2px #c4b4ff inset;opacity:1}
 .ano-dia:active{transform:scale(.92)}
+
+/* Escala menor aprovada (31/12): depois do bug de overflow o layout
+   apareceu menor e ele curtiu — informações mais agradáveis. Mantém
+   compacto no celular sem zoom-out: respiros e fontes um pouco menores,
+   grades sempre minmax(0,1fr) pra nada estourar pra direita. */
+@media (max-width: 640px) {
+  .inicio-miolo { padding-inline: 14px; gap: 12px; }
+  .planejamento { padding: 14px 12px; border-radius: 20px; }
+  .mes-grade { gap: 5px; }
+  .mes-celula { padding: 6px 5px; min-height: 56px; gap: 4px; border-radius: 12px; }
+  .mes-celula strong { font-size: 15px; }
+  .mes-dow { font-size: 11px; }
+  .mes-categorias .cliente-logo { max-width: min(32px, 100%); }
+  .mes-livre { font-size: 10px; }
+}
