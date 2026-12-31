@@ -20,7 +20,7 @@ export function saudacao(data = new Date()) {
 }
 
 export function horaBrasilia(data = new Date()) {
-  return new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(data)
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(data)
 }
 
 export function dataBrasiliaPorExtenso(data = new Date()) {

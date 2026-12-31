@@ -185,7 +185,7 @@ function categoriaDoTexto(texto: string): CategoriaTarefa | null {
  *  do dia — fora do plano, do progresso, da próxima ação e dos stories.
  *  Alimentação, evento, gravação etc. continuam itens normais. */
 export const ehSonoInformativo = (titulo: string) =>
-  /^(descanso|dormir|sono|telas fora|folga)\b/i.test(titulo.trim()) || /telas fora/i.test(titulo)
+  /^(descanso|dormir|sono|telas fora|folga|livre)\b/i.test(titulo.trim()) || /telas fora/i.test(titulo)
 export const semSono = <T extends { titulo: string }>(blocos: T[]): T[] => blocos.filter((b) => !ehSonoInformativo(b.titulo))
 
 /** Sono editável POR DIA (decisão 2026-12-30): padrão acordar 6h, telas
@@ -224,18 +224,22 @@ export const sono8h = (dormir: string): SonoDia => ({
   acordar: horaDeMinutos(minutosDeHora(dormir) + 8 * 60),
 })
 const RE_FAIXA_TITULO = /(\d{1,2})(?::(\d{2})|h(\d{2})?)\s*[–-]\s*(\d{1,2})(?::(\d{2})|h(\d{2})?)/ 
-function faixaDoTitulo(titulo: string): { ini: number; fim: number } | null {
+function faixaDoTitulo(titulo: string, horaBloco?: string | null): { ini: number; fim: number } | null {
   const m = titulo.match(RE_FAIXA_TITULO)
   if (!m) return null
   const ini = Number(m[1]) * 60 + Number(m[2] ?? m[3] ?? 0)
   const fim = Number(m[4]) * 60 + Number(m[5] ?? m[6] ?? 0)
-  return fim > ini ? { ini, fim } : null
+  // Só é faixa do bloco se bate com a hora dele e dura no máximo 8h;
+  // "janela 8h–20h" no título não vira duração de 12h.
+  if (fim <= ini || fim - ini > 8 * 60) return null
+  if (horaBloco && Math.abs(ini - minutosDeHora(horaBloco)) > 30) return null
+  return { ini, fim }
 }
 function reescreverFaixa(titulo: string, delta: number): string {
   return titulo.replace(RE_FAIXA_TITULO, (trecho, h1, c1, m1, h2, c2, m2) => {
-    const fmt = (min: number, comDoisPontos: boolean) => comDoisPontos
+    const fmt = (minBruto: number, comDoisPontos: boolean) => { const min = ((minBruto % 1440) + 1440) % 1440; return comDoisPontos
       ? horaDeMinutos(min)
-      : min % 60 === 0 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+      : min % 60 === 0 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` }
     const ini = Number(h1) * 60 + Number(c1 ?? m1 ?? 0) + delta
     const fim = Number(h2) * 60 + Number(c2 ?? m2 ?? 0) + delta
     const separador = trecho.includes('–') ? '–' : '-'
@@ -245,44 +249,71 @@ function reescreverFaixa(titulo: string, delta: number): string {
 const ehFixoRotina = (b: Bloco) =>
   minutosDeHora(b.hora!) >= 18 * 60 ||
   /(ceia|virada|compromisso|reuni[aã]o|grava[cç][aã]o com|consulta|psic[oó]loga|joelma|anivers[aá]rio|coletivas?)/i.test(b.titulo)
-export function calcularReajuste(blocos: Bloco[], dia: string, deltaBruto: number) {
-  const delta = Math.max(-60, Math.min(180, deltaBruto))
+export function calcularReajuste(blocos: Bloco[], dia: string, deltaBruto: number, acordarNovo?: string) {
+  const delta = Math.max(-180, Math.min(180, deltaBruto))
   const doDia = blocos.filter((b) => b.dia === dia && b.hora && !b.feito && !ehSonoInformativo(b.titulo))
     .sort((a, b) => a.hora!.localeCompare(b.hora!) || a.ordem - b.ordem)
   const fixos = doDia.filter(ehFixoRotina)
-  const flexiveis = doDia.filter((b) => !ehFixoRotina(b))
-  const parede = fixos.length ? Math.min(...fixos.map((b) => minutosDeHora(b.hora!))) : 22 * 60 + 30
+  const ehCliente = (b: Bloco) => /(boha|estrelar|aline|hosana|tha[ií]s)/i.test(b.titulo) && !/trabalho/i.test(b.titulo)
+  const flexiveis = doDia.filter((b) => !ehFixoRotina(b) && b.cor !== 'azul' && !ehCliente(b))
+  // Parede é só compromisso da noite (>=18h); fixo da manhã é obstáculo
+  // local, nunca teto do dia inteiro.
+  const parede = fixos.filter((b) => minutosDeHora(b.hora!) >= 18 * 60)
+    .reduce((menor, b) => Math.min(menor, minutosDeHora(b.hora!)), 22 * 60 + 30)
+  const piso = acordarNovo ? minutosDeHora(acordarNovo) : 0
   const mudancas: MudancaRotina[] = []
   const conflitos: string[] = []
   let cursor = -Infinity
   flexiveis.forEach((b, i) => {
     const ini = minutosDeHora(b.hora!)
-    const faixa = faixaDoTitulo(b.titulo)
+    const faixa = faixaDoTitulo(b.titulo, b.hora)
     const proximo = flexiveis[i + 1]
     const duracao = faixa ? faixa.fim - faixa.ini
       : proximo ? Math.max(15, Math.min(240, minutosDeHora(proximo.hora!) - ini)) : 30
-    let novoIni = Math.max(ini + delta, cursor)
+    let novoIni = Math.max(ini + delta, cursor, ini + delta < piso && ini >= piso ? piso : 0)
     let nota: string | undefined
     const teto = parede - 15 - duracao
     if (novoIni > teto) {
-      if (teto <= ini) { conflitos.push(`${b.hora!.slice(0, 5)} ${b.titulo} — encostado no compromisso da noite, não move`); cursor = Math.max(cursor, ini + duracao); return }
+      if (teto <= ini || teto < cursor) { conflitos.push(`${b.hora!.slice(0, 5)} ${b.titulo} — encostado no compromisso da noite, não move`); cursor = Math.max(cursor, ini + duracao); return }
       novoIni = teto
       nota = 'respiro comprimido pra não invadir a noite'
+    }
+    // Não invade compromisso fixo da manhã/tarde.
+    const invasao = fixos.find((f) => {
+      const fi = minutosDeHora(f.hora!)
+      return novoIni < fi + 30 && novoIni + duracao > fi && ini + duracao <= fi
+    })
+    if (invasao) {
+      const cap = minutosDeHora(invasao.hora!) - 15 - duracao
+      if (cap <= ini || cap < cursor) { conflitos.push(`${b.hora!.slice(0, 5)} ${b.titulo} — bateria no compromisso das ${invasao.hora!.slice(0, 5)}, não move`); cursor = Math.max(cursor, ini + duracao); return }
+      novoIni = cap; nota = 'respiro comprimido antes do compromisso'
     }
     cursor = novoIni + duracao
     if (novoIni === ini) return
     mudancas.push({
       id: b.id, rotulo: b.titulo, antesHora: b.hora!.slice(0, 5), antesTitulo: b.titulo,
-      novaHora: horaDeMinutos(novoIni), novoTitulo: reescreverFaixa(b.titulo, novoIni - ini), nota,
+      novaHora: horaDeMinutos(novoIni), novoTitulo: faixa ? reescreverFaixa(b.titulo, novoIni - ini) : b.titulo, nota,
     })
   })
+  // Tarefa de cliente mora dentro do bloco: desloca o mesmo delta,
+  // sem entrar no cursor e sem empurrar o resto do dia.
+  for (const b of doDia.filter((x) => ehCliente(x) && !ehFixoRotina(x))) {
+    const ini = minutosDeHora(b.hora!)
+    const novoIni = Math.max(0, Math.min(1439, ini + delta))
+    if (novoIni === ini) continue
+    mudancas.push({ id: b.id, rotulo: b.titulo, antesHora: b.hora!.slice(0, 5), antesTitulo: b.titulo,
+      novaHora: horaDeMinutos(novoIni), novoTitulo: faixaDoTitulo(b.titulo, b.hora) ? reescreverFaixa(b.titulo, novoIni - ini) : b.titulo })
+  }
+  mudancas.sort((a, b) => a.antesHora.localeCompare(b.antesHora))
   return { delta, deltaBruto, mudancas, fixos, conflitos }
 }
 const fmtDelta = (min: number) => min === 0 ? 'sem mudança'
   : `${min > 0 ? '+' : '−'}${Math.abs(min) >= 60 ? `${Math.floor(Math.abs(min) / 60)}h${Math.abs(min) % 60 ? String(Math.abs(min) % 60).padStart(2, '0') : ''}` : `${Math.abs(min)}min`}`
 
 /** Botãozinho de sono: mostra o sono daquele dia e abre a calculadora
- *  de 8h + edição fina (acordar / telas fora / cama) ali mesmo. */
+ *  de 8h + edição fina (acordar / telas fora / cama) ali mesmo.
+ *  À noite, "vou dormir" mira o dia do acordar (amanhã), nunca o dia
+ *  que já passou. */
 export function BotaoSono({ blocos, dia, salvarSono, aplicarSonoERotina }: {
   blocos: Bloco[]
   dia: string
@@ -293,33 +324,48 @@ export function BotaoSono({ blocos, dia, salvarSono, aplicarSonoERotina }: {
   const [aberto, setAberto] = useState(false)
   const [rascunho, setRascunho] = useState<SonoDia>(sono)
   const [dormir, setDormir] = useState(sono.cama)
+  const [diaAlvo, setDiaAlvo] = useState(dia)
   const [reajustar, setReajustar] = useState(true)
   const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState('')
   const { mostrar, elemento } = useDesfazer()
   useEffect(() => { setAberto(false) }, [dia])
   const abrir = () => {
     tocar('abrir')
     const atual = sonoDoDia(blocos, dia)
-    setRascunho(atual); setDormir(atual.cama); setReajustar(true); setAberto((a) => !a)
+    setRascunho(atual); setDormir(atual.cama); setDiaAlvo(dia); setReajustar(true); setErro(''); setAberto((a) => !a)
   }
-  const usarDormir = (hora: string) => { setDormir(hora); if (hora) setRascunho(sono8h(hora)) }
-  const deltaBruto = rascunho.acordar && sono.acordar ? minutosDeHora(rascunho.acordar) - minutosDeHora(sono.acordar) : 0
-  const previa = useMemo(() => calcularReajuste(blocos, dia, deltaBruto), [blocos, dia, deltaBruto])
+  const usarDormir = (hora: string) => {
+    setDormir(hora); setErro('')
+    if (!hora) return
+    setRascunho(sono8h(hora))
+    // À noite, dormir mira amanhã: acordar e rotina são de amanhã.
+    const agora = horaBrasilia()
+    const miraAmanha = dia === hojeBrasiliaIso() && agora >= '18:00' && (hora >= agora || hora < '12:00')
+    setDiaAlvo(miraAmanha ? somarDias(dia, 1) : dia)
+  }
+  const sonoAlvo = sonoDoDia(blocos, diaAlvo)
+  const dormirPlausivel = dormir >= '20:00' || dormir < '04:00'
+  const deltaBruto = rascunho.acordar && sonoAlvo.acordar
+    ? ((minutosDeHora(rascunho.acordar) - minutosDeHora(sonoAlvo.acordar) + 720) % 1440) - 720 : 0
+  const previa = useMemo(
+    () => calcularReajuste(blocos, diaAlvo, dormirPlausivel ? deltaBruto : 0, rascunho.acordar),
+    [blocos, diaAlvo, deltaBruto, dormirPlausivel, rascunho.acordar])
   const salvar = async (novo: SonoDia, comRotina: boolean) => {
     if (salvando || !novo.acordar || !novo.telas || !novo.cama) return
-    setSalvando(true)
-    const mudancas = comRotina ? previa.mudancas : []
-    const ok = mudancas.length ? await aplicarSonoERotina(dia, novo, mudancas) : await salvarSono(dia, novo)
+    setSalvando(true); setErro('')
+    const mudancas = comRotina && dormirPlausivel ? previa.mudancas : []
+    const ok = mudancas.length ? await aplicarSonoERotina(diaAlvo, novo, mudancas) : await salvarSono(diaAlvo, novo)
     setSalvando(false)
-    if (ok) {
-      tocar('marcar'); setAberto(false)
-      if (mudancas.length) {
-        const inversas = mudancas.map((m) => ({ ...m, novaHora: m.antesHora, novoTitulo: m.antesTitulo }))
-        mostrar(`Rotina reajustada ${fmtDelta(previa.delta)} · acordar ${fmtSono(novo.acordar)}`,
-          () => void aplicarSonoERotina(dia, sono, inversas))
-      }
+    if (!ok) { setErro('Não consegui salvar agora. Nada foi aplicado — tenta de novo.'); return }
+    tocar('marcar'); setAberto(false)
+    if (mudancas.length) {
+      const inversas = mudancas.map((m) => ({ ...m, novaHora: m.antesHora, novoTitulo: m.antesTitulo }))
+      mostrar(`Rotina de ${diaAlvo.slice(8)}/${diaAlvo.slice(5, 7)} reajustada ${fmtDelta(previa.delta)} · acordar ${fmtSono(novo.acordar)}`,
+        () => void aplicarSonoERotina(diaAlvo, sonoAlvo, inversas))
     }
   }
+  const usarPadrao = () => { setRascunho(SONO_PADRAO); setDormir(SONO_PADRAO.cama); setReajustar(true); setErro('') }
   return (
     <span className="sono-botao-wrap">
       <button data-sem-som type="button" className="sono-botao" onClick={abrir} aria-expanded={aberto}
@@ -327,22 +373,23 @@ export function BotaoSono({ blocos, dia, salvarSono, aplicarSonoERotina }: {
         🌙 acordar {fmtSono(sono.acordar)} · telas {fmtSono(sono.telas)} · cama {fmtSono(sono.cama)} <small>✎</small>
       </button>
       {aberto && (
-        <span className="sono-editor" role="group" aria-label={`Mudar o sono de ${dia.slice(8)}/${dia.slice(5, 7)}`}>
+        <span className="sono-editor" role="group" aria-label={`Mudar o sono de ${diaAlvo.slice(8)}/${diaAlvo.slice(5, 7)}`}>
           <span className="sono-calc">
             <label>Vou dormir às
               <input type="time" value={dormir} onChange={(e) => usarDormir(e.target.value)} aria-label="Hora que vou dormir" />
             </label>
             <button data-sem-som type="button" className="sono-padrao" onClick={() => usarDormir(horaBrasilia())}>Dormir agora</button>
-            <strong>8h de sono → acordar {fmtSono(rascunho.acordar)}</strong>
+            <strong>8h de sono → acordar {fmtSono(rascunho.acordar)}{diaAlvo !== dia ? ` de amanhã (${diaAlvo.slice(8)}/${diaAlvo.slice(5, 7)})` : ''}</strong>
             <small>telas fora {fmtSono(rascunho.telas)} · cama {fmtSono(rascunho.cama)}</small>
+            {!dormirPlausivel && <small>⚠ Fora da janela de sono da noite (20h–4h): salvo só o sono, sem reajustar a rotina.</small>}
           </span>
-          {deltaBruto !== 0 && (
+          {deltaBruto !== 0 && dormirPlausivel && (
             <label className="sono-reajustar">
               <input type="checkbox" checked={reajustar} onChange={(e) => setReajustar(e.target.checked)} />
-              Reajustar a rotina deste dia ({fmtDelta(previa.delta)})
+              Reajustar a rotina de {diaAlvo.slice(8)}/{diaAlvo.slice(5, 7)} ({fmtDelta(previa.delta)})
             </label>
           )}
-          {deltaBruto !== 0 && reajustar && (
+          {deltaBruto !== 0 && dormirPlausivel && reajustar && (
             <span className="sono-previa" role="status">
               {previa.delta !== deltaBruto && <small>Deslocamento limitado a {fmtDelta(previa.delta)} pra não empurrar o dia inteiro.</small>}
               {previa.mudancas.length
@@ -366,15 +413,17 @@ export function BotaoSono({ blocos, dia, salvarSono, aplicarSonoERotina }: {
             <input type="time" value={rascunho.telas} onChange={(e) => setRascunho((r) => ({ ...r, telas: e.target.value }))} aria-label="Hora de desligar as telas neste dia" />
           </label>
           <label>Cama
-            <input type="time" value={rascunho.cama} onChange={(e) => usarDormir(e.target.value)} aria-label="Hora de ir pra cama neste dia" />
+            <input type="time" value={rascunho.cama} onChange={(e) => { setDormir(e.target.value); setRascunho((r) => ({ ...r, cama: e.target.value })) }} aria-label="Hora de ir pra cama neste dia" />
           </label>
           <span className="sono-editor-acoes">
             <button data-sem-som type="button" className="sono-salvar" disabled={salvando} onClick={() => void salvar(rascunho, reajustar)}>
-              {salvando ? 'Salvando…' : deltaBruto !== 0 && reajustar && previa.mudancas.length ? 'Aplicar sono e rotina' : 'Salvar sono'}
+              {salvando ? 'Salvando…' : deltaBruto !== 0 && dormirPlausivel && reajustar && previa.mudancas.length ? 'Aplicar sono e rotina' : 'Salvar sono'}
             </button>
-            <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={() => void salvar(SONO_PADRAO, false)}>Padrão 23h→6h</button>
+            <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={usarPadrao}>Padrão 23h→6h</button>
+            <button data-sem-som type="button" className="sono-padrao" disabled={salvando} onClick={() => setAberto(false)}>Cancelar</button>
           </span>
-          <small>Só neste dia ({dia.slice(8)}/{dia.slice(5, 7)}). Informativo, não vira tarefa.</small>
+          {erro && <small role="alert">{erro}</small>}
+          <small>Só neste dia ({diaAlvo.slice(8)}/{diaAlvo.slice(5, 7)}). Informativo, não vira tarefa.</small>
         </span>
       )}
       {elemento}
@@ -698,11 +747,11 @@ const EDUCATIVOS: Omit<Story, 'id'>[] = [
   { titulo: 'Por que o Hub existe', subtitulo: 'Tua cabeça não é depósito. O Hub guarda, tu executa.', tipo: 'aviso', badge: '★', rotulo: 'Porquê', rotuloCurto: 'Porquê', carinha: MUSE, tema: 'generico-brilho', info: { forma: 'comparacao', antes: 'Tudo na cabeça', depois: 'Tudo no Hub', legenda: 'cabeça livre pra criar e vender' } },
   { titulo: 'Caixa de captura: despeja aqui', subtitulo: 'Lembrou de algo? Joga no flutuante. Eu tria e encaixo no dia.', tipo: 'aviso', badge: 'i', rotulo: 'Captura', rotuloCurto: 'Captura', carinha: MUSE, tema: 'generico-raio', info: { forma: 'passos', itens: ['Tu despeja no flutuante', 'Eu encaixo no dia certo', 'Story confirma com horário'] } },
   { titulo: 'Próxima ação, sempre uma', subtitulo: 'Sem escolher entre 20 coisas: o topo da linha diz a próxima.', tipo: 'aviso', badge: 'i', rotulo: 'Foco', rotuloCurto: 'Foco', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '1', legenda: 'ação por vez · o resto espera no plano' } },
-  { titulo: 'Clientes sem te perder', subtitulo: 'Boha, Estrelar e Hosana: 3 stories de manhã, ação real do dia.', tipo: 'aviso', badge: 'i', rotulo: 'Clientes', rotuloCurto: 'Clientes', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['6h21 os 3 clientes no topo', 'Escopo e calendário por cliente', 'Nada cai no esquecimento'] } },
+  { titulo: 'Clientes sem te perder', subtitulo: 'Boha, Estrelar e Hosana: ação real de cada cliente no dia.', tipo: 'aviso', badge: 'i', rotulo: 'Clientes', rotuloCurto: 'Clientes', carinha: BOHA, tema: 'treino', info: { forma: 'passos', itens: ['Resumo do dia às 6h no topo', 'Escopo e calendário por cliente', 'Nada cai no esquecimento'] } },
   { titulo: 'Finanças sem labuta', subtitulo: 'Tu fala o gasto, eu lanço e categorizo. Pix ou crédito, sem planilha.', tipo: 'aviso', badge: 'i', rotulo: 'Finanças', rotuloCurto: 'Dinheiro', carinha: MUSE, tema: 'pagar', info: { forma: 'comparacao', antes: 'Extrato confuso', depois: 'Entendimento claro', legenda: '3 meses lidos, padrões na tela' } },
-  { titulo: 'Rotina que te carrega', subtitulo: 'Treino, G4, jantar, telas fora: o dia já vem montado.', tipo: 'aviso', badge: 'i', rotulo: 'Rotina', rotuloCurto: 'Rotina', carinha: MUSE, tema: 'cama', info: { forma: 'passos', itens: ['6h treino · 8h G4', 'Trabalho até 18h', '22h telas fora · 22h30 cama'] } },
+  { titulo: 'Rotina que te carrega', subtitulo: 'Treino, G4, jantar, telas fora: o dia já vem montado.', tipo: 'aviso', badge: 'i', rotulo: 'Rotina', rotuloCurto: 'Rotina', carinha: MUSE, tema: 'cama', info: { forma: 'passos', itens: ['6h treino · 8h G4', 'Trabalho até 18h', '22:30 telas fora · 23h cama'] } },
   { titulo: 'DuoNoSmkg: um dia de cada vez', subtitulo: 'Registra o resistido e vê a sequência crescer. Sem culpa, com constância.', tipo: 'aviso', badge: '★', rotulo: 'DuoNoSmkg', rotuloCurto: 'Duo', carinha: MUSE, tema: 'generico-alvo', info: { forma: 'numero', grande: '+1 dia', legenda: 'cada registro é prova pra ti mesmo' } },
-  { titulo: 'Story visto some, guardado fica', subtitulo: 'Entendi oculta igual Instagram. Bookmark guarda na biblioteca.', tipo: 'aviso', badge: 'i', rotulo: 'Como funciona', rotuloCurto: 'Stories', carinha: MUSE, tema: 'post', info: { forma: 'passos', itens: ['Viu → fica oculto', 'Guardou → biblioteca', '24h → expira sozinho'] } },
+  { titulo: 'Story visto some, guardado fica', subtitulo: 'Entendi oculta igual Instagram. Bookmark guarda na captura pro Muse triar.', tipo: 'aviso', badge: 'i', rotulo: 'Como funciona', rotuloCurto: 'Stories', carinha: MUSE, tema: 'post', info: { forma: 'passos', itens: ['Viu → fica oculto', 'Guardou → captura', '24h → expira sozinho'] } },
   { titulo: 'Tu captura falando, eu organizo', subtitulo: 'Nunca 100% dependente: a estrutura é tua, eu executo o chato.', tipo: 'aviso', badge: '★', rotulo: 'Porquê', rotuloCurto: 'Sistema', carinha: MUSE, tema: 'generico-calendario', info: { forma: 'comparacao', antes: 'Apagar incêndio', depois: 'Dia planejado', legenda: 'janeiro excepcional, por merecimento' } },
 ]
 const CHAVE_VISTOS = 'hub-stories-vistos'
@@ -738,7 +787,11 @@ export function useBlocos() {
   const [erro, setErro] = useState(false)
   const [atualizando, setAtualizando] = useState(false)
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(null)
+  const blocosRef = useRef<Bloco[] | null>(null)
+  const cargaSeqRef = useRef(0)
+  useEffect(() => { blocosRef.current = blocos }, [blocos])
   const carregar = useCallback(async () => {
+    const seq = ++cargaSeqRef.current
     setAtualizando(true)
     // Ano inteiro (decisão 2026-12-30): do 1º de janeiro deste ano ao
     // 31 de dezembro do ano que vem — a visão Ano é a mais importante
@@ -760,6 +813,7 @@ export function useBlocos() {
       }
     }
     const [b, e] = await Promise.all([buscarAno(), supabase.from('dia_etiquetas').select('id, nome')])
+    if (seq !== cargaSeqRef.current) return // resposta velha não sobrescreve edição nova
     if (b.erro) {
       setErro(true)
       setBlocos((atual) => atual ?? [])
@@ -806,6 +860,14 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
+  /** Ele corrige o título de uma tarefa na mão. */
+  const mudarTitulo = useCallback(async (id: string, titulo: string): Promise<boolean> => {
+    if (!titulo.trim()) return false
+    setBlocos((bs) => bs?.map((b) => (b.id === id ? { ...b, titulo: titulo.trim() } : b)) ?? bs)
+    const r = await supabase.from('dia_blocos').update({ titulo: titulo.trim() }).eq('id', id)
+    if (r.error) { tocar('erro'); void carregar(); return false }
+    return true
+  }, [carregar])
   /** Captura simples num dia (semana/mês): bloco novo naquele dia. */
   const adicionar = useCallback(async (titulo: string, dia: string, hora?: string | null): Promise<string | null> => {
     const id = crypto.randomUUID()
@@ -816,6 +878,7 @@ export function useBlocos() {
   }, [])
   /** Subtarefa do checklist dentro do bloco de trabalho. */
   const marcarSubtarefa = useCallback(async (blocoId: string, itemId: string, feito: boolean): Promise<boolean> => {
+    if (!blocosRef.current?.some((b) => b.id === blocoId)) return false
     let novoChecklist: ItemChecklist[] = []
     setBlocos((bs) => bs?.map((b) => {
       if (b.id !== blocoId) return b
@@ -845,6 +908,7 @@ export function useBlocos() {
   }, [carregar])
   /** Ele coloca manualmente o que vai fazer dentro do bloco de trabalho. */
   const inserirSubtarefa = useCallback(async (blocoId: string, item: ItemChecklist): Promise<boolean> => {
+    if (!blocosRef.current?.some((b) => b.id === blocoId)) return false
     let novoChecklist: ItemChecklist[] = []
     setBlocos((bs) => bs?.map((b) => {
       if (b.id !== blocoId) return b
@@ -858,9 +922,8 @@ export function useBlocos() {
   /** Sono daquele dia, editado na mão: upsert do bloco informativo. */
   const salvarSono = useCallback(async (dia: string, sono: SonoDia): Promise<boolean> => {
     const titulo = tituloSono(sono)
-    let existente: Bloco | undefined
+    const existente = blocosRef.current?.find((b) => b.dia === dia && /^sono do dia\b/i.test(b.titulo.trim()))
     setBlocos((bs) => {
-      existente = bs?.find((b) => b.dia === dia && /^sono do dia\b/i.test(b.titulo.trim()))
       if (!bs) return bs
       if (existente) return bs.map((b) => (b.id === existente!.id ? { ...b, titulo } : b))
       return [...bs, { id: crypto.randomUUID(), titulo, hora: null, dia, ordem: 5, feito: false, cor: 'azul', etiquetas: [], checklist: [] }]
@@ -879,12 +942,10 @@ export function useBlocos() {
    *  aplicada em silêncio). */
   const aplicarSonoERotina = useCallback(async (dia: string, sono: SonoDia, mudancas: MudancaRotina[]): Promise<boolean> => {
     const titulo = tituloSono(sono)
-    let existente: Bloco | undefined
-    let originais: Bloco[] = []
+    const existente = blocosRef.current?.find((b) => b.dia === dia && /^sono do dia\b/i.test(b.titulo.trim()))
+    const originais = (blocosRef.current ?? []).filter((b) => mudancas.some((m) => m.id === b.id))
     setBlocos((bs) => {
       if (!bs) return bs
-      existente = bs.find((b) => b.dia === dia && /^sono do dia\b/i.test(b.titulo.trim()))
-      originais = bs.filter((b) => mudancas.some((m) => m.id === b.id))
       const porId = new Map(mudancas.map((m) => [m.id, m]))
       const comRotina = bs.map((b) => {
         const m = porId.get(b.id)
@@ -896,15 +957,18 @@ export function useBlocos() {
     const gravacoes = [
       existente
         ? supabase.from('dia_blocos').update({ titulo }).eq('id', existente.id)
-        : supabase.from('dia_blocos').insert({ titulo, dia, hora: null, ordem: 5, feito: false, cor: 'azul', etiquetas: [], checklist: [] }),
+        : supabase.from('dia_blocos').insert({ titulo, dia, hora: null, ordem: 5, feito: false, cor: 'azul', etiquetas: [], checklist: [] }).select('id').single(),
       ...mudancas.map((m) => supabase.from('dia_blocos').update({ hora: m.novaHora, titulo: m.novoTitulo }).eq('id', m.id)),
     ]
     const resultados = await Promise.all(gravacoes)
     if (resultados.some((r) => r.error)) {
       tocar('erro')
       // Rollback de melhor esforço: volta sono e blocos ao original.
+      const sonoInserido = !existente && !resultados[0].error
+        ? (resultados[0] as { data?: { id: string } }).data?.id : undefined
       await Promise.all([
         ...(existente ? [supabase.from('dia_blocos').update({ titulo: existente.titulo }).eq('id', existente.id)] : []),
+        ...(sonoInserido ? [supabase.from('dia_blocos').delete().eq('id', sonoInserido)] : []),
         ...originais.map((b) => supabase.from('dia_blocos').update({ hora: b.hora, titulo: b.titulo }).eq('id', b.id)),
       ]).catch(() => undefined)
       void carregar()
@@ -916,6 +980,7 @@ export function useBlocos() {
   /** Observação do bloco/tarefa: item especial do checklist, uma por
    *  bloco; texto vazio apaga. */
   const salvarObservacao = useCallback(async (blocoId: string, texto: string): Promise<boolean> => {
+    if (!blocosRef.current?.some((b) => b.id === blocoId)) return false
     let novoChecklist: ItemChecklist[] = []
     setBlocos((bs) => bs?.map((b) => {
       if (b.id !== blocoId) return b
@@ -930,6 +995,7 @@ export function useBlocos() {
     return true
   }, [carregar])
   const removerSubtarefa = useCallback(async (blocoId: string, itemId: string): Promise<boolean> => {
+    if (!blocosRef.current?.some((b) => b.id === blocoId)) return false
     let novoChecklist: ItemChecklist[] = []
     setBlocos((bs) => bs?.map((b) => {
       if (b.id !== blocoId) return b
@@ -940,7 +1006,7 @@ export function useBlocos() {
     if (r.error) { tocar('erro'); void carregar(); return false }
     return true
   }, [carregar])
-  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, salvarSono, aplicarSonoERotina, salvarObservacao }
+  return { hoje, blocos, etiquetas, erro, atualizando, ultimaAtualizacao, recarregar: carregar, marcar, marcarSubtarefa, mover, adicionar, remover, restaurar, inserirSubtarefa, removerSubtarefa, mudarHora, mudarTitulo, salvarSono, aplicarSonoERotina, salvarObservacao }
 }
 
 const tipoDe = (b: Bloco): TipoStory => (b.feito ? 'feito' : b.cor === 'azul' ? 'aviso' : 'acao')
@@ -980,6 +1046,11 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   const [erroSalvar, setErroSalvar] = useState(false)
   const [vistos, setVistos] = useState<Record<string, number>>(lerVistos)
   const [educativos, setEducativos] = useState(educativosLigados)
+  const [tickMinuto, setTickMinuto] = useState(0)
+  useEffect(() => {
+    const t = window.setInterval(() => setTickMinuto((x) => x + 1), 60_000)
+    return () => window.clearInterval(t)
+  }, [])
   useEffect(() => {
     const mudou = (e: Event) => setEducativos(Boolean((e as CustomEvent).detail))
     window.addEventListener(EVENTO_EDUCATIVOS, mudou)
@@ -987,7 +1058,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
   }, [])
   const marcarVisto = useCallback((id: string) => {
     setVistos((v) => {
-      if (v[id]) return v
+      if (vistoValido(v[id])) return v
       const novo = { ...Object.fromEntries(Object.entries(v).filter(([, ts]) => vistoValido(ts))), [id]: Date.now() }
       try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify(novo)) } catch { /* sem storage, vale na sessão */ }
       return novo
@@ -1023,9 +1094,10 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       .sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
     // Próxima ação: primeira pendente do plano de hoje, mesmo sem
     // hora/etiqueta e mesmo se antiga — pendente não expira. Azul não é ação.
-    const proximaBloco = blocos
-      .filter((b) => b.dia === hoje && !b.feito && b.cor !== 'azul' && !ehSonoInformativo(b.titulo))
-      .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)[0]
+    const candidatas = blocos
+      .filter((b) => b.dia === hoje && !b.feito && b.cor !== 'azul' && !ehSonoInformativo(b.titulo) && !ehTarefaCliente(b))
+      .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
+    const proximaBloco = candidatas.find((b) => b.hora && b.hora.slice(0, 5) > horaBrasilia()) ?? candidatas.find((b) => !b.hora)
     const proxima: Story[] = proximaBloco ? [{
       ...deBloco(proximaBloco, 'acao', 'próxima'),
       subtitulo: `Pendente${proximaBloco.hora ? ` · às ${proximaBloco.hora.slice(0, 5)}` : ''} — marca feito lá no plano`,
@@ -1120,17 +1192,19 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
       }]
     })() : []
     return [...resumo6h, ...proxima, ...acoes, ...confirmacoes, ...resto, ...feriados, ...novidades, ...educativosStories]
-  }, [blocos, hoje, nomeEt, nomesEt, educativos])
+  }, [blocos, hoje, nomeEt, nomesEt, educativos, tickMinuto])
   const ehVisto = useCallback(
     (st: Story) => vistoValido(vistos[st.id]),
     [vistos],
   )
   const storiesOrdenados = useMemo(() => {
+    // Resumo das 6h é o primeiro enquanto não visto; depois a próxima.
+    const resumo = stories.filter((x) => x.id.startsWith('resumo-dia-6h-') && !ehVisto(x))
     const proxima = stories.filter((x) => x.proxima)
-    const restoStories = stories.filter((x) => !x.proxima)
+    const restoStories = stories.filter((x) => !x.proxima && !resumo.includes(x))
     const naoVistos = restoStories.filter((x) => !ehVisto(x)).sort((a, b) => (a.grupo ?? 3) - (b.grupo ?? 3))
     const vistos = restoStories.filter((x) => ehVisto(x)).slice(0, 3)
-    return [...proxima, ...naoVistos, ...vistos]
+    return [...resumo, ...proxima, ...naoVistos, ...vistos]
   }, [stories, ehVisto])
 
   const navegacao = useMemo(() => {
@@ -1282,8 +1356,8 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
             <button data-sem-som className="flashcard-icone" onClick={fechar} aria-label="Fechar"><X aria-hidden /></button>
           </div>
           {menuAberto && atual.bloco && (
-            <div className="flashcard-menu" role="menu" aria-label="Incluir num dia">
-              <span className="flashcard-menu-titulo">Incluir num dia</span>
+            <div className="flashcard-menu" role="menu" aria-label="Mover pra outro dia">
+              <span className="flashcard-menu-titulo">Mover pra outro dia</span>
               <div className="flashcard-chips">
               {Array.from({ length: 7 }, (_, i) => somarDias(hoje, i + 1)).map((d) => (
                 <button key={d} data-sem-som role="menuitem" onClick={() => void incluirNumDia(d)}>
@@ -1319,7 +1393,7 @@ export function StoriesDia({ blocos, etiquetas, hoje, mover }: {
                   data-sem-som
                   className="flashcard-mais"
                   onClick={() => { tocar(menuAberto ? 'fechar' : 'abrir'); setMenuAberto((v) => !v) }}
-                  aria-label="Incluir num dia"
+                  aria-label="Mover pra outro dia"
                   aria-haspopup="menu"
                   aria-expanded={menuAberto}
                 >
@@ -1368,7 +1442,7 @@ function HoraEditavel({ hora, titulo, onMudar, prefixo }: {
  *  (decisão 2026-12-30): clicar no bloco abre isto no Plano do dia, na
  *  Semana e no Mês. Grava no checklist do bloco — mesma fonte que o
  *  Muse lê — então sobe pro Plano do dia automaticamente. */
-export function EditorDentro({ b, subsExtra, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao, mostrar }: {
+export function EditorDentro({ b, subsExtra, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao, mostrar, mudarTitulo }: {
   b: Bloco
   /** Tarefas de cliente absorvidas no bloco de trabalho (Plano do dia). */
   subsExtra?: Subtarefa[]
@@ -1377,8 +1451,11 @@ export function EditorDentro({ b, subsExtra, inserirSubtarefa, marcarSubtarefa, 
   removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
   salvarObservacao: (blocoId: string, texto: string) => Promise<boolean>
   mostrar?: (texto: string, desfazer: () => void) => void
+  mudarTitulo?: (id: string, titulo: string) => Promise<boolean>
 }) {
   const [novoTexto, setNovoTexto] = useState('')
+  const [tituloNovo, setTituloNovo] = useState(b.titulo)
+  useEffect(() => { setTituloNovo(b.titulo) }, [b.titulo])
   const [enviando, setEnviando] = useState(false)
   const obsSalva = observacaoDe(b)
   const [obs, setObs] = useState(obsSalva)
@@ -1421,6 +1498,15 @@ export function EditorDentro({ b, subsExtra, inserirSubtarefa, marcarSubtarefa, 
   )
   return (
     <span className="editor-dentro" onPointerDown={(e) => e.stopPropagation()}>
+      {mudarTitulo && (
+        <span className="plano-sub-add">
+          <input value={tituloNovo} onChange={(e) => setTituloNovo(e.target.value)}
+            aria-label={`Editar título de: ${b.titulo}`} enterKeyHint="done"
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (tituloNovo.trim() && tituloNovo !== b.titulo) void mudarTitulo(b.id, tituloNovo) } }} />
+          <button data-sem-som type="button" disabled={!tituloNovo.trim() || tituloNovo === b.titulo}
+            onClick={() => void mudarTitulo(b.id, tituloNovo)}>✎</button>
+        </span>
+      )}
       {(dentro.length > 0 || (subsExtra?.length ?? 0) > 0) ? (
         <ul className="plano-subs">
           {dentro.map((i) => linhaSub({
@@ -1469,7 +1555,7 @@ export function EditorDentro({ b, subsExtra, inserirSubtarefa, marcarSubtarefa, 
   )
 }
 
-function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostrar, subtarefas, blocoTrabalho, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao }: {
+function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostrar, subtarefas, blocoTrabalho, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao, mudarTitulo }: {
   b: Bloco
   etiquetas: Etiqueta[]
   marcar: (id: string, f: boolean) => Promise<boolean>
@@ -1484,6 +1570,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostr
   marcarSubtarefa: (blocoId: string, itemId: string, f: boolean) => Promise<boolean>
   removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
   salvarObservacao: (blocoId: string, texto: string) => Promise<boolean>
+  mudarTitulo?: (id: string, titulo: string) => Promise<boolean>
 }) {
   const [aberto, setAberto] = useState(!!blocoTrabalho)
   const [dx, setDx] = useState(0)
@@ -1507,8 +1594,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostr
   function down(e: EventoPonteiro<HTMLLIElement>) {
     if (inicio.current.ativo) return
     inicio.current = { x: e.clientX, y: e.clientY, ativo: true, arrastou: false, pointerId: e.pointerId, dx: 0 }
-    // Captura o ponteiro: arrastar pra fora do cartão não perde o gesto.
-    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* navegador sem captura */ }
+    // Sem captura no tap: capturar aqui rouba o clique dos chips.
   }
   function move(e: EventoPonteiro<HTMLLIElement>) {
     if (!inicio.current.ativo || e.pointerId !== inicio.current.pointerId) return
@@ -1521,7 +1607,10 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostr
       return
     }
     // Só vira arrasto depois de 18px: tap com tremida de 11px continua tap.
-    if (Math.abs(x) > 18) inicio.current.arrastou = true
+    if (Math.abs(x) > 18 && !inicio.current.arrastou) {
+      inicio.current.arrastou = true
+      try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* sem captura */ }
+    }
     if (inicio.current.arrastou) {
       const limitado = Math.max(-160, Math.min(160, x))
       inicio.current.dx = limitado
@@ -1604,7 +1693,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostr
                 </button>
                 {aberto && (
                   <>
-                    <EditorDentro b={b} subsExtra={subtarefas} inserirSubtarefa={inserirSubtarefa} marcarSubtarefa={marcarSubtarefa} removerSubtarefa={removerSubtarefa} salvarObservacao={salvarObservacao} mostrar={mostrar} />
+                    <EditorDentro b={b} subsExtra={subtarefas} inserirSubtarefa={inserirSubtarefa} marcarSubtarefa={marcarSubtarefa} removerSubtarefa={removerSubtarefa} salvarObservacao={salvarObservacao} mostrar={mostrar} mudarTitulo={mudarTitulo} />
                     <Link to={rotaDestino(b.titulo, nomes)} className="plano-abrir-modulo">Abrir módulo <ArrowRight aria-hidden size={15} /></Link>
                   </>
                 )}
@@ -1612,10 +1701,12 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, mostr
             )
           })()}
           <span className="plano-chips">
+            {!ehSonoInformativo(b.titulo) && (
             <button data-sem-som className="plano-chip" data-feito={b.feito || undefined} onClick={() => void alternar()} aria-label={b.feito ? `Desfazer feito: ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
               {b.feito ? 'Desfazer' : 'Feito'}
             </button>
-            {!b.feito && (
+            )}
+            {!b.feito && !ehSonoInformativo(b.titulo) && (
               <button data-sem-som className="plano-chip plano-chip-adiar" onClick={() => void adiar()} aria-label={`Adiar um dia: ${b.titulo}`}>
                 Adiar
               </button>
@@ -1649,7 +1740,7 @@ const janelaDe = (b: Bloco, fila: Bloco[]): [number, number] => {
   return [ini, proximo?.hora ? minutosHora(proximo.hora) : ini + 120]
 }
 
-export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, mudarHora, remover, restaurar, inserirSubtarefa, removerSubtarefa, salvarObservacao }: {
+export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar, marcarSubtarefa, mover, mudarHora, remover, restaurar, inserirSubtarefa, removerSubtarefa, salvarObservacao, adicionar, mudarTitulo }: {
   blocos: Bloco[]
   etiquetas: Etiqueta[]
   hoje: string
@@ -1664,8 +1755,19 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
   inserirSubtarefa: (blocoId: string, item: ItemChecklist) => Promise<boolean>
   removerSubtarefa: (blocoId: string, itemId: string) => Promise<boolean>
   salvarObservacao: (blocoId: string, texto: string) => Promise<boolean>
+  adicionar?: (titulo: string, dia: string, hora?: string | null) => Promise<string | null>
+  mudarTitulo?: (id: string, titulo: string) => Promise<boolean>
 }) {
   const { mostrar, elemento } = useDesfazer()
+  const [novoPlano, setNovoPlano] = useState('')
+  const [novaHoraPlano, setNovaHoraPlano] = useState('')
+  const [erroPlano, setErroPlano] = useState('')
+  const adicionarNoPlano = async () => {
+    if (!adicionar || !novoPlano.trim()) return
+    setErroPlano('')
+    if (await adicionar(novoPlano.trim(), diaSel, novaHoraPlano || null)) { tocar('marcar'); setNovoPlano(''); setNovaHoraPlano('') }
+    else setErroPlano('Não consegui adicionar. Tenta de novo.')
+  }
   /** Remover do dia com desfazer no toast: volta do jeito que estava. */
   const removerComDesfazer = (b: Bloco) => {
     tocar('desmarcar'); tremer([10, 30, 10])
@@ -1771,7 +1873,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
       ) : (
         <ul>
           {visiveis.map((b) => (
-            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mudarHora={mudarHora} removerBloco={removerComDesfazer} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} blocoTrabalho={infoBloco(b)} inserirSubtarefa={inserirSubtarefa} marcarSubtarefa={marcarSubtarefa} removerSubtarefa={removerSubtarefa} salvarObservacao={salvarObservacao} />
+            <ItemPlano key={b.id} b={b} etiquetas={etiquetas} marcar={marcar} mover={mover} mudarHora={mudarHora} removerBloco={removerComDesfazer} mostrar={mostrar} subtarefas={subsPorBloco.get(b.id)} blocoTrabalho={infoBloco(b)} inserirSubtarefa={inserirSubtarefa} marcarSubtarefa={marcarSubtarefa} removerSubtarefa={removerSubtarefa} salvarObservacao={salvarObservacao} mudarTitulo={mudarTitulo} />
           ))}
           {orfas.length > 0 && (
             <li className="plano-swipe"><div className="plano-item">
@@ -1798,6 +1900,17 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
           )}
         </ul>
       )}
+      {adicionar && (
+        <span className="plano-sub-add plano-add-dia">
+          <input value={novoPlano} onChange={(e) => setNovoPlano(e.target.value)}
+            placeholder={`+ adicionar em ${diaSel.slice(8)}/${diaSel.slice(5, 7)}…`}
+            aria-label={`Adicionar tarefa em ${diaSel.slice(8)}/${diaSel.slice(5, 7)}`} enterKeyHint="done"
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void adicionarNoPlano() } }} />
+          <input type="time" value={novaHoraPlano} onChange={(e) => setNovaHoraPlano(e.target.value)} aria-label="Hora da tarefa nova (opcional)" />
+          <button data-sem-som type="button" disabled={!novoPlano.trim()} onClick={() => void adicionarNoPlano()}>+</button>
+        </span>
+      )}
+      {erroPlano && <p role="alert">{erroPlano}</p>}
       <p className="planejamento-legenda">
         <span><i className="led" aria-hidden /> pendente</span>
         <span><i className="led" data-verde aria-hidden /> feito</span>
@@ -1839,8 +1952,9 @@ export function ProximaAcaoHero({ bloco, etiquetas, marcar }: {
 
 /** Progresso dentro do painel do hero. */
 export function ProgressoHero({ blocosHoje }: { blocosHoje: Bloco[] }) {
-  const total = blocosHoje.length
-  const feitos = blocosHoje.filter((b) => b.feito).length
+  const tarefas = blocosHoje.filter((b) => !ehSonoInformativo(b.titulo) && b.cor !== 'azul')
+  const total = tarefas.length
+  const feitos = tarefas.filter((b) => b.feito).length
   const pct = total ? Math.round((feitos / total) * 100) : 0
   const texto = total === 0
     ? '🌿 Livre — nada na fila.'
@@ -1881,16 +1995,19 @@ function tipoDoBloco(titulo: string, nomes: string[] = []): TipoBloco {
 const minutosDe = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
 /** Duração: faixa explícita no título ("8h–14h") vence; senão até o próximo bloco. */
 function fimDoBloco(b: Bloco, proximo: Bloco | undefined): number {
-  const faixa = b.titulo.match(/(\d{1,2})h(?:(\d{2}))?\s*[–-]\s*(\d{1,2})h(?:(\d{2}))?/)
-  if (faixa) return Number(faixa[3]) * 60 + Number(faixa[4] ?? 0)
+  const faixa = faixaDoTitulo(b.titulo, b.hora)
+  if (faixa) return faixa.fim
   const ini = minutosDe(b.hora!)
-  if (proximo?.hora) return Math.max(ini + 20, minutosDe(proximo.hora))
+  // Sem faixa, duração inferida tem teto: almoço não vira 2h de comida.
+  const teto = /almoço|jantar|café/i.test(b.titulo) ? 60 : /treino|g4|estud/i.test(b.titulo) ? 90 : 60
+  if (proximo?.hora) return Math.min(Math.max(ini + 20, minutosDe(proximo.hora)), ini + teto)
   return ini + 30
 }
 const fmtHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
-export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlano, salvarSono, aplicarSonoERotina }: {
+export function LinhaDoDia({ blocosDia, blocosTodos, etiquetas, dia, hoje, proxima, onVerPlano, salvarSono, aplicarSonoERotina }: {
   blocosDia: Bloco[]
+  blocosTodos?: Bloco[]
   etiquetas: Etiqueta[]
   dia: string
   hoje: string
@@ -1922,7 +2039,9 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
   const telasMin = minutosDe(sono.telas)
   const camaMin = Math.max(minutosDe(sono.cama), telasMin + 15)
   const tituloSonoSeg = `Sono · cama ${fmtSono(sono.cama)}–${fmtSono(sono.acordar)}`
-  const noiteLivre = !reais.some((x) => x.fim > telasMin && x.ini < FIM)
+  // Sono ancorado sempre: bloco da noite é truncado em telas fora.
+  for (const seg of reais) if (seg.ini < telasMin && seg.fim > telasMin && seg.tipo !== 'sono') seg.fim = telasMin
+  const noiteLivre = true
   if (noiteLivre) {
     reais.push({ chave: 'info-telas-fora', titulo: `Telas fora · cama ${fmtSono(sono.cama)}`, ini: telasMin, fim: camaMin, tipo: 'descanso', feito: false })
     reais.push({ chave: 'info-sono-noite', titulo: tituloSonoSeg, ini: camaMin, fim: FIM, tipo: 'sono', feito: false })
@@ -1951,8 +2070,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
       segmentos.splice(i, 1)
     }
   }
-  const agora = new Date()
-  const minAgora = agora.getHours() * 60 + agora.getMinutes()
+  const minAgora = minutosDe(horaBrasilia())
   const ehHoje = dia === hoje
   const atual = segmentos.find((x) => x.chave === sel)
     ?? (ehHoje ? segmentos.find((x) => minAgora >= x.ini && minAgora < x.fim) : undefined)
@@ -2048,7 +2166,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
         estranho no meio do cartão. Continua informativo, não é tarefa. */}
     <div className="sono-espaco">
       <span className="sono-espaco-rotulo">🌙 Sono</span>
-      <BotaoSono blocos={blocosDia} dia={dia} salvarSono={salvarSono} aplicarSonoERotina={aplicarSonoERotina} />
+      <BotaoSono blocos={blocosTodos ?? blocosDia} dia={dia} salvarSono={salvarSono} aplicarSonoERotina={aplicarSonoERotina} />
       <span className="sono-espaco-nota">informativo, não é tarefa</span>
     </div>
     </>

@@ -445,3 +445,18 @@
 .sono-previa-item[data-conflito]{color:#fdba74}
 .sono-previa>small{opacity:.75;font-weight:600}
 @media (max-width:480px){.sono-editor{padding:10px}.sono-calc strong{flex-basis:100%}}
+
+/* Auditoria 31/12: mobile/touch/zoom */
+.linha-dia-bloco { min-width: 2px; }
+.sono-botao { min-height: 44px; }
+.sono-reajustar input { width: 26px; height: 26px; }
+.plano-sub-add input, .editor-obs textarea, .sono-editor input { font-size: 16px; }
+.plano-sub-remover, .plano-sub-toggle, .plano-abrir-modulo { min-height: 44px; }
+.plano-add-dia { margin-top: 10px; }
+@media (max-width: 640px) {
+  .ano-grade { grid-template-columns: 1fr; }
+  .ano-dia { min-height: 36px; font-size: 12px; }
+  .semana-carrossel { scroll-padding-inline: 9%; }
+  .semana-dia-card { flex: 0 0 82%; }
+  .mes-dia .selo-categoria img, .mes-dia img { max-width: 18px; max-height: 18px; }
+}

@@ -79,7 +79,7 @@ export function Resumo() {
   const fatura = FATURA[mes]
   const saiu = (nome: string) => mes >= '2027-01' && SAIRAM.some((s) => semAcento(nome).includes(semAcento(s.nome)))
   // Sai da conta: fixas no Pix + fatura + mãe + Vinícius. Fixos do cartão (assinaturas, parcelas, tênis no Mercado Livre) moram dentro da fatura.
-  const fixasPix = fixasMes.filter((f) => f.pagamento === 'pix')
+  const fixasPix = fixasMes.filter((f) => f.pagamento === 'pix' && !/mae|vinicius/.test(semAcento(f.nome))) // mãe/Vinícius já entram abaixo, nunca duas vezes
   const creditoForaFatura = fixasMes.filter(() => false)
   const creditoNaFatura = fixasMes.filter((f) => f.pagamento === 'credito' && !saiu(f.nome))
   const totalPix = fixasPix.reduce((t, f) => t + f.valor, 0)
@@ -118,7 +118,7 @@ export function Resumo() {
   const faltaPagar = Math.max(0, totalContasPix - pagasValor)
   const saiuPix = pagasValor + totalGastos
   const saiuCartao = (fatura?.valor ?? 0) + tenisCartao
-  const recebidoTotal = CLIENTES_FIXOS.reduce((t, c) => t + recebidoDe(c.busca), 0) + entradasExtras
+  const recebidoTotal = CLIENTES_FIXOS.reduce((t, c) => t + Math.min(recebidoDe(c.busca), c.valor(mes)), 0) + entradasExtras // Estrelar 1.060 = 700 teus + 360 tráfego
   const anoGrafico = mesAtual <= '2026-12' ? 2027 : Number(mesAtual.slice(0, 4))
   const mesesAno = Array.from({ length: 12 }, (_, i) => `${anoGrafico}-${String(i + 1).padStart(2, '0')}`)
 
@@ -128,6 +128,7 @@ export function Resumo() {
     ...CLIENTES_FIXOS.map((c) => ({ dia: c.dia(mes), rotulo: `${c.nome} entra`, valor: c.valor(mes) })),
     ...fixasPix.filter((f) => f.dia_vencimento).map((f) => ({ dia: f.dia_vencimento as number, rotulo: f.nome, valor: -f.valor })),
     ...(fatura && mes !== '2026-12' ? [{ dia: 9, rotulo: 'Fatura do cartão (fecha dia 09)', valor: -fatura.valor }] : []),
+    ...(mes === '2027-01' ? [{ dia: 9, rotulo: 'Tênis no cartão, fora da fatura de janeiro', valor: -48.33 }] : []),
     ...(mes === '2027-01' ? [
       { dia: 5, rotulo: 'Mãe · metade (550 celular + 260 Natal)', valor: -405 },
       { dia: 12, rotulo: 'Vinícius', valor: -100 },
@@ -206,13 +207,18 @@ export function Resumo() {
     mostrar(custoForma === 'pix' ? `Custo no Pix lançado: ${real(v)} · gráfico atualizado` : `Custo no cartão lançado: ${real(v)} · cai na fatura do mês que vem`, () => {})
   }
   const guardarAgora = async () => {
-    if (guardarMetade <= 0 || ocupado || metas.length === 0) return
+    const restante = Math.round((guardarMetade - guardadoMes) * 100) / 100
+    if (restante <= 0 || ocupado || metas.length === 0) return
     setOcupado('guardar'); setErroAcao('')
-    const e = await escrever(supabase.from('fin_aportes').insert({ meta_id: metas[0].id, valor: guardarMetade }))
+    const diaAporte = mes === mesAtual ? hoje : `${mes}-28`
+    const { data, error } = await supabase.from('fin_aportes')
+      .insert({ meta_id: metas[0].id, valor: restante, dia: diaAporte }).select('id').single()
     setOcupado(null)
-    if (e) { tocar('erro'); setErroAcao('Não consegui registrar o guardado. Tenta de novo.'); return }
+    if (error) { tocar('erro'); setErroAcao('Não consegui registrar o guardado. Tenta de novo.'); return }
     tocar('sucesso')
-    mostrar(`Guardado: ${real(guardarMetade)} · metade da sobra`, () => {})
+    mostrar(`Guardado: ${real(restante)} · metade da sobra`, () => {
+      if (data?.id) void escrever(supabase.from('fin_aportes').delete().eq('id', data.id))
+    })
   }
 
   // Plano tático: trilha do mês dia a dia, marcável, na ordem do dinheiro.
@@ -279,7 +285,7 @@ export function Resumo() {
       if (ehFixa) continue
       if (l.tipo === 'entrada' && !ehCliente && l.dia.startsWith(chave)) ajuste += l.valor
       if (l.tipo === 'gasto' && l.pagamento !== 'credito' && l.dia.startsWith(chave)) ajuste -= l.valor
-      if (l.tipo === 'gasto' && l.pagamento === 'credito' && anterior >= '2027-01' && l.dia.startsWith(anterior)) ajuste -= l.valor
+      if (l.tipo === 'gasto' && l.pagamento === 'credito' && anterior > '2027-01' && l.dia.startsWith(anterior)) ajuste -= l.valor
     }
     return ajuste
   }
