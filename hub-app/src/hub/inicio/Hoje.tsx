@@ -7,7 +7,7 @@ import { rotaDestino } from '../../lib/rotaDestino'
 import { tocar, tremer } from '../../lib/som'
 import { supabase } from '../../lib/supabase'
 import { diaDaSemana, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
-import { BOHA, ESTRELAR, HOSANA, MUSE } from '../carinhas'
+import { BOHA, ESTRELAR, HOSANA, LOGO_BOHA, LOGO_ESTRELAR, LOGO_HOSANA, MUSE } from '../carinhas'
 import { IMG_CASA, IMG_CONTEUDO, IMG_FINANCAS, IMG_TREINO } from './temasImagens'
 import './hoje.css'
 
@@ -70,12 +70,12 @@ const carinhaDe = (nomes: string[] | string | null, titulo: string) => {
 const TEMAS: { chaves: string[]; icone: LucideIcon; cor: string; imagem?: string }[] = [
   { chaves: ['lixo'], icone: Trash2, cor: '#2e7d5b' },
   { chaves: ['cama', 'dormir'], icone: BedDouble, cor: '#3b4a8f' },
-  { chaves: ['louça', 'panela', 'limpar', 'arrumar', 'organizar', 'casa', 'mesa'], icone: Sparkles, cor: '#7a4a9e', imagem: IMG_CASA },
-  { chaves: ['treino', 'academia', 'musculação'], icone: Dumbbell, cor: '#b35c1e', imagem: IMG_TREINO },
+  { chaves: ['louça', 'panela', 'limpar', 'arrumar', 'organizar', 'casa', 'mesa'], icone: Sparkles, cor: '#f97316', imagem: IMG_CASA },
+  { chaves: ['treino', 'academia', 'musculação'], icone: Dumbbell, cor: '#0f766e', imagem: IMG_TREINO },
   { chaves: ['estudo', 'g4', 'aula', 'ler', 'leitura'], icone: BookOpen, cor: '#2f6f8f' },
   { chaves: ['pagar', 'fatura', 'pix', 'dinheiro', 'boleto', 'aluguel'], icone: Wallet, cor: '#8f7a2f', imagem: IMG_FINANCAS },
-  { chaves: ['café', 'almoço', 'jantar', 'comida', 'dieta', 'mercado', 'feira'], icone: UtensilsCrossed, cor: '#9e4a5a' },
-  { chaves: ['post', 'reel', 'story', 'stories', 'gravar', 'gravação', 'vídeo', 'video', 'editar', 'arte'], icone: Clapperboard, cor: '#5a3d99', imagem: IMG_CONTEUDO },
+  { chaves: ['café', 'almoço', 'jantar', 'comida', 'dieta', 'mercado', 'feira'], icone: UtensilsCrossed, cor: '#0284c7' },
+  { chaves: ['post', 'reel', 'story', 'stories', 'gravar', 'gravação', 'vídeo', 'video', 'editar', 'arte'], icone: Clapperboard, cor: '#be123c', imagem: IMG_CONTEUDO },
   { chaves: ['psicóloga', 'psicologa', 'médico', 'medico', 'saúde', 'saude', 'dentista'], icone: HeartPulse, cor: '#2f8f6f' },
   { chaves: ['mãe', 'mae', 'família', 'familia'], icone: Home, cor: '#8f5a2f' },
 ]
@@ -121,11 +121,30 @@ const CATEGORIAS: Record<string, CategoriaTarefa> = {
   descanso: { chave: 'descanso', emoji: '🌙', rotulo: 'Descanso' },
   deslocamento: { chave: 'deslocamento', emoji: '🚗', rotulo: 'Deslocamento' },
   pessoal: { chave: 'pessoal', emoji: '📌', rotulo: 'Pessoal' },
+  livre: { chave: 'livre', emoji: '🌿', rotulo: 'Livre' },
 }
 const temAlguma = (texto: string, chaves: string[]) => chaves.some((k) => temPalavra(texto, k))
+export type ClienteVisual = { chave: string; nome: string; logo?: string; inicial?: string }
+const CLIENTES_VISUAIS: { chaves: string[]; cliente: ClienteVisual }[] = [
+  { chaves: ['boha'], cliente: { chave: 'boha', nome: 'Boha', logo: LOGO_BOHA } },
+  { chaves: ['estrelar', 'aline'], cliente: { chave: 'estrelar', nome: 'Estrelar', logo: LOGO_ESTRELAR } },
+  { chaves: ['hosana'], cliente: { chave: 'hosana', nome: 'Dra. Hosana', logo: LOGO_HOSANA } },
+  { chaves: ['thaís', 'thais'], cliente: { chave: 'thais', nome: 'Thaís', inicial: 'T' } },
+]
+const clienteDoTexto = (texto: string) => CLIENTES_VISUAIS.find((x) => temAlguma(texto, x.chaves))?.cliente ?? null
+/** Cliente da tarefa: etiqueta manda, título confirma. É o que troca o
+ *  emoji genérico de trabalho pela logo/cor daquele cliente. */
+export function clienteDe(titulo: string, nomes: string[] = []): ClienteVisual | null {
+  for (const nome of nomes) {
+    const achado = clienteDoTexto(nome)
+    if (achado) return achado
+  }
+  return clienteDoTexto(titulo)
+}
 function categoriaDoTexto(texto: string): CategoriaTarefa | null {
   const t = texto
-  if (temAlguma(t, ['descanso', 'dormir', 'sono', 'telas fora', 'folga', 'desligar'])) return { ...CATEGORIAS.descanso, emoji: temPalavra(t, 'dormir') || temPalavra(t, 'sono') ? '😴' : '🌙' }
+  if (temAlguma(t, ['livre', 'folga'])) return CATEGORIAS.livre
+  if (temAlguma(t, ['descanso', 'dormir', 'sono', 'telas fora', 'desligar'])) return { ...CATEGORIAS.descanso, emoji: temPalavra(t, 'dormir') || temPalavra(t, 'sono') ? '😴' : '🌙' }
   if (temAlguma(t, ['café', 'cafe', 'almoço', 'almoco', 'jantar', 'lanche', 'comida', 'refeição', 'refeicao', 'alimentação', 'alimentacao', 'dieta', 'comer', 'marmita'])) {
     const emoji = temAlguma(t, ['café', 'cafe']) ? '☕' : temPalavra(t, 'lanche') ? '🥪' : temAlguma(t, ['comida', 'marmita']) ? '🍲' : '🍽️'
     return { ...CATEGORIAS.alimentacao, emoji }
@@ -170,6 +189,17 @@ export function categoriaDe(titulo: string, nomes: string[] = []): CategoriaTare
  *  subtarefas), com o nome no aria-label. */
 export function SeloCategoria({ titulo, nomes, compacto }: { titulo: string; nomes?: string[]; compacto?: boolean }) {
   const cat = categoriaDe(titulo, nomes)
+  const cliente = cat.chave === 'trabalho' ? clienteDe(titulo, nomes) : null
+  if (cliente) {
+    return (
+      <span className="categoria-selo categoria-cliente" data-categoria="trabalho" data-cliente={cliente.chave} data-compacto={compacto || undefined} role="img" aria-label={`Cliente: ${cliente.nome}`} title={cliente.nome}>
+        {cliente.logo
+          ? <img className="cliente-logo" src={cliente.logo} alt="" aria-hidden />
+          : <span className="cliente-inicial" aria-hidden>{cliente.inicial}</span>}
+        {!compacto && <span>{cliente.nome}</span>}
+      </span>
+    )
+  }
   return (
     <span className="categoria-selo" data-categoria={cat.chave} data-compacto={compacto || undefined} role="img" aria-label={`Categoria: ${cat.rotulo}`} title={cat.rotulo}>
       <span aria-hidden>{cat.emoji}</span>
@@ -177,10 +207,24 @@ export function SeloCategoria({ titulo, nomes, compacto }: { titulo: string; nom
     </span>
   )
 }
+/** Ícone grande da próxima ação: logo do cliente quando é cliente. */
+export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: string[] }) {
+  const cat = categoriaDe(titulo, nomes)
+  const cliente = cat.chave === 'trabalho' ? clienteDe(titulo, nomes) : null
+  if (cliente?.logo) return <img className="next-logo-cliente" data-cliente={cliente.chave} src={cliente.logo} alt="" aria-hidden />
+  if (cliente) return <span aria-hidden>{cliente.inicial}</span>
+  return <span aria-hidden>{cat.emoji}</span>
+}
 
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-30-cores-categorias-clientes',
+    titulo: 'Novidade no Hub',
+    resumo: 'Cores por categoria do teu jeito: momento livre verdinho e explícito, alimentação azulzinha, casa laranja e trabalho vermelho, sem tudo roxo. Tarefa de cliente agora se identifica pela logo oficial e pela cor dele — Boha amarelo e preto, Estrelar rosa e preto, Dra. Hosana dourado — no Plano, na Semana, no Mês e no Resumo do dia.',
+    publicadaEm: '2026-12-30T23:09:00-03:00',
+  },
   {
     id: 'novidade-2026-12-30-sono-informativo',
     titulo: 'Novidade no Hub',
@@ -1036,6 +1080,8 @@ function ItemPlano({ b, etiquetas, marcar, mover, mudarHora, removerBloco, adici
       <span className="plano-fundo plano-fundo-adiar" style={{ opacity: dx < 0 && !b.feito ? Math.min(1, -dx / LIMIAR) : 0 }} aria-hidden>Adiar um dia</span>
       <div
         className={b.feito ? 'plano-item feito' : 'plano-item'}
+        data-categoria={categoriaDe(b.titulo, nomes).chave}
+        data-cliente={clienteDe(b.titulo, nomes)?.chave}
         style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform 240ms ease' : 'none' }}
       >
         <span className="plano-hora">
@@ -1272,7 +1318,7 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, diaSel, setDiaSel, marcar,
         </div>
       </div>
       {visiveis.length === 0 && orfas.length === 0 ? (
-        <p className="plano-vazio">{diaSel === hoje ? 'Dia livre.' : `Nada planejado em ${diaSel.slice(8)}/${diaSel.slice(5, 7)}.`}</p>
+        <p className="plano-vazio plano-livre">🌿 <b>Livre</b> — {diaSel === hoje ? 'dia livre, nada na fila.' : `nada planejado em ${diaSel.slice(8)}/${diaSel.slice(5, 7)}.`}</p>
       ) : (
         <ul>
           {visiveis.map((b) => (
@@ -1329,7 +1375,7 @@ export function ProximaAcaoHero({ bloco, etiquetas, marcar }: {
   }
   return (
     <div className="next-action">
-      <span className="next-icone" aria-hidden>{categoriaDe(bloco.titulo, nomes).emoji}</span>
+      <span className="next-icone" data-categoria={categoriaDe(bloco.titulo, nomes).chave} data-cliente={clienteDe(bloco.titulo, nomes)?.chave} aria-hidden><IconeCategoria titulo={bloco.titulo} nomes={nomes} /></span>
       <span className="next-txt">
         <span className="next-when">Próxima ação{bloco.hora ? ` · ${bloco.hora.slice(0, 5)}` : ''} <SeloCategoria titulo={bloco.titulo} nomes={nomes} /></span>
         <span className="next-title">{bloco.titulo}</span>
@@ -1348,7 +1394,7 @@ export function ProgressoHero({ blocosHoje }: { blocosHoje: Bloco[] }) {
   const feitos = blocosHoje.filter((b) => b.feito).length
   const pct = total ? Math.round((feitos / total) * 100) : 0
   const texto = total === 0
-    ? 'Dia livre — nada na fila.'
+    ? '🌿 Livre — nada na fila.'
     : feitos === total
       ? `Tudo feito ✓ ${feitos}/${total} ${pct}%`
       : feitos === 0
@@ -1366,18 +1412,20 @@ export function ProgressoHero({ blocosHoje }: { blocosHoje: Bloco[] }) {
 
 /** Linha do dia em blocos proporcionais: trabalho aparece como bloco,
     não tarefa solta. Cor por tipo, largura = duração real. */
-type TipoBloco = 'sono' | 'livre' | 'treino' | 'g4' | 'boha' | 'clientes' | 'alimentacao' | 'casa' | 'descanso' | 'outro'
+type TipoBloco = 'sono' | 'livre' | 'treino' | 'g4' | 'trabalho' | 'boha' | 'estrelar' | 'hosana' | 'thais' | 'alimentacao' | 'casa' | 'descanso' | 'outro'
 const ROTULO_TIPO: Record<TipoBloco, string> = {
-  sono: 'Sono', livre: 'Livre', treino: 'Treino', g4: 'G4', boha: 'Boha', clientes: 'Clientes',
+  sono: 'Sono', livre: 'Livre', treino: 'Treino', g4: 'G4', trabalho: 'Trabalho', boha: 'Boha',
+  estrelar: 'Estrelar', hosana: 'Dra. Hosana', thais: 'Thaís',
   alimentacao: 'Alimentação', casa: 'Casa', descanso: 'Descanso', outro: 'Outro',
 }
 function tipoDoBloco(titulo: string, nomes: string[] = []): TipoBloco {
   const cat = categoriaDe(titulo, nomes).chave
+  if (cat === 'livre') return 'livre'
   if (cat === 'alimentacao') return 'alimentacao'
   if (cat === 'casa' || cat === 'familia' || cat === 'deslocamento') return 'casa'
   if (cat === 'treino') return 'treino'
   if (cat === 'estudo') return 'g4'
-  if (cat === 'trabalho') return temPalavra(titulo, 'boha') ? 'boha' : 'clientes'
+  if (cat === 'trabalho') return (clienteDe(titulo, nomes)?.chave as TipoBloco | undefined) ?? 'trabalho'
   if (cat === 'descanso') return /dormir|sono/i.test(titulo) ? 'sono' : 'livre'
   return 'outro'
 }
@@ -1411,7 +1459,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
   const reais: Seg[] = comHora.map((b, i) => {
     const ini = Math.max(INI, minutosDe(b.hora!))
     let fim = Math.min(FIM, Math.max(ini + 15, fimDoBloco(b, comHora[i + 1])))
-    const tipo: TipoBloco = ehBlocoTrabalho(b) || /fechar o trabalho/i.test(b.titulo) ? 'clientes' : tipoDoBloco(b.titulo, nomesDe(b))
+    const tipo: TipoBloco = ehBlocoTrabalho(b) || /fechar o trabalho/i.test(b.titulo) ? 'trabalho' : tipoDoBloco(b.titulo, nomesDe(b))
     if (tipo === 'sono') fim = FIM
     return { chave: b.id, titulo: b.titulo, ini, fim, tipo, feito: b.feito, nomes: nomesDe(b) }
   }).filter((x) => x.ini < FIM)
@@ -1430,16 +1478,16 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
       // Madrugada é sono só até 6h; depois disso é tempo livre.
       if (cursor === INI && seg.ini > 360) {
         segmentos.push({ chave: 'info-sono-madrugada', titulo: 'Sono · cama 23h–6h', ini: INI, fim: 360, tipo: 'sono', feito: false })
-        segmentos.push({ chave: 'gap-360', titulo: 'Tempo livre', ini: 360, fim: seg.ini, tipo: 'livre', feito: false })
+        segmentos.push({ chave: 'gap-360', titulo: 'Livre', ini: 360, fim: seg.ini, tipo: 'livre', feito: false })
       } else {
         const tipo: TipoBloco = cursor === INI ? 'sono' : 'livre'
-        segmentos.push({ chave: `gap-${cursor}`, titulo: tipo === 'sono' ? 'Sono · cama 23h–6h' : 'Tempo livre', ini: cursor, fim: seg.ini, tipo, feito: false })
+        segmentos.push({ chave: `gap-${cursor}`, titulo: tipo === 'sono' ? 'Sono · cama 23h–6h' : 'Livre', ini: cursor, fim: seg.ini, tipo, feito: false })
       }
     }
     if (seg.fim > cursor) segmentos.push({ ...seg, ini: Math.max(seg.ini, cursor) })
     cursor = Math.max(cursor, seg.fim)
   }
-  if (cursor < FIM) segmentos.push({ chave: `gap-${cursor}`, titulo: 'Tempo livre', ini: cursor, fim: FIM, tipo: 'livre', feito: false })
+  if (cursor < FIM) segmentos.push({ chave: `gap-${cursor}`, titulo: 'Livre', ini: cursor, fim: FIM, tipo: 'livre', feito: false })
   for (let i = segmentos.length - 1; i > 0; i--) {
     if (segmentos[i].tipo === segmentos[i - 1].tipo && segmentos[i].feito === segmentos[i - 1].feito && segmentos[i].ini <= segmentos[i - 1].fim) {
       segmentos[i - 1].fim = Math.max(segmentos[i - 1].fim, segmentos[i].fim)
@@ -1451,12 +1499,12 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
   const ehHoje = dia === hoje
   const atual = segmentos.find((x) => x.chave === sel)
     ?? (ehHoje ? segmentos.find((x) => minAgora >= x.ini && minAgora < x.fim) : undefined)
-    ?? segmentos.find((x) => x.tipo === 'clientes' || x.tipo === 'boha')
+    ?? segmentos.find((x) => ['trabalho', 'boha', 'estrelar', 'hosana', 'thais'].includes(x.tipo))
     ?? segmentos[0]
   const pct = (min: number) => ((min - INI) / (FIM - INI)) * 100
   // Uma faixa por bloco contínuo: 9h–12h, nunca 9h–11h · 11h–12h.
   const faixas: { ini: number; fim: number }[] = []
-  for (const x of segmentos.filter((x) => x.tipo === 'clientes' || x.tipo === 'boha')) {
+  for (const x of segmentos.filter((x) => ['trabalho', 'boha', 'estrelar', 'hosana', 'thais'].includes(x.tipo))) {
     const ultima = faixas[faixas.length - 1]
     if (ultima && x.ini <= ultima.fim) ultima.fim = Math.max(ultima.fim, x.fim)
     else faixas.push({ ini: x.ini, fim: x.fim })
@@ -1487,7 +1535,12 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
         {segmentos.map(({ chave, titulo, ini, fim, tipo, feito, nomes }) => {
           const largura = pct(fim) - pct(ini)
           const cat = chave.startsWith('gap-') || chave.startsWith('info-') ? null : categoriaDe(titulo, nomes)
-          const nome = tipo === 'clientes' || tipo === 'boha' ? '💼 Trabalho' : tipo === 'descanso' ? '🌙 Telas fora' : `${cat?.emoji ?? (tipo === 'sono' ? '😴' : '✨')} ${ROTULO_TIPO[tipo]}`
+          const clienteSeg = clienteDe(titulo, nomes)
+          const nome = tipo === 'trabalho' ? '💼 Trabalho'
+            : clienteSeg ? clienteSeg.nome
+            : tipo === 'livre' ? '🌿 Livre'
+            : tipo === 'descanso' ? '🌙 Telas fora'
+            : `${cat?.emoji ?? (tipo === 'sono' ? '😴' : '✨')} ${ROTULO_TIPO[tipo]}`
           return (
             <button
               key={chave}
@@ -1501,7 +1554,12 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
               aria-label={`${fmtHora(ini)} às ${fmtHora(fim)} ${titulo}, categoria ${cat?.rotulo ?? ROTULO_TIPO[tipo]}${feito ? ', feito' : ''}`}
               aria-pressed={atual?.chave === chave}
             >
-              {largura > 15 && <span className="linha-dia-bloco-nome">{nome}{feito ? ' ✓' : ''}</span>}
+              {largura > 15 && (
+                <span className="linha-dia-bloco-nome">
+                  {clienteSeg?.logo && largura > 24 ? <img className="linha-dia-logo-cliente" src={clienteSeg.logo} alt="" aria-hidden /> : nome}
+                  {feito ? ' ✓' : ''}
+                </span>
+              )}
             </button>
           )
         })}
@@ -1509,7 +1567,7 @@ export function LinhaDoDia({ blocosDia, etiquetas, dia, hoje, proxima, onVerPlan
       </div>
       <div className="linha-dia-escala" aria-hidden><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
       <p className="linha-dia-detalhe" role="status">
-        {atual ? <>{fmtHora(atual.ini)}–{fmtHora(atual.fim)} · {!atual.chave.startsWith('gap-') && !atual.chave.startsWith('info-') && <SeloCategoria titulo={atual.titulo} nomes={atual.nomes} />} {atual.titulo}{atual.feito ? ' — feito ✓' : ''}</> : 'Sem blocos com hora neste dia.'}
+        {atual ? <>{fmtHora(atual.ini)}–{fmtHora(atual.fim)} · {(!atual.chave.startsWith('gap-') || atual.tipo === 'livre') && !atual.chave.startsWith('info-') && <SeloCategoria titulo={atual.titulo} nomes={atual.nomes} />} {atual.titulo}{atual.feito ? ' — feito ✓' : ''}</> : 'Sem blocos com hora neste dia.'}
       </p>
     </div>
   )
@@ -1681,11 +1739,11 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
       <div className="dia-conteudo">
         {ehFeriado(d) && <p className="semana-molde">★ Ano Novo</p>}
         {fila.length === 0
-          ? <p className="dia-vazio">Nada neste dia. Acrescenta aqui embaixo se quiser.</p>
+          ? <p className="dia-vazio dia-livre">🌿 <b>Livre</b> — nada neste dia. Acrescenta aqui embaixo se quiser.</p>
           : (
             <ul className="dia-itens">
               {fila.map((b) => (
-                <li key={b.id} data-feito={b.feito || undefined}>
+                <li key={b.id} data-feito={b.feito || undefined} data-categoria={categoriaDe(b.titulo, nomesDe(b)).chave} data-cliente={clienteDe(b.titulo, nomesDe(b))?.chave}>
                   <button
                     type="button"
                     className="dia-item-check"
@@ -1751,9 +1809,9 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
     return (
       <button type="button" className="semana-previa" data-sem-som onClick={() => { alvoCentroRef.current = d; selecionar(d) }} aria-label={`Abrir ${rotulo(d)}`}>
         {fila.length === 0
-          ? <span className="dia-vazio">Nada neste dia.</span>
+          ? <span className="dia-vazio dia-livre">🌿 <b>Livre</b> — nada neste dia.</span>
           : fila.slice(0, 4).map((b) => (
-            <span key={b.id} className="semana-previa-item" data-feito={b.feito || undefined}>
+            <span key={b.id} className="semana-previa-item" data-feito={b.feito || undefined} data-categoria={categoriaDe(b.titulo, nomesDe(b)).chave} data-cliente={clienteDe(b.titulo, nomesDe(b))?.chave}>
               <small>{b.hora ? b.hora.slice(0, 5) : 'sem hora'}</small>
               <SeloCategoria titulo={b.titulo} nomes={nomesDe(b)} compacto />
               <b>{b.titulo}</b>
@@ -1827,20 +1885,27 @@ export function SemanaMes({ blocos, etiquetas, hoje, diaSel, adicionar, remover,
                   data-sem-som
                   data-hoje={d === hoje || undefined}
                   data-aberto={d === diaAberto || undefined}
+                  data-livre={fila.length === 0 || undefined}
                   onClick={() => selecionar(d)}
                   aria-pressed={d === diaAberto}
                   aria-label={`${rotulo(d)}${ehFeriado(d) ? ', Ano Novo' : ''}, ${fila.length} itens`}
                 >
                   <strong>{i + 1}{ehFeriado(d) ? '★' : ''}</strong>
-                  {fila.length > 0 && (
+                  {fila.length > 0 ? (
                     <span className="mes-resumo" aria-hidden>
                       <span className="mes-categorias">
-                        {[...new Map(fila.map((b) => { const c = categoriaDe(b.titulo, nomesDe(b)); return [c.chave, c] })).values()].slice(0, 4).map((c) => (
-                          <span key={c.chave} title={c.rotulo}>{c.emoji}</span>
+                        {[...new Map(fila.map((b) => {
+                          const cliente = clienteDe(b.titulo, nomesDe(b))
+                          const chave = cliente ? `cliente-${cliente.chave}` : categoriaDe(b.titulo, nomesDe(b)).chave
+                          return [chave, b] as const
+                        })).entries()].slice(0, 4).map(([chave, b]) => (
+                          <SeloCategoria key={chave} titulo={b.titulo} nomes={nomesDe(b)} compacto />
                         ))}
                       </span>
                       <small>{fila.length} {fila.length === 1 ? 'item' : 'itens'}{fila.every((b) => b.feito) ? ' ✓' : ''}</small>
                     </span>
+                  ) : (
+                    <span className="mes-livre" aria-hidden>🌿 livre</span>
                   )}
                 </button>
               )

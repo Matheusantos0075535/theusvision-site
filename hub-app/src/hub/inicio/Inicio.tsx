@@ -82,7 +82,7 @@ export function Inicio() {
   const estadoSemProxima = !blocos || erro
     ? null
     : filaHoje.length === 0
-      ? 'Dia livre.'
+      ? '🌿 Livre — dia livre, nada na fila.'
       : feitosHoje === filaHoje.length
         ? 'Tudo feito ✓'
         : 'Nada agora — o resto já passou ou é só aviso.'
@@ -123,7 +123,7 @@ export function Inicio() {
           {proximo && !erro ? (
             <ProximaAcaoHero bloco={proximo} etiquetas={etiquetas} marcar={marcar} />
           ) : estadoSemProxima ? (
-            <p className="next-estado">{estadoSemProxima}</p>
+            <p className="next-estado" data-livre={estadoSemProxima.startsWith('🌿') || undefined}>{estadoSemProxima}</p>
           ) : null}
           {blocos && !erro && <><ProgressoHero blocosHoje={filaHoje} /><LinhaDoDia blocosDia={filaDiaSel} etiquetas={etiquetas} dia={diaSel} hoje={hoje} proxima={proximaSel} onVerPlano={verPlano} /></>}
         </section>

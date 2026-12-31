@@ -188,3 +188,23 @@ li[data-feito] { color: var(--texto-2); }
 .dia-item-titulo-linha b { min-width: 0; }
 .semana-previa-item .categoria-selo { flex: none; }
 .mes-categorias { display: inline-flex; gap: 2px; font-size: 11.5px; line-height: 1.2; }
+
+/* Livre verdinho + borda por categoria/cliente na Semana e no Mês. */
+.dia-vazio.dia-livre{display:flex;align-items:center;gap:7px;padding:12px 14px;border-radius:14px;border:1px solid rgba(74,222,128,.6);background:rgba(22,101,52,.42);color:#dcfce7}
+.semana-previa .dia-vazio.dia-livre{font-size:14px}
+.dia-itens li,.semana-previa-item{box-shadow:inset 5px 0 0 #cbd5e1}
+.dia-itens li[data-categoria='livre'],.semana-previa-item[data-categoria='livre']{background:rgba(22,101,52,.42);box-shadow:inset 5px 0 0 #22c55e}
+.dia-itens li[data-categoria='alimentacao'],.semana-previa-item[data-categoria='alimentacao']{box-shadow:inset 5px 0 0 #38bdf8}
+.dia-itens li[data-categoria='casa'],.semana-previa-item[data-categoria='casa']{box-shadow:inset 5px 0 0 #f97316}
+.dia-itens li[data-categoria='trabalho'],.semana-previa-item[data-categoria='trabalho']{box-shadow:inset 5px 0 0 #e11d48}
+.dia-itens li[data-cliente='boha'],.semana-previa-item[data-cliente='boha']{box-shadow:inset 5px 0 0 #fff000}
+.dia-itens li[data-cliente='estrelar'],.semana-previa-item[data-cliente='estrelar']{box-shadow:inset 5px 0 0 #ff1493}
+.dia-itens li[data-cliente='hosana'],.semana-previa-item[data-cliente='hosana']{box-shadow:inset 5px 0 0 #d8ba84}
+.dia-itens li[data-cliente='thais'],.semana-previa-item[data-cliente='thais']{box-shadow:inset 5px 0 0 #14b8a6}
+.mes-celula[data-livre]{background:rgba(22,101,52,.28)}
+.mes-livre{display:inline-flex;align-items:center;gap:3px;color:#86efac;font-size:10.5px;font-weight:900;line-height:1.2}
+.mes-celula[data-hoje] .mes-livre{color:#14532d}
+.mes-categorias{align-items:center;flex-wrap:wrap}
+.mes-categorias .categoria-selo[data-compacto]{padding:1px 4px;font-size:11px}
+.mes-categorias .cliente-logo{height:14px;max-width:38px;border-radius:3px}
+.mes-categorias .cliente-inicial{width:14px;height:14px;font-size:9px}

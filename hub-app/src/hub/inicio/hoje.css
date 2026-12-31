@@ -312,3 +312,67 @@
 .linha-dia-bloco[data-tipo='alimentacao']{background:linear-gradient(180deg,#fb923c,#c2410c)}
 .linha-dia-legenda i[data-tipo='alimentacao']{background:#ea580c}
 .linha-dia-proxima .categoria-selo,.linha-dia-detalhe .categoria-selo{margin-inline:2px}
+
+/* Cores por categoria e cliente (30/12, pedido do Matheus):
+   livre verdinho explícito, alimentação azulzinha, casa laranja,
+   trabalho vermelho distinto — sem tudo roxo. Cliente se identifica
+   pela logo oficial e pela cor da marca dele. */
+.categoria-selo[data-categoria='livre']{background:#dcfce7;color:#166534;border-color:#4ade80}
+.categoria-selo[data-categoria='alimentacao']{background:#dbeafe;color:#075985;border-color:#7dd3fc}
+.categoria-selo[data-categoria='casa']{background:#ffedd5;color:#9a3412;border-color:#fb923c}
+.categoria-selo[data-categoria='trabalho']{background:#ffe4e6;color:#9f1239;border-color:#fb7185}
+.categoria-selo[data-categoria='treino']{background:#ccfbf1;color:#115e59;border-color:#2dd4bf}
+.categoria-selo[data-categoria='estudo']{background:#e0e7ff;color:#3730a3;border-color:#a5b4fc}
+.categoria-selo[data-categoria='familia']{background:#fef3c7;color:#92400e;border-color:#f2cf7e}
+.categoria-selo[data-categoria='deslocamento']{background:#e2e8f0;color:#334155;border-color:#94a3b8}
+.categoria-cliente{padding:2px 9px 2px 3px}
+.categoria-cliente[data-compacto]{padding:2px 5px}
+.cliente-logo{display:block;height:20px;width:auto;max-width:76px;object-fit:contain;border-radius:5px}
+.categoria-cliente[data-compacto] .cliente-logo{height:18px;max-width:58px}
+.categoria-cliente[data-cliente='boha']{background:#111318;color:#fff000;border-color:#fff000}
+.categoria-cliente[data-cliente='estrelar']{background:#0d0d0f;color:#ff8fbe;border-color:#ff1493}
+.categoria-cliente[data-cliente='hosana']{background:#f6efe3;color:#6b4f2a;border-color:#d8ba84}
+.categoria-cliente[data-cliente='thais']{background:#ccfbf1;color:#115e59;border-color:#2dd4bf}
+.cliente-inicial{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0f766e;color:#fff;font-size:12px;font-weight:950}
+.next-icone[data-categoria='livre']{background:#dcfce7}
+.next-icone[data-categoria='alimentacao']{background:#dbeafe}
+.next-icone[data-categoria='casa']{background:#ffedd5}
+.next-icone[data-categoria='trabalho']{background:#ffe4e6}
+.next-icone[data-cliente='boha'],.next-icone[data-cliente='estrelar']{background:#111318}
+.next-icone[data-cliente='hosana']{background:#f6efe3}
+.next-logo-cliente{display:block;max-width:48px;max-height:36px;width:auto;height:auto;object-fit:contain;border-radius:6px}
+.next-estado[data-livre]{background:rgba(22,101,52,.5);border-color:rgba(74,222,128,.65);color:#dcfce7}
+/* Cartão do plano: borda da cor da categoria, livre verdinho inteiro. */
+.plano-item{box-shadow:inset 8px 0 0 #cbd5e1,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-categoria='livre']{background:linear-gradient(165deg,#f0fdf4,#dcfce7);color:#14532d;box-shadow:inset 8px 0 0 #22c55e,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-categoria='alimentacao']{box-shadow:inset 8px 0 0 #38bdf8,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-categoria='casa']{box-shadow:inset 8px 0 0 #f97316,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-categoria='trabalho']{box-shadow:inset 8px 0 0 #e11d48,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-categoria='treino']{box-shadow:inset 8px 0 0 #14b8a6,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-cliente='boha']{box-shadow:inset 8px 0 0 #fff000,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-cliente='estrelar']{box-shadow:inset 8px 0 0 #ff1493,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-cliente='hosana']{box-shadow:inset 8px 0 0 #d8ba84,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-item[data-cliente='thais']{box-shadow:inset 8px 0 0 #14b8a6,0 18px 40px -24px rgba(0,0,0,.75)}
+.plano-vazio.plano-livre{display:flex;align-items:center;gap:7px;padding:16px 18px;border-radius:20px;border:1px solid rgba(74,222,128,.65);background:rgba(22,101,52,.42);color:#dcfce7;font-size:16px}
+/* Resumo do dia: mesma paleta na barra de 24h. */
+.linha-dia-resumo b{color:#fda4af}
+.linha-dia-bloco[data-tipo='livre']{background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16}
+.linha-dia-bloco[data-tipo='alimentacao']{background:linear-gradient(180deg,#38bdf8,#0369a1)}
+.linha-dia-bloco[data-tipo='casa']{background:linear-gradient(180deg,#fb923c,#ea580c)}
+.linha-dia-bloco[data-tipo='trabalho']{background:linear-gradient(180deg,#fb7185,#be123c)}
+.linha-dia-bloco[data-tipo='boha']{background:linear-gradient(180deg,#fff000,#facc15);color:#111318}
+.linha-dia-bloco[data-tipo='estrelar']{background:linear-gradient(180deg,#ff4da6,#c2185b)}
+.linha-dia-bloco[data-tipo='hosana']{background:linear-gradient(180deg,#e7d7b8,#b9975b);color:#3a291e}
+.linha-dia-bloco[data-tipo='thais']{background:linear-gradient(180deg,#2dd4bf,#0f766e)}
+.linha-dia-bloco[data-tipo='treino']{background:linear-gradient(180deg,#2dd4bf,#0f766e)}
+.linha-dia-bloco[data-tipo='g4']{background:linear-gradient(180deg,#818cf8,#4338ca)}
+.linha-dia-bloco[data-tipo='outro']{background:linear-gradient(180deg,#94a3b8,#475569)}
+.linha-dia-bloco[data-tipo='livre'] .linha-dia-bloco-nome,.linha-dia-bloco[data-tipo='boha'] .linha-dia-bloco-nome,.linha-dia-bloco[data-tipo='hosana'] .linha-dia-bloco-nome{text-shadow:none}
+.linha-dia-logo-cliente{display:block;height:22px;width:auto;max-width:84px;object-fit:contain;border-radius:5px}
+.linha-dia-legenda i[data-tipo='livre']{background:#22c55e}
+.linha-dia-legenda i[data-tipo='alimentacao']{background:#0284c7}
+.linha-dia-legenda i[data-tipo='casa']{background:#f97316}
+.linha-dia-legenda i[data-tipo='trabalho']{background:#e11d48}
+.linha-dia-legenda i[data-tipo='boha']{background:#fff000}
+.linha-dia-legenda i[data-tipo='estrelar']{background:#ff1493}
+.linha-dia-legenda i[data-tipo='hosana']{background:#d8ba84}
