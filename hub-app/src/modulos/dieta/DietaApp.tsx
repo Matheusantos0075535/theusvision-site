@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { Carregando, ErroCarregar, ShellModulo, Secao } from '../../components/compartilhado/ShellModulo'
 import { useDesfazer } from '../../components/ui/Desfazer'
@@ -21,6 +21,42 @@ import './dieta.css'
  *   e refeição de hoje direto aqui, sem depender de falar no chat.
  * Sem inventar dieta fechada: vazio é vazio.
  */
+
+/** Cara do alimento: emoji + cor por item, pra despensa/prato ser
+ *  reconhecível de relance (pedido 2026-12-31). Sem inventar item. */
+const ALIMENTOS: [string[], string, string][] = [
+  [['ovo'], '🥚', '#f59e0b'], [['linguica', 'salsicha'], '🌭', '#e11d48'],
+  [['arroz'], '🍚', '#e7e5e4'], [['feijao'], '🫘', '#92400e'],
+  [['cebola'], '🧅', '#c084fc'], [['manteiga'], '🧈', '#facc15'],
+  [['cuscuz'], '🌽', '#fbbf24'], [['cafe'], '☕', '#b45309'],
+  [['acucar'], '🍬', '#f9a8d4'], [['oleo', 'azeite'], '🫒', '#84cc16'],
+  [['frango'], '🍗', '#fb923c'], [['carne', 'bife'], '🥩', '#dc2626'],
+  [['leite'], '🥛', '#e0f2fe'], [['queijo'], '🧀', '#fde047'],
+  [['pao'], '🍞', '#d97706'], [['banana'], '🍌', '#fde047'],
+  [['maca'], '🍎', '#ef4444'], [['tomate'], '🍅', '#f87171'],
+  [['batata'], '🥔', '#ca8a04'], [['cenoura'], '🥕', '#fb923c'],
+  [['alface', 'salada'], '🥬', '#4ade80'], [['peixe'], '🐟', '#38bdf8'],
+  [['macarrao', 'massa'], '🍝', '#fbbf24'], [['farinha', 'tapioca'], '🌮', '#fde68a'],
+]
+const caraAlimento = (titulo: string) => {
+  const t = semAcento(titulo)
+  const achado = ALIMENTOS.find(([chaves]) => chaves.some((k) => t.includes(k)))
+  return achado ? { emoji: achado[1], cor: achado[2] } : { emoji: '🧺', cor: '#a78bfa' }
+}
+const emojisDoPrato = (titulo: string) => {
+  const t = semAcento(titulo)
+  const lista = ALIMENTOS.filter(([chaves]) => chaves.some((k) => t.includes(k))).map(([, e]) => e)
+  if (t.includes('ceia') || t.includes('virada')) lista.unshift('🥂')
+  return [...new Set(lista)].slice(0, 4)
+}
+const caraRefeicao = (titulo: string, hora?: string | null) => {
+  const t = semAcento(titulo)
+  if (t.includes('ceia') || t.includes('virada')) return { emoji: '🥂', cor: '#f59e0b' }
+  if (t.includes('cafe da manha') || (hora && hora < '10:30')) return { emoji: '🌅', cor: '#fb923c' }
+  if (t.includes('almoco') || (hora && hora < '16:00')) return { emoji: '🍛', cor: '#4ade80' }
+  return { emoji: '🌙', cor: '#818cf8' }
+}
+
 export default function DietaApp() {
   const { hoje, blocos, etiquetas, erro, recarregar, marcar, remover } = useBlocos()
   const [itemDespensa, setItemDespensa] = useState('')
@@ -92,7 +128,7 @@ export default function DietaApp() {
           <div className="dieta-cartao">
             {despensa.length === 0
               ? <p className="vazio">Nada na despensa.</p>
-              : <ul className="dieta-despensa">{despensa.map((b) => <li key={b.id}>{b.titulo}</li>)}</ul>}
+              : <ul className="dieta-despensa">{despensa.map((b) => { const cara = caraAlimento(b.titulo); return <li key={b.id} style={{ '--cor-item': cara.cor } as React.CSSProperties}><span className="dieta-emoji" aria-hidden>{cara.emoji}</span>{b.titulo}</li> })}</ul>}
             <form className="dieta-form" onSubmit={(e) => { e.preventDefault(); void adicionarManual('despensa') }}>
               <input value={itemDespensa} onChange={(e) => setItemDespensa(e.target.value)} placeholder="Adicionar item: ex. ovos, frango…" aria-label="Item da despensa" maxLength={80} />
               <button type="submit" disabled={!itemDespensa.trim() || salvando !== null}><Plus aria-hidden size={16} /> {salvando === 'despensa' ? 'Salvando…' : 'Adicionar'}</button>
@@ -107,8 +143,10 @@ export default function DietaApp() {
               <ul className="dieta-lista">
                 {refeicoes.map((b) => (
                   <li key={b.id} className={b.feito ? 'dieta-item feito' : 'dieta-item'}>
-                    <i className="dieta-led" data-verde={b.feito || undefined} aria-hidden />
-                    <span className="dieta-texto"><b>{b.titulo}</b>{b.hora && <small>{b.hora.slice(0, 5)}</small>}</span>
+                    {(() => { const cara = caraRefeicao(b.titulo, b.hora); const prato = emojisDoPrato(b.titulo); return (<>
+                    <span className="dieta-prato" style={{ '--cor-item': cara.cor } as React.CSSProperties} aria-hidden>{cara.emoji}</span>
+                    <span className="dieta-texto"><b>{b.titulo}</b><small>{b.hora ? b.hora.slice(0, 5) : ''}{prato.length > 0 ? `  ${prato.join(' ')}` : ''}</small></span>
+                    </>) })()}
                     <button data-sem-som className="dieta-concluir" onClick={() => void alternar(b.id, b.titulo, b.feito)} aria-label={b.feito ? `Reabrir ${b.titulo}` : `Marcar feito: ${b.titulo}`} aria-pressed={b.feito}>
                       {b.feito ? <>Comi <Check aria-hidden size={16} /></> : 'Marcar'}
                     </button>

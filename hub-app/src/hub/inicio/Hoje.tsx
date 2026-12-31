@@ -8,7 +8,7 @@ import { tocar, tremer } from '../../lib/som'
 import { supabase } from '../../lib/supabase'
 import { diaDaSemana, hojeBrasiliaIso, horaBrasilia, somarDias } from '../../lib/tempo'
 import { BOHA, ESTRELAR, HOSANA, LOGO_BOHA, LOGO_ESTRELAR, LOGO_HOSANA, MUSE } from '../carinhas'
-import { IMG_CASA, IMG_CONTEUDO, IMG_FINANCAS, IMG_TREINO } from './temasImagens'
+import { IMG_CASA, IMG_CONTEUDO, IMG_DIETA, IMG_ESTUDO, IMG_FINANCAS, IMG_SONO, IMG_TREINO, IMG_TRABALHO } from './temasImagens'
 import './hoje.css'
 
 export type ItemChecklist = { id: string; texto: string; feito: boolean; tipo?: 'observacao' }
@@ -74,12 +74,13 @@ const carinhaDe = (nomes: string[] | string | null, titulo: string) => {
  *  cliente ganha a carinha dele, aviso do Muse ganha a carinha atual. */
 const TEMAS: { chaves: string[]; icone: LucideIcon; cor: string; imagem?: string }[] = [
   { chaves: ['lixo'], icone: Trash2, cor: '#2e7d5b' },
-  { chaves: ['cama', 'dormir'], icone: BedDouble, cor: '#3b4a8f' },
+  { chaves: ['cama', 'dormir', 'sono', 'descanso'], icone: BedDouble, cor: '#3b4a8f', imagem: IMG_SONO },
   { chaves: ['louça', 'panela', 'limpar', 'arrumar', 'organizar', 'casa', 'mesa'], icone: Sparkles, cor: '#f97316', imagem: IMG_CASA },
   { chaves: ['treino', 'academia', 'musculação'], icone: Dumbbell, cor: '#0f766e', imagem: IMG_TREINO },
-  { chaves: ['estudo', 'g4', 'aula', 'ler', 'leitura'], icone: BookOpen, cor: '#2f6f8f' },
+  { chaves: ['estudo', 'g4', 'aula', 'ler', 'leitura'], icone: BookOpen, cor: '#2f6f8f', imagem: IMG_ESTUDO },
   { chaves: ['pagar', 'fatura', 'pix', 'dinheiro', 'boleto', 'aluguel'], icone: Wallet, cor: '#8f7a2f', imagem: IMG_FINANCAS },
-  { chaves: ['café', 'almoço', 'jantar', 'comida', 'dieta', 'mercado', 'feira'], icone: UtensilsCrossed, cor: '#0284c7' },
+  { chaves: ['café', 'almoço', 'jantar', 'comida', 'dieta', 'mercado', 'feira', 'despensa', 'cuscuz', 'ovos'], icone: UtensilsCrossed, cor: '#0284c7', imagem: IMG_DIETA },
+  { chaves: ['trabalho', 'cliente', 'clientes', 'campanha', 'marketing', 'reunião', 'reuniao'], icone: Target, cor: '#b35c1e', imagem: IMG_TRABALHO },
   { chaves: ['post', 'reel', 'story', 'stories', 'gravar', 'gravação', 'vídeo', 'video', 'editar', 'arte'], icone: Clapperboard, cor: '#be123c', imagem: IMG_CONTEUDO },
   { chaves: ['psicóloga', 'psicologa', 'médico', 'medico', 'saúde', 'saude', 'dentista'], icone: HeartPulse, cor: '#2f8f6f' },
   { chaves: ['mãe', 'mae', 'família', 'familia'], icone: Home, cor: '#8f5a2f' },
@@ -87,10 +88,10 @@ const TEMAS: { chaves: string[]; icone: LucideIcon; cor: string; imagem?: string
 // Sem assunto reconhecido NUNCA cai na cara do Muse (era o dinossauro
 // repetido que o Matheus viu): tema genérico variado por título.
 const TEMAS_GENERICOS: { chaves: string[]; icone: LucideIcon; cor: string; imagem?: string }[] = [
-  { chaves: ['generico-alvo'], icone: Target, cor: '#8f3d5a' },
-  { chaves: ['generico-raio'], icone: Zap, cor: '#b35c1e' },
-  { chaves: ['generico-calendario'], icone: CalendarClock, cor: '#2f6f8f' },
-  { chaves: ['generico-brilho'], icone: Sparkles, cor: '#5a3d99' },
+  { chaves: ['generico-alvo'], icone: Target, cor: '#8f3d5a', imagem: IMG_TRABALHO },
+  { chaves: ['generico-raio'], icone: Zap, cor: '#b35c1e', imagem: IMG_ESTUDO },
+  { chaves: ['generico-calendario'], icone: CalendarClock, cor: '#2f6f8f', imagem: IMG_DIETA },
+  { chaves: ['generico-brilho'], icone: Sparkles, cor: '#5a3d99', imagem: IMG_SONO },
 ]
 const temaDe = (nomes: string[] | string | null, titulo: string) => {
   const etiquetas = Array.isArray(nomes) ? nomes : nomes ? [nomes] : []
@@ -427,6 +428,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-31-despensa-stories-visuais',
+    titulo: 'Novidade no Hub',
+    resumo: 'Despensa e pratos ganharam cara: cada alimento com seu emoji e cor, refeição com o prato reconhecível de relance. E os stories ficaram personalizados de verdade: imagem real por assunto — dieta, trabalho, sono e estudo entraram no banco, além de treino, finanças, casa e conteúdo. Story expira em 24h, então a imagem não acumula no banco.',
+    publicadaEm: '2026-12-31T01:55:00-03:00',
+  },
   {
     id: 'novidade-2026-12-31-trabalho-responsividade',
     titulo: 'Novidade no Hub',
