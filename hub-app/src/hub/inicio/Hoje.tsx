@@ -429,6 +429,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-31-trabalho-lapidado',
+    titulo: 'Novidade no Hub',
+    resumo: 'Trabalho lapidado no mesmo capricho da dispensa: cada cliente com sua cor de identidade tingindo a caixinha (Boha amarelo, Estrelar rosa, Hosana dourado, Thaís verde-azulado), chip de pendentes, barrinha de progresso do cliente, emoji pelo tipo de tarefa — gravar, postar, campanha, arte — e chip de data colorido: hoje laranja, atrasada vermelha, sem data amarela. Feita fica branco-esverdeada igual à Dieta. Funcional igual, só mais bonito de olhar e mais rápido de ler.',
+    publicadaEm: '2026-12-31T02:10:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-31-despensa-stories-visuais',
     titulo: 'Novidade no Hub',
     resumo: 'Despensa e pratos ganharam cara: cada alimento com seu emoji e cor, refeição com o prato reconhecível de relance. E os stories ficaram personalizados de verdade: imagem real por assunto — dieta, trabalho, sono e estudo entraram no banco, além de treino, finanças, casa e conteúdo. Story expira em 24h, então a imagem não acumula no banco.',

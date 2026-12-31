@@ -31,6 +31,8 @@ export type GrupoTrabalho = {
   logo?: string
   inicial: string
   fundo: string
+  /** Cor de identidade do cliente (lapidação visual 31/12, igual à dispensa). */
+  cor: string
   chaves: string[]
   /** Grupo que aparece mesmo vazio (clientes fixos + Thaís). */
   sempre: boolean
@@ -39,14 +41,14 @@ export type GrupoTrabalho = {
 }
 
 export const GRUPOS_TRABALHO: GrupoTrabalho[] = [
-  { id: 'boha', nome: 'Boha Fitness', nomeCurto: 'Boha', etiqueta: 'Boha', logo: LOGO_BOHA, inicial: 'B', fundo: '#111318', chaves: ['boha', 'antonio'], sempre: true, detalhe: '/trabalho/boha' },
-  { id: 'estrelar', nome: 'Estrelar Perfumaria', nomeCurto: 'Estrelar', etiqueta: 'Estrelar', logo: LOGO_ESTRELAR, inicial: 'E', fundo: '#0d0d0f', chaves: ['estrelar', 'aline'], sempre: true, detalhe: '/trabalho/estrelar' },
-  { id: 'hosana', nome: 'Dra. Hosana Moura', nomeCurto: 'Dra. Hosana', etiqueta: 'Hosana', logo: LOGO_HOSANA, inicial: 'H', fundo: '#191410', chaves: ['hosana'], sempre: true, detalhe: '/trabalho/hosana' },
-  { id: 'thais', nome: 'Thaís', nomeCurto: 'Thaís', etiqueta: 'Thaís', inicial: 'T', fundo: '#123332', chaves: ['thais'], sempre: true },
-  { id: 'johnny', nome: 'Johnny Amaral', nomeCurto: 'Johnny', etiqueta: 'Johnny', inicial: 'J', fundo: '#1d2440', chaves: ['johnny'], sempre: false },
-  { id: 'otica-ema', nome: 'Ótica Ema', nomeCurto: 'Ótica Ema', etiqueta: 'Ótica Ema', inicial: 'Ó', fundo: '#241735', chaves: ['otica ema'], sempre: false },
-  { id: 'restaurante-do-boi', nome: 'Restaurante do Boi', nomeCurto: 'Restaurante do Boi', etiqueta: 'Restaurante do Boi', inicial: 'R', fundo: '#2b1a12', chaves: ['restaurante do boi'], sempre: false },
-  { id: 'geral', nome: 'Trabalho geral', nomeCurto: 'Trabalho', etiqueta: 'Trabalho', inicial: '💼', fundo: '#2a1230', chaves: [], sempre: false },
+  { id: 'boha', nome: 'Boha Fitness', nomeCurto: 'Boha', etiqueta: 'Boha', logo: LOGO_BOHA, inicial: 'B', fundo: '#111318', cor: '#f5d90a', chaves: ['boha', 'antonio'], sempre: true, detalhe: '/trabalho/boha' },
+  { id: 'estrelar', nome: 'Estrelar Perfumaria', nomeCurto: 'Estrelar', etiqueta: 'Estrelar', logo: LOGO_ESTRELAR, inicial: 'E', fundo: '#0d0d0f', cor: '#f472b6', chaves: ['estrelar', 'aline'], sempre: true, detalhe: '/trabalho/estrelar' },
+  { id: 'hosana', nome: 'Dra. Hosana Moura', nomeCurto: 'Dra. Hosana', etiqueta: 'Hosana', logo: LOGO_HOSANA, inicial: 'H', fundo: '#191410', cor: '#d9a94f', chaves: ['hosana'], sempre: true, detalhe: '/trabalho/hosana' },
+  { id: 'thais', nome: 'Thaís', nomeCurto: 'Thaís', etiqueta: 'Thaís', inicial: 'T', fundo: '#123332', cor: '#2dd4bf', chaves: ['thais'], sempre: true },
+  { id: 'johnny', nome: 'Johnny Amaral', nomeCurto: 'Johnny', etiqueta: 'Johnny', inicial: 'J', fundo: '#1d2440', cor: '#60a5fa', chaves: ['johnny'], sempre: false },
+  { id: 'otica-ema', nome: 'Ótica Ema', nomeCurto: 'Ótica Ema', etiqueta: 'Ótica Ema', inicial: 'Ó', fundo: '#241735', cor: '#a78bfa', chaves: ['otica ema'], sempre: false },
+  { id: 'restaurante-do-boi', nome: 'Restaurante do Boi', nomeCurto: 'Restaurante do Boi', etiqueta: 'Restaurante do Boi', inicial: 'R', fundo: '#2b1a12', cor: '#fb923c', chaves: ['restaurante do boi'], sempre: false },
+  { id: 'geral', nome: 'Trabalho geral', nomeCurto: 'Trabalho', etiqueta: 'Trabalho', inicial: '💼', fundo: '#2a1230', cor: '#f87171', chaves: [], sempre: false },
 ]
 
 export type TarefaTrabalho =
@@ -135,6 +137,33 @@ function rotuloQuando(t: TarefaTrabalho, hoje: string): string {
   return t.hora ? `${quando} · ${t.hora.slice(0, 5)}` : `${quando} · sem hora`
 }
 
+/** Emoji do tipo de tarefa — reconhecível de relance, igual ao prato da Dieta. */
+function emojiTarefa(titulo: string): string {
+  const t = semAcento(titulo)
+  if (/grava|filma|coletiva|bastidor/.test(t)) return '🎥'
+  if (/campanha|anuncio|trafego|impulsion/.test(t)) return '📣'
+  if (/post|publica|agend|subir|repost/.test(t)) return '📲'
+  if (/story|stories/.test(t)) return '📱'
+  if (/carrossel|arte|design|criativo|banner|flyer/.test(t)) return '🎨'
+  if (/edit|corte|monta/.test(t)) return '✂️'
+  if (/roteiro|legenda|texto|bio|copy/.test(t)) return '✍️'
+  if (/reuniao|alinhamento|conversa|ligar|chamar/.test(t)) return '🤝'
+  if (/confer|revis|checa|verifica|olhar/.test(t)) return '🔎'
+  if (/calendario|grade|planeja|pauta|mapa/.test(t)) return '🗓️'
+  if (/paga|receb|pix|fatura|orcamento|preco|valor/.test(t)) return '💰'
+  if (/site|sistema|pagina|hub/.test(t)) return '🌐'
+  if (/video|reel|meme/.test(t)) return '🎬'
+  return '💼'
+}
+
+function estadoData(t: TarefaTrabalho, hoje: string): string {
+  if (t.feito) return 'feito'
+  if (!t.dia) return 'sem-data'
+  if (t.dia < hoje) return 'atrasada'
+  if (t.dia === hoje) return 'hoje'
+  return 'futura'
+}
+
 function LinhaTarefa({ tarefa, dados }: { tarefa: TarefaTrabalho; dados: DadosTrabalho }) {
   const { hoje, marcar, mover, mudarHora, remover, restaurar, inserirSubtarefa, marcarSubtarefa, removerSubtarefa, salvarObservacao, mudarTitulo } = dados
   const { mostrar, elemento } = useDesfazer()
@@ -173,13 +202,14 @@ function LinhaTarefa({ tarefa, dados }: { tarefa: TarefaTrabalho; dados: DadosTr
         >
           {tarefa.feito ? <Check aria-hidden size={16} /> : null}
         </button>
+        <span className="trabalho-emoji" aria-hidden>{emojiTarefa(tarefa.titulo)}</span>
         <button
           data-sem-som type="button" className="trabalho-tarefa-texto" aria-expanded={aberta}
           onClick={() => setAberta((v) => !v)}
         >
           <b>{tarefa.titulo}</b>
           <small>
-            {rotuloQuando(tarefa, hoje)}
+            <span className="trabalho-chip-data" data-estado={estadoData(tarefa, hoje)}>{rotuloQuando(tarefa, hoje)}</span>
             {tarefa.tipo === 'dentro' ? ` · dentro de “${tarefa.bloco.titulo}”` : ''}
             {tarefa.tipo === 'bloco' && itensDentro(tarefa.bloco).length > 0
               ? ` · ${itensDentro(tarefa.bloco).filter((i) => i.feito).length}/${itensDentro(tarefa.bloco).length} dentro`
@@ -322,9 +352,9 @@ export function PainelTarefasCliente({ grupo, tarefas, dados }: {
   const feitas = tarefas.filter((t) => t.feito)
     .sort((a, b) => (b.dia ?? '').localeCompare(a.dia ?? '') || a.titulo.localeCompare(b.titulo))
   return (
-    <div className="trabalho-painel">
+    <div className="trabalho-painel" style={{ ['--cor-cliente' as string]: grupo.cor }}>
       {pendentes.length === 0 ? (
-        <p className="trabalho-vazio">Nada pendente aqui.</p>
+        <p className="trabalho-vazio">🌿 Nada pendente aqui — tudo em dia.</p>
       ) : (
         <ul className="trabalho-lista">
           {pendentes.map((t) => <LinhaTarefa key={t.chave} tarefa={t} dados={dados} />)}

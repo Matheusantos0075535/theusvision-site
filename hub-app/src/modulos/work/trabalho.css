@@ -453,3 +453,97 @@
   .trabalho-add-quando button { grid-column: 1 / -1; justify-content: center; }
   .trabalho-entrar { padding-inline: 11px; }
 }
+
+/* Lapidação visual (31/12, pedido do Matheus): mesmo capricho da
+   dispensa — cor de identidade por cliente, emoji por tipo de tarefa,
+   cartão glass, feito branco-esverdeado. Funcional intacto. */
+.trabalho-resumo { display: flex; flex-wrap: wrap; gap: 8px; }
+.trabalho-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 11px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cor-cliente, #ffb84d) 55%, transparent);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--cor-cliente, #ffb84d) 24%, rgba(9,5,34,.6)), rgba(9,5,34,.5));
+  color: #fff; font-size: 13px; font-weight: 850; white-space: nowrap;
+}
+.trabalho-chip.grande { padding: 7px 14px; font-size: 14.5px; --cor-cliente: #ffb84d; }
+.trabalho-chip.grande.atrasada { --cor-cliente: #f87171; }
+.trabalho-chip.sem-data { --cor-cliente: #fbbf24; }
+.trabalho-chip.tudo-ok { --cor-cliente: #3ddc97; }
+.trabalho-caixa {
+  border-color: color-mix(in srgb, var(--cor-cliente, #a78bfa) 42%, transparent);
+  border-radius: 22px;
+  background:
+    radial-gradient(520px 240px at 94% -18%, color-mix(in srgb, var(--cor-cliente, #7c5cff) 26%, transparent), transparent 62%),
+    linear-gradient(165deg, rgba(255,255,255,.055), rgba(255,255,255,.012) 55%),
+    rgba(21,2,64,.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 42px rgba(2,0,24,.45);
+}
+.trabalho-caixa[data-destaque] {
+  border-color: color-mix(in srgb, var(--cor-cliente, #ff9f11) 85%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cor-cliente, #ff9f11) 55%, transparent), 0 18px 42px rgba(2,0,24,.45);
+}
+.trabalho-avatar {
+  width: 54px; height: 54px; border-radius: 17px; padding: 6px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cor-cliente, #a78bfa) 70%, transparent),
+    0 8px 20px rgba(2,0,24,.45);
+}
+.trabalho-caixa-nome b { font-size: 19px; letter-spacing: .01em; }
+.trabalho-caixa-status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.trabalho-entrar {
+  border-color: color-mix(in srgb, var(--cor-cliente, #ff9f11) 60%, transparent);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--cor-cliente, #ff9f11) 22%, rgba(9,5,34,.55)), rgba(9,5,34,.45));
+  color: #fff;
+}
+.trabalho-progresso {
+  display: block; height: 5px; margin: 0 14px 10px;
+  border-radius: 999px; background: rgba(255,255,255,.13); overflow: hidden;
+}
+.trabalho-progresso i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cor-cliente, #3ddc97) 75%, #3ddc97), #3ddc97);
+  transition: width .3s ease;
+}
+@media (prefers-reduced-motion: reduce) { .trabalho-progresso i { transition: none; } }
+.trabalho-tarefa {
+  background: linear-gradient(165deg, #fff, #f4f0ff 65%, #f1ecff);
+  border: 1px solid #fff; border-radius: 18px;
+  box-shadow: 0 10px 26px rgba(2,0,24,.38);
+}
+.trabalho-tarefa[data-feito] {
+  background: linear-gradient(165deg, #f2fff6, #e2fbe9);
+  border-color: #3ddc97; color: #4c7a5e; box-shadow: none;
+}
+.trabalho-tarefa-linha { padding: 11px 13px; }
+.trabalho-check { border-radius: 50%; border-color: color-mix(in srgb, var(--cor-cliente, #150240) 45%, rgba(21,2,64,.3)); }
+.trabalho-emoji {
+  display: grid; place-items: center; width: 42px; height: 42px; flex: none;
+  border-radius: 14px; font-size: 21px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--cor-cliente, #fb923c) 36%, #fff), color-mix(in srgb, var(--cor-cliente, #fb923c) 14%, #fff));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor-cliente, #fb923c) 50%, transparent);
+}
+.trabalho-tarefa[data-feito] .trabalho-emoji { filter: saturate(.5); opacity: .75; }
+.trabalho-tarefa-texto small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; opacity: 1; color: rgba(21,2,64,.62); }
+.trabalho-chip-data {
+  display: inline-flex; padding: 2px 9px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 900; white-space: nowrap;
+  background: rgba(21,2,64,.08); color: rgba(21,2,64,.75);
+}
+.trabalho-chip-data[data-estado='hoje'] { background: #ffe3b3; color: #8a4b00; }
+.trabalho-chip-data[data-estado='atrasada'] { background: #ffd9d9; color: #a11d1d; }
+.trabalho-chip-data[data-estado='sem-data'] { background: #fef3c7; color: #92600a; }
+.trabalho-chip-data[data-estado='feito'] { background: rgba(61,220,151,.25); color: #2c6b4a; }
+.trabalho-add {
+  border-color: color-mix(in srgb, var(--cor-cliente, #a78bfa) 45%, transparent);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--cor-cliente, #7c5cff) 12%, rgba(7,1,19,.4)), rgba(7,1,19,.35));
+  border-radius: 18px;
+}
+.trabalho-add-quando button { background: linear-gradient(140deg, #ffb03a, #ff9f11); }
+.trabalho-vazio {
+  padding: 12px 14px; border-radius: 14px;
+  background: rgba(61,220,151,.1); color: #a7e8c8;
+}
+@media (max-width: 480px) {
+  .trabalho-avatar { width: 48px; height: 48px; }
+  .trabalho-emoji { width: 38px; height: 38px; font-size: 19px; border-radius: 12px; }
+  .trabalho-tarefa-linha { gap: 8px; padding: 10px 11px; }
+}

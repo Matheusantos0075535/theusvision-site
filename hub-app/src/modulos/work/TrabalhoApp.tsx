@@ -70,6 +70,7 @@ export default function TrabalhoApp() {
         key={grupo.id}
         ref={(el) => { caixaRefs.current[grupo.id] = el }}
         className="trabalho-caixa"
+        style={{ ['--cor-cliente' as string]: grupo.cor }}
         data-destaque={grupo.id === clientePedido || undefined}
         aria-label={`Tarefas de ${grupo.nome}`}
       >
@@ -83,16 +84,24 @@ export default function TrabalhoApp() {
             </span>
             <span className="trabalho-caixa-nome">
               <b>{grupo.nome}</b>
-              <small>
+              <small className="trabalho-caixa-status">
                 {pend.length === 0
-                  ? 'nada pendente'
-                  : <><b>{pend.length} pendente{pend.length > 1 ? 's' : ''}</b>{pendSemData > 0 ? ` · ${pendSemData} sem data` : ''}</>}
+                  ? <span className="trabalho-chip tudo-ok">🌿 tudo em dia</span>
+                  : <>
+                      <span className="trabalho-chip">{pend.length} pendente{pend.length > 1 ? 's' : ''}</span>
+                      {pendSemData > 0 && <span className="trabalho-chip sem-data">{pendSemData} sem data</span>}
+                    </>}
               </small>
             </span>
             <ChevronDown aria-hidden size={20} className="trabalho-caixa-seta" data-aberta={aberta || undefined} />
           </button>
           {grupo.detalhe && <Link className="trabalho-entrar" to={grupo.detalhe}>Entrar</Link>}
         </div>
+        {tarefas.length > 0 && (
+          <span className="trabalho-progresso" aria-hidden>
+            <i style={{ width: `${Math.round(((tarefas.length - pend.length) / tarefas.length) * 100)}%` }} />
+          </span>
+        )}
         {aberta && <PainelTarefasCliente grupo={grupo} tarefas={tarefas} dados={dados} />}
       </section>
     )
@@ -111,10 +120,9 @@ export default function TrabalhoApp() {
       ) : (
         <>
           <p className="trabalho-resumo" role="status">
-            <b>{pendentes.length} pendente{pendentes.length === 1 ? '' : 's'}</b>
-            {atrasadas > 0 ? ` · ${atrasadas} atrasada${atrasadas > 1 ? 's' : ''}` : ''}
-            {semData > 0 ? ` · ${semData} sem data` : ''}
-            {' '}— cada cliente na sua caixinha.
+            <span className="trabalho-chip grande">💼 {pendentes.length} pendente{pendentes.length === 1 ? '' : 's'}</span>
+            {atrasadas > 0 && <span className="trabalho-chip grande atrasada">⏰ {atrasadas} atrasada{atrasadas > 1 ? 's' : ''}</span>}
+            {semData > 0 && <span className="trabalho-chip grande sem-data">📌 {semData} sem data</span>}
           </p>
           <div className="trabalho-caixas">{grupos.map(caixa)}</div>
         </>
