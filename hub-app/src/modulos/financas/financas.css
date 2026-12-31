@@ -199,7 +199,7 @@
   border-color: var(--laranja);
   background: rgba(255, 159, 17, 0.12);
 }
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .fin-tipo small {
     display: none;
   }
@@ -384,7 +384,7 @@
 .fin-linha .pt-valor {
   white-space: nowrap;
 }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .fin-linha-icone {
     display: none !important;
   }
@@ -420,4 +420,4 @@
 .fin-tipo { min-height: 64px; border-radius: 18px; }
 .fin-tipo[aria-pressed='true'] { background: #fff; color: #12002e; }
 
-@media (max-width: 380px) { .fin-mini b { font-size: 16.5px; } }
+@media (max-width: 480px) { .fin-mini b { font-size: 16.5px; } }

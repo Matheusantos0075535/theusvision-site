@@ -556,7 +556,7 @@ export default function Hosana() {
 
   return (
     <div className="pt-tela cv-tela">
-      <Link to="/clientes/hosana" className="cliente-voltar">‹ Dra. Hosana Moura</Link>
+      <Link to="/trabalho/hosana" className="cliente-voltar">‹ Dra. Hosana Moura</Link>
       <div className="pt-card cv-cabecalho cv-cabecalho-hosana" style={{ ['--cor-cliente' as string]: IDENTIDADE_HOSANA.cor }}>
         <div className="cv-cabecalho-topo">
           <LogoHosana className="cv-logo-cabecalho" />

@@ -1,4 +1,4 @@
-import { Apple, BookOpen, Lightbulb, CalendarCheck, Dumbbell, GraduationCap, HandCoins, House, Palette, Rocket, Sprout, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Apple, BookOpen, Briefcase, Lightbulb, CalendarCheck, Dumbbell, GraduationCap, HandCoins, House, Palette, Rocket, Sprout, Wallet, type LucideIcon } from 'lucide-react'
 
 export type Modo = 'pessoal' | 'work' | 'creative'
 
@@ -17,11 +17,11 @@ export const MODULOS: Modulo[] = [
     id: 'dia',
     modo: 'pessoal',
     grupo: 'pilares',
-    // "Hoje" é a tela inicial (/); este módulo é o plano do dia (/dia).
-    nome: 'Plano do dia',
+    // Plano do dia mora no Hoje (/); o /dia antigo era resquício e saiu.
+    nome: 'Hoje · Plano do dia',
     categoria: 'Rotina',
     icone: CalendarCheck,
-    rota: '/dia',
+    rota: '/',
 
   },
   {
@@ -114,13 +114,13 @@ export const MODULOS: Modulo[] = [
 
   },
   {
-    id: 'clientes',
+    id: 'trabalho',
     modo: 'work',
     grupo: 'w-operacao',
-    nome: 'Clientes e entregas',
-    categoria: 'Entrega',
-    icone: Users,
-    rota: '/clientes',
+    nome: 'Trabalho',
+    categoria: 'Clientes',
+    icone: Briefcase,
+    rota: '/trabalho',
 
   },
   {

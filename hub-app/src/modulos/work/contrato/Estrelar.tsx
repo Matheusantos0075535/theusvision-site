@@ -591,7 +591,7 @@ export default function Estrelar() {
 
   return (
     <div className="pt-tela cv-tela">
-      <Link to="/clientes/estrelar" className="cliente-voltar">‹ Estrelar Perfumaria</Link>
+      <Link to="/trabalho/estrelar" className="cliente-voltar">‹ Estrelar Perfumaria</Link>
       <div className="pt-card cv-cabecalho cv-cabecalho-estrelar" style={{ ['--cor-cliente' as string]: IDENTIDADE_ESTRELAR.cor }}>
         <div className="cv-cabecalho-topo">
           <LogoEstrelar className="cv-logo-cabecalho" />

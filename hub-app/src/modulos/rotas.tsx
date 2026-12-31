@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { Navigate } from 'react-router-dom'
 import { recarregarUmaVez } from '../lib/chunk'
 
 /** Chunk antigo (deploy novo) não pode travar o módulo: recarrega uma
@@ -18,7 +19,6 @@ class LimiteModulo extends Component<{ children: ReactNode }, { falhou: boolean 
   }
 }
 
-const DiaApp = lazy(() => import('./dia/DiaApp'))
 const TreinoApp = lazy(() => import('./treino/TreinoApp'))
 const DietaApp = lazy(() => import('./dieta/DietaApp'))
 const IdeiasApp = lazy(() => import('./ideias/IdeiasApp'))
@@ -52,13 +52,14 @@ function Lento({ children }: { children: ReactNode }) {
 }
 
 export const ROTAS_MODULOS: { caminho: string; elemento: ReactNode }[] = [
-  { caminho: '/dia/*', elemento: <Lento><DiaApp /></Lento> },
+  { caminho: '/dia/*', elemento: <Navigate to="/" replace /> },
   { caminho: '/treino/*', elemento: <Lento><TreinoApp /></Lento> },
   { caminho: '/dieta', elemento: <Lento><DietaApp /></Lento> },
   { caminho: '/ideias/*', elemento: <Lento><IdeiasApp /></Lento> },
   { caminho: '/financas/*', elemento: <Lento><FinancasApp /></Lento> },
   { caminho: '/casa/*', elemento: <Lento><CasaApp /></Lento> },
   { caminho: '/estudos/*', elemento: <Lento><EstudosApp /></Lento> },
+  { caminho: '/trabalho/*', elemento: <Lento><ClientesApp /></Lento> },
   { caminho: '/clientes/*', elemento: <Lento><ClientesApp /></Lento> },
   { caminho: '/receita/*', elemento: <Lento><ReceitaApp /></Lento> },
   { caminho: '/construcao/*', elemento: <Lento><ProcessosApp /></Lento> },

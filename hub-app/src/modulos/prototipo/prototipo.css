@@ -78,7 +78,7 @@
 }
 @media (min-width: 720px) {
   .pt-cards-2 {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .pt-card {
@@ -318,7 +318,7 @@
 }
 .pt-mapa {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
   gap: 10px;
   list-style: none;
   margin: 0;
@@ -557,7 +557,7 @@
 }
 .wk-duas {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .wk-passos {
@@ -690,7 +690,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(320px, calc(100vw - 96px));
+  max-width: min(320px, calc(100% - 96px));
   padding: 8px 8px 8px 14px;
   border-radius: 20px;
   background: var(--vidro);

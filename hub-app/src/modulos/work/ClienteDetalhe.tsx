@@ -4,6 +4,7 @@ import { Secao } from '../../components/compartilhado/ShellModulo'
 import { diaDaSemana, hojeBrasiliaIso, somarDias } from '../../lib/tempo'
 import { LOGO_BOHA, LOGO_ESTRELAR, MASCOTE_HOSANA } from '../../hub/carinhas'
 import './cliente-detalhe.css'
+import { TarefasDoCliente } from './TrabalhoTarefas'
 
 export type PostEditorial = { dia: string; titulo: string; status: 'publicado' | 'agendado' | 'rascunho' | 'falta' }
 export type ClienteInfo = {
@@ -41,7 +42,7 @@ export const CLIENTES: ClienteInfo[] = [
       'Artes de cortesia, até 4 por mês',
     ],
     fora: ['Chat Fusion / agente Ana (mexer de novo é extra)', 'Treinar ou supervisionar funcionário'],
-    contratoPara: '/clientes/contrato-vivo',
+    contratoPara: '/trabalho/contrato-vivo',
     posts: [
       { dia: '2026-12-25', titulo: 'Feliz Natal (3 unidades)', status: 'publicado' },
       { dia: '2026-12-30', titulo: 'Story diário motivacional 7h30', status: 'rascunho' },
@@ -62,7 +63,7 @@ export const CLIENTES: ClienteInfo[] = [
   {
     id: 'estrelar', nome: 'Estrelar Perfumaria', logo: LOGO_ESTRELAR, fundoLogo: '#0d0d0f', valor: 'R$ 700/mês · dia 11',
     resumo: '4 memes + 4 vídeos sérios/mês · turbinações · 4 artes cortesia',
-    contratoPara: '/clientes/estrelar/contrato',
+    contratoPara: '/trabalho/estrelar/contrato',
     posts: [
       { dia: '2026-12-28', titulo: 'Meme maquiagem/futebol 19h', status: 'publicado' },
       { dia: '2026-12-29', titulo: 'Confra antes/depois 18h15', status: 'publicado' },
@@ -84,7 +85,7 @@ export const CLIENTES: ClienteInfo[] = [
   {
     id: 'hosana', nome: 'Dra. Hosana Moura', logo: MASCOTE_HOSANA, fundoLogo: '#191410', valor: 'R$ 600/mês',
     resumo: '4 reels + 4 carrosséis/mês · 1 dia de gravação · sem tráfego',
-    contratoPara: '/clientes/hosana/contrato',
+    contratoPara: '/trabalho/hosana/contrato',
     posts: [
       { dia: '2026-12-28', titulo: 'Carrossel rinomodelação', status: 'publicado' },
       { dia: '2026-12-30', titulo: 'Carrossel botox', status: 'agendado' },
@@ -149,13 +150,16 @@ export function ClienteDetalhe({ cliente }: { cliente: ClienteInfo }) {
   const postsDoMes = ordenados.filter((p) => p.dia.startsWith(mesRef))
   return (
     <div className="pt-tela">
-      <Link to="/clientes" className="cliente-voltar">← Todos os clientes</Link>
+      <Link to="/trabalho" className="cliente-voltar">← Trabalho · todos os clientes</Link>
       <header className="cliente-cabeca">
         <span className="cliente-logo" style={{ background: cliente.fundoLogo }}>
           <img src={cliente.logo} alt="" />
         </span>
         <div><h2>{cliente.nome}</h2><p>{cliente.valor}</p></div>
       </header>
+      <Secao titulo="Tarefas">
+        <TarefasDoCliente clienteId={cliente.id} />
+      </Secao>
       <Secao titulo="Próxima tarefa">
         {dependeDele ? (
           <Link to={cliente.contratoPara} className="proxima-tarefa editorial-acao">

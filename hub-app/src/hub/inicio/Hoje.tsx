@@ -428,6 +428,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-31-trabalho-responsividade',
+    titulo: 'Novidade no Hub',
+    resumo: 'Módulo novo: Trabalho, no lugar de Clientes na barra. Abrir já mostra as tarefas pendentes de todos os clientes, rolando a tela, cada cliente na sua caixinha recolhível — inclusive tarefa sem data. Entrar no cliente mostra as mesmas tarefas: adicionar lá reflete fora e vice-versa, já categorizado. Abrir módulo numa tarefa de cliente cai direto na caixinha dele, nunca mais no Plano do dia antigo. E a auditoria completa de responsividade: Ano e Mês não rolam mais de lado, Ano com um mês por linha e dias tocáveis, Semana centrando sem depender do zoom. Tamanho menor continua.',
+    publicadaEm: '2026-12-31T01:45:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-31-tamanho-da-tela-engrenagem',
     titulo: 'Novidade no Hub',
     resumo: 'Agora tu escolhe o tamanho da visualização na engrenagem ⚙️: Menor, Normal ou Maior. Já vem no Menor, daquele jeito compacto que tu curtiu, e fica salvo no aparelho. Mudou, vale pra tela inteira na hora.',
@@ -813,7 +819,7 @@ export function useBlocos() {
     return true
   }, [carregar])
   /** Move o bloco pra outro dia (menu ··· do story / swipe ← do plano). */
-  const mover = useCallback(async (id: string, dia: string): Promise<boolean> => {
+  const mover = useCallback(async (id: string, dia: string | null): Promise<boolean> => {
     setBlocos((bs) => bs?.map((b) => (b.id === id ? { ...b, dia } : b)) ?? bs)
     const r = await supabase.from('dia_blocos').update({ dia }).eq('id', id)
     if (r.error) { tocar('erro'); void carregar(); return false }
@@ -835,11 +841,11 @@ export function useBlocos() {
     return true
   }, [carregar])
   /** Captura simples num dia (semana/mês): bloco novo naquele dia. */
-  const adicionar = useCallback(async (titulo: string, dia: string, hora?: string | null): Promise<string | null> => {
+  const adicionar = useCallback(async (titulo: string, dia: string | null, hora?: string | null, etiquetasNovas: string[] = []): Promise<string | null> => {
     const id = crypto.randomUUID()
-    const r = await supabase.from('dia_blocos').insert({ id, titulo, dia, hora: hora || null, ordem: 999 })
+    const r = await supabase.from('dia_blocos').insert({ id, titulo, dia, hora: hora || null, ordem: 999, etiquetas: etiquetasNovas })
     if (r.error) { tocar('erro'); return null }
-    setBlocos((bs) => [...(bs ?? []), { id, titulo, hora: hora || null, dia, ordem: 999, feito: false, cor: 'roxo', etiquetas: [] }])
+    setBlocos((bs) => [...(bs ?? []), { id, titulo, hora: hora || null, dia, ordem: 999, feito: false, cor: 'roxo', etiquetas: etiquetasNovas }])
     return id
   }, [])
   /** Subtarefa do checklist dentro do bloco de trabalho. */

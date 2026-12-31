@@ -892,7 +892,7 @@ export default function ContratoVivo() {
 
   return (
     <div className="pt-tela cv-tela">
-      <Link to="/clientes/boha" className="cliente-voltar">‹ Boha Fitness</Link>
+      <Link to="/trabalho/boha" className="cliente-voltar">‹ Boha Fitness</Link>
       <div className="pt-card cv-cabecalho" style={{ ['--cor-cliente' as string]: IDENTIDADE_BOHA.cor, background: IDENTIDADE_BOHA.fundo }}>
         <div className="cv-cabecalho-topo">
           <LogoCliente className="cv-logo-cabecalho" />

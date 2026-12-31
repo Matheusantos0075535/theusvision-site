@@ -1,4 +1,4 @@
-import { Apple, CalendarCheck, LayoutGrid, Plus, Users, Wallet } from 'lucide-react'
+import { Apple, Briefcase, CalendarCheck, LayoutGrid, Plus, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useDesfazer } from '../components/ui/Desfazer'
@@ -8,7 +8,7 @@ import { ICONE_TREINO_ECLIPSE } from '../modulos/treino/iconeEclipse'
 import './barra.css'
 
 /**
- * Barra aprovada 2026-12-29: Hoje · Treino · Dieta · + Anotar · Clientes ·
+ * Barra aprovada 2026-12-29: Hoje · Treino · Dieta · + Anotar · Trabalho ·
  * Finanças · Módulos, em todas as telas (Inicio e ShellModulo).
  * "Você" é a engrenagem no topo. Treino usa o ícone eclipse aprovado.
  * + Anotar grava em dia_despejo: o Muse tria no chat e encaixa no plano
@@ -69,7 +69,7 @@ export function BarraInferior() {
     })
   }
 
-  const ativo = (p: string) => (p === '/' ? local.pathname === '/' : local.pathname === p || local.pathname.startsWith(`${p}/`))
+  const ativo = (p: string) => (p === '/' ? local.pathname === '/' : local.pathname === p || local.pathname.startsWith(`${p}/`) || (p === '/trabalho' && (local.pathname === '/clientes' || local.pathname.startsWith('/clientes/'))))
   const item = (para: string, rotulo: string, Icone: typeof CalendarCheck) => (
     <Link key={para} to={para} aria-current={ativo(para) ? 'page' : undefined} data-ativo={ativo(para) || undefined}>
       <Icone aria-hidden />
@@ -114,7 +114,7 @@ export function BarraInferior() {
           </span>
           <span>Anotar</span>
         </button>
-        {item('/clientes', 'Clientes', Users)}
+        {item('/trabalho', 'Trabalho', Briefcase)}
         {item('/financas', 'Finanças', Wallet)}
         {item('/modulos', 'Módulos', LayoutGrid)}
       </nav>

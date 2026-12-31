@@ -1,5 +1,5 @@
 /* Faixa esquerda acima da barra (90px): centralizado em bottom:96px ele
    caía em cima do Muse flutuante (direita, bottom 104-162px, z 62). */
-.desfazer-toast{position:fixed;left:14px;bottom:calc(var(--nav-altura, 90px) + 12px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 96px);padding:12px 12px 12px 18px;border-radius:999px;background:#fff;color:#150240;font-weight:800;box-shadow:0 22px 50px -18px rgba(0,0,0,.8)}
+.desfazer-toast{position:fixed;left:14px;bottom:calc(var(--nav-altura, 90px) + 12px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;gap:14px;max-width:calc(100% - 96px);padding:12px 12px 12px 18px;border-radius:999px;background:#fff;color:#150240;font-weight:800;box-shadow:0 22px 50px -18px rgba(0,0,0,.8)}
 .desfazer-toast > span{min-width:0;overflow-wrap:anywhere}
 .desfazer-toast button{flex:none;min-height:44px;padding:0 8px;font-weight:900;color:inherit}

@@ -85,7 +85,7 @@ function Painel() {
                 ))}
             </ul>
           )}
-          <Link className="btn-link" to="/clientes/entregas">
+          <Link className="btn-link" to="/trabalho">
             Ver todas as entregas
           </Link>
         </div>

@@ -32,6 +32,9 @@
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  max-width: 100%;
+  min-width: 0;
   padding-bottom: 2px;
   scrollbar-width: none;
 }
@@ -81,15 +84,15 @@
 }
 .cv-campos {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .cv-campo-largo {
   grid-column: 1 / -1;
 }
-@media (max-width: 430px) {
+@media (max-width: 480px) {
   .cv-campos {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cv-campo-largo {
     grid-column: auto;
@@ -573,7 +576,7 @@
 .cv-logo-card {
   width: 132px;
 }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .cv-logo-cabecalho {
     width: 118px;
   }
@@ -591,6 +594,9 @@
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  max-width: 100%;
+  min-width: 0;
   padding-bottom: 2px;
   scrollbar-width: none;
 }
@@ -737,7 +743,7 @@
 .cv-logo-estrelar.cv-logo-cabecalho {
   width: 148px;
 }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .cv-logo-estrelar.cv-logo-card {
     width: 106px;
   }

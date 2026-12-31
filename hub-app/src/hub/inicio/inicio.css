@@ -249,8 +249,8 @@ li[data-feito] { color: var(--texto-2); }
 .ano-legenda i[data-nivel='2']{background:rgba(255,159,17,.75)}
 .ano-legenda i[data-hoje]{background:#ffa028;box-shadow:0 0 0 2px #fff inset}
 .ano-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:720px){.ano-grade{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:1024px){.ano-grade{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:720px){.ano-grade{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1024px){.ano-grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ano-mes{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid rgba(196,181,253,.18);border-radius:18px;background:rgba(21,2,64,.45)}
 .ano-mes[data-atual]{border-color:rgba(255,160,40,.75)}
 .ano-mes[data-selecionado]{background:rgba(124,92,255,.16);border-color:rgba(196,180,255,.7)}
@@ -283,3 +283,280 @@ li[data-feito] { color: var(--texto-2); }
   .mes-categorias .cliente-logo { max-width: min(32px, 100%); }
   .mes-livre { font-size: 10px; }
 }
+
+
+/* Auditoria completa de responsividade (31/12, madrugada): a tela ainda
+   rolava de lado em Ano/Mês. Causa não era uma grade só: tracks implícitos
+   (grid sem colunas) e itens com min-width:auto deixavam o min-content de
+   cabeçalho, captura, logo e resumo do ano alargar a página; o zoom menor
+   amplificava qualquer unidade vw. Correção estrutural abaixo: toda track
+   principal é minmax(0,1fr), todo filho pode encolher, rolagem lateral só
+   dentro de stories/carrossel (contida), e o carrossel não usa vw. */
+.inicio {
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+.inicio-topo {
+  min-width: 0;
+  overflow-x: clip;
+}
+.inicio-topo .marca,
+.inicio-topo-acoes {
+  min-width: 0;
+}
+.inicio-miolo {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: clip;
+}
+.inicio-miolo > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.planejamento {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: clip;
+}
+.planejamento > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.planejamento-pilulas,
+.planejamento-legenda,
+.planejamento-cabeca {
+  min-width: 0;
+  max-width: 100%;
+}
+.planejamento-cabeca h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.planejamento-mes-nav {
+  flex: none;
+}
+.planejamento-troca {
+  max-width: 100%;
+  min-width: 0;
+}
+.planejamento-troca button {
+  min-width: 0;
+}
+
+/* Semana: espaçadores em % do próprio carrossel centram o primeiro/último
+   cartão sem vw (vw + zoom do tamanho menor desalinhava e empurrava). */
+.semana-carrossel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 0 10px;
+  scroll-padding-inline: 28px;
+  overscroll-behavior-x: contain;
+}
+.semana-carrossel::before,
+.semana-carrossel::after {
+  content: '';
+  flex: 0 0 max(18px, calc((100% - 300px) / 2 - 10px));
+}
+.semana-cartao {
+  flex: 0 0 min(300px, calc(100% - 56px));
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.semana-cartao-cabeca,
+.semana-previa,
+.dia-conteudo,
+.dia-itens,
+.dia-itens li,
+.dia-item-texto,
+.dia-item-editor {
+  min-width: 0;
+  max-width: 100%;
+}
+.semana-previa-item b,
+.dia-item-texto b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Captura do dia: texto encolhe de verdade; hora não rouba a largura toda
+   em 320–390px (era min-content estourando o dia aberto do Mês). */
+.dia-captura {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.dia-captura input {
+  min-width: 0;
+}
+.dia-captura .dia-captura-hora {
+  flex: 0 1 104px;
+  min-width: 0;
+}
+.dia-captura button {
+  flex: 0 0 48px;
+}
+
+/* Mês: célula, resumo, selos e logos ficam dentro da track; texto longo
+   corta com reticências em vez de empurrar a grade. */
+.mes-grade,
+.mes-dia-aberto {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.mes-grade > *,
+.mes-dow,
+.mes-celula,
+.mes-resumo,
+.mes-categorias {
+  min-width: 0;
+  max-width: 100%;
+}
+.mes-dow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mes-celula {
+  width: 100%;
+}
+.mes-resumo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mes-categorias .categoria-selo {
+  max-width: 100%;
+  overflow: hidden;
+}
+.mes-categorias .cliente-logo {
+  max-width: min(32px, 100%);
+}
+
+/* Ano: cartão do mês pode encolher; cabeçalho não força min-content com
+   nowrap; mini dias ficam dentro das 7 tracks. */
+.ano-inteiro,
+.ano-grade,
+.ano-mes,
+.ano-dias {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.ano-inteiro {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ano-resumo > *,
+.ano-legenda {
+  min-width: 0;
+  max-width: 100%;
+}
+.ano-mes {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: clip;
+}
+.ano-mes-cabeca {
+  min-width: 0;
+  max-width: 100%;
+}
+.ano-mes-cabeca strong,
+.ano-mes-cabeca small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ano-mes-cabeca small {
+  flex: 0 1 auto;
+  text-align: right;
+}
+.ano-dias > *,
+.ano-dow,
+.ano-dia {
+  min-width: 0;
+  max-width: 100%;
+}
+.ano-dow {
+  overflow: hidden;
+}
+.ano-dia {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  /* Ano é a vista mais importante: 1 mês por linha no celular. Em 2
+     colunas o mini dia caía pra 12–20px (ilegível e intocável) e o
+     cabeçalho do mês forçava a largura. Agora o dia fica ~32–48px. */
+  .ano-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ano-mes {
+    padding: 12px;
+  }
+  .ano-dia {
+    min-height: 34px;
+    font-size: 12.5px;
+  }
+  .planejamento-cabeca {
+    align-items: stretch;
+  }
+  .planejamento-cabeca h2 {
+    flex: 1 1 auto;
+    align-self: center;
+  }
+  .planejamento-troca {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .planejamento-troca button {
+    flex: 1 1 0;
+    padding-inline: 8px;
+  }
+  .dia-captura {
+    gap: 6px;
+  }
+  .dia-captura .dia-captura-hora {
+    flex-basis: 92px;
+    padding-inline: 6px;
+  }
+  .mes-grade {
+    gap: 4px;
+  }
+  .mes-celula {
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .inicio-miolo {
+    padding-inline: 12px;
+  }
+  .planejamento {
+    padding-inline: 10px;
+  }
+  .ano-mes {
+    padding: 10px;
+  }
+  .ano-dias {
+    gap: 2px;
+  }
+  .ano-dia {
+    min-height: 30px;
+    font-size: 11.5px;
+    border-radius: 6px;
+  }
+  .mes-categorias .cliente-logo {
+    max-width: min(26px, 100%);
+  }
+  .dia-item-check,
+  .dia-item-remover {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* Auditoria 31/12: célula do mês com track explícito e "livre" contido. */
+.mes-celula { grid-template-columns: minmax(0, 1fr); }
+.mes-livre { min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mes-resumo, .mes-categorias { min-width: 0; max-width: 100%; }

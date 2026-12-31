@@ -1267,7 +1267,7 @@ input[type='date'].entrada {
 }
 .onde-fases {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   list-style: none;
   margin: 4px 0 0;
@@ -1485,7 +1485,7 @@ input[type='date'].entrada {
   border: 1px solid rgba(196,181,253,.25); background: rgba(255,255,255,.04); color: inherit;
 }
 .dn-cal-seta:disabled { opacity: .3; }
-.dn-cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dn-cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 0; max-width: 100%; }
 .dn-cal-semana { text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .08em; opacity: .55; padding: 2px 0; }
 .dn-cal-dia {
   aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; align-content: center;

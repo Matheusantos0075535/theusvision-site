@@ -10,6 +10,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
+  overscroll-behavior-x: none;
+  width: 100%;
   max-width: 100%;
   background: var(--fundo);
 }
@@ -24,6 +26,8 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  overscroll-behavior-x: none;
+  width: 100%;
   max-width: 100%;
   touch-action: manipulation;
   /* Respiro único: barra inferior (90px) + lane do Muse flutuante
@@ -34,6 +38,15 @@ body {
 
 body:has(.barra-inferior) {
   padding-bottom: calc(172px + env(safe-area-inset-bottom));
+}
+
+/* Auditoria responsiva 31/12: nenhum filho pode alargar a página por
+   min-content. Rolagem horizontal só onde ela é intencional e contida. */
+#raiz {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 img,
@@ -242,6 +255,8 @@ a {
 
 /* ---------- formulários ---------- */
 .campo {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -258,6 +273,8 @@ a {
 }
 .entrada {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 52px;
   padding: 13px 15px;
   border-radius: var(--raio-p);
@@ -357,7 +374,7 @@ textarea.entrada {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(420px, calc(100vw - 96px));
+  max-width: min(420px, calc(100% - 96px));
   padding: 13px 16px;
   border-radius: var(--raio);
   background: var(--superf-2);
@@ -401,7 +418,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .engrenagem { position: relative; display: inline-flex; }
 .engrenagem-menu {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 70;
-  display: grid; gap: 2px; min-width: min(220px, calc(100vw - 24px)); max-width: min(280px, calc(100vw - 24px)); padding: 10px;
+  display: grid; gap: 2px; min-width: min(220px, calc(100% - 24px)); max-width: min(280px, calc(100% - 24px)); padding: 10px;
   border-radius: 18px; border: 1px solid rgba(196, 181, 253, .3);
   background: rgba(21, 2, 64, .97); box-shadow: 0 24px 54px -18px rgba(0, 0, 0, .8);
 }
@@ -422,7 +439,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .engrenagem-tamanho { display: grid; gap: 6px; padding: 8px 10px; }
 .engrenagem-tamanho-rotulo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; color: #fff; }
 .engrenagem-tamanho-rotulo svg { width: 18px; height: 18px; }
-.engrenagem-tamanho-opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.engrenagem-tamanho-opcoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .engrenagem-menu .engrenagem-tamanho-opcoes button {
   justify-content: center; min-height: 40px; padding: 6px 4px; font-size: 13.5px;
   border: 1px solid rgba(196, 181, 253, .35); border-radius: 999px; color: var(--texto-2);
@@ -430,3 +447,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .engrenagem-menu .engrenagem-tamanho-opcoes button[data-ativo] {
   background: #ff9f11; border-color: #ff9f11; color: #1c0752;
 }
+
+/* Auditoria responsividade 31/12: campo nenhum alarga a tela — input
+   date/select tem largura intrínseca grande e vazava grid/flex pai. */
+input, textarea, select { max-width: 100%; }
+img, video, canvas, svg { max-width: 100%; }

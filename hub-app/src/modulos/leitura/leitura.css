@@ -400,7 +400,7 @@
 }
 .le-cap-linha {
   display: grid;
-  grid-template-columns: 1fr 74px 44px;
+  grid-template-columns: minmax(0, 1fr) 74px 44px;
   gap: 8px;
   align-items: center;
 }
@@ -500,7 +500,7 @@
 .le-modo {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 4px;
   border-radius: 12px;
@@ -857,7 +857,7 @@
 }
 .le-ajustes-linha {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -883,3 +883,9 @@
     align-items: flex-start;
   }
 }
+
+/* Auditoria 31/12: prateleira contida nas colunas das pontas. */
+.estante { min-width: 0; max-width: 100%; }
+.estante li { min-width: 0; }
+.estante li:nth-child(3n+1)::after { left: 0; }
+.estante li:nth-child(3n)::after { right: 0; }
