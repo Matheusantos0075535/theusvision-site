@@ -301,6 +301,12 @@ export function IconeCategoria({ titulo, nomes }: { titulo: string; nomes?: stri
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
   {
+    id: 'novidade-2026-12-30-financas-grafico-anual-principal',
+    titulo: 'Novidade no Hub',
+    resumo: 'Finanças redesenhada pra entender de relance: todos os meses do ano no topo com o mês marcado, entra no mês, saiu no Pix e cartão separados, contas pagas e quanto falta pagar. O gráfico do ano virou o principal e atualiza conforme tu me fala os gastos — Pix desconta no mês, cartão no mês seguinte. Embaixo, contas fixas com total e o que entra dos clientes. O estudo ganhou botão próprio e tela separada, e o Fluxo de janeiro virou botão e tela separada e detalhada, inspirada no Plano do dia: próxima ação no topo, linha do tempo por dia com saldo depois de cada evento e trilha marcável.',
+    publicadaEm: '2026-12-30T23:42:00-03:00',
+  },
+  {
     id: 'novidade-2026-12-30-ano-inteiro-carrossel-leve',
     titulo: 'Novidade no Hub',
     resumo: 'Planejamento ganhou a visão Ano: os 12 meses de uma vez, cada um com resuminho e mini calendário — toca num dia e abre ele no Mês, toca no nome do mês e entra nele. Os dados agora carregam o ano inteiro, não só três meses. O carrossel da Semana ficou leve no celular, sem travar nem rolar por dentro do cartão, e o editor do que vai dentro do bloco ficou sutil, sem pesar no card.',
