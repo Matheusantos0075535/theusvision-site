@@ -1,4 +1,4 @@
-import { ArrowRight, BedDouble, ChevronDown, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Target, Trash2, UtensilsCrossed, Wallet, X, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BedDouble, ChevronDown, ChevronLeft, ChevronRight, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Target, Trash2, UtensilsCrossed, Wallet, X, Zap, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
@@ -108,6 +108,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-30-plano-navegavel',
+    titulo: 'Novidade no Hub',
+    resumo: 'Plano do dia navegável: setas pra avançar e voltar de dia, toque na data pra pular direto pro dia que tu quer, e botão Hoje pra voltar. Adiar agora empurra um dia a partir do dia do bloco.',
+    publicadaEm: '2026-12-30T22:17:30-03:00',
+  },
   {
     id: 'novidade-2026-12-30-financas-planilha',
     titulo: 'Novidade no Hub',
@@ -300,7 +306,7 @@ export function useBlocos() {
     setAtualizando(true)
     const ini = `${hoje.slice(0, 8)}01`
     const [b, e] = await Promise.all([
-      supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas, checklist, criado_em').or(`dia.is.null,and(dia.gte.${somarDias(ini, -7)},dia.lte.${somarDias(ini, 62)})`).order('dia').order('ordem'),
+      supabase.from('dia_blocos').select('id, titulo, hora, dia, ordem, feito, cor, etiquetas, checklist, criado_em').or(`dia.is.null,and(dia.gte.${somarDias(ini, -31)},dia.lte.${somarDias(ini, 92)})`).order('dia').order('ordem'),
       supabase.from('dia_etiquetas').select('id, nome'),
     ])
     if (b.error) {
@@ -752,7 +758,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrab
   const [aberto, setAberto] = useState(true)
   const [dx, setDx] = useState(0)
   const inicio = useRef<{ x: number; y: number; ativo: boolean; arrastou: boolean; pointerId: number; dx: number }>({ x: 0, y: 0, ativo: false, arrastou: false, pointerId: -1, dx: 0 })
-  const LIMIAR = 84
+  const LIMIAR = 84 // ← adia um dia a partir do dia do bloco
   const nomes = b.etiquetas.map((id) => etiquetas.find((e) => e.id === id)?.nome).filter(Boolean) as string[]
 
   const alternar = async () => {
@@ -762,10 +768,10 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrab
     }
   }
   const adiar = async () => {
-    const amanha = somarDias(hojeBrasiliaIso(), 1)
+    const destino = somarDias(b.dia ?? hojeBrasiliaIso(), 1)
     tocar('desmarcar'); tremer([10, 30, 10])
-    if (await mover(b.id, amanha)) {
-      mostrar(`Pra amanhã: ${b.titulo}`, () => void mover(b.id, b.dia ?? hojeBrasiliaIso()))
+    if (await mover(b.id, destino)) {
+      mostrar(`Pra ${destino.slice(8)}/${destino.slice(5, 7)}: ${b.titulo}`, () => void mover(b.id, b.dia ?? hojeBrasiliaIso()))
     }
   }
   function down(e: EventoPonteiro<HTMLLIElement>) {
@@ -822,7 +828,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrab
       onClickCapture={(e) => { if (inicio.current.arrastou) { e.preventDefault(); e.stopPropagation(); inicio.current.arrastou = false } }}
     >
       <span className="plano-fundo plano-fundo-feito" style={{ opacity: dx > 0 ? Math.min(1, dx / LIMIAR) : 0 }} aria-hidden><Check /> {b.feito ? 'Reabrir' : 'Feito'}</span>
-      <span className="plano-fundo plano-fundo-adiar" style={{ opacity: dx < 0 && !b.feito ? Math.min(1, -dx / LIMIAR) : 0 }} aria-hidden>Adiar pra amanhã</span>
+      <span className="plano-fundo plano-fundo-adiar" style={{ opacity: dx < 0 && !b.feito ? Math.min(1, -dx / LIMIAR) : 0 }} aria-hidden>Adiar um dia</span>
       <div
         className={b.feito ? 'plano-item feito' : 'plano-item'}
         style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform 240ms ease' : 'none' }}
@@ -871,7 +877,7 @@ function ItemPlano({ b, etiquetas, marcar, mover, mostrar, subtarefas, blocoTrab
               {b.feito ? 'Feito ✓' : 'Feito'}
             </button>
             {!b.feito && (
-              <button data-sem-som className="plano-chip plano-chip-adiar" onClick={() => void adiar()} aria-label={`Adiar pra amanhã: ${b.titulo}`}>
+              <button data-sem-som className="plano-chip plano-chip-adiar" onClick={() => void adiar()} aria-label={`Adiar um dia: ${b.titulo}`}>
                 Adiar
               </button>
             )}
@@ -910,7 +916,16 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, m
   mover: (id: string, dia: string) => Promise<boolean>
 }) {
   const { mostrar, elemento } = useDesfazer()
-  const fila = blocos.filter((b) => b.dia === hoje).slice()
+  // Navegação do plano: avança/volta de dia e pula direto pra data que
+  // ele quer. Virada do dia volta pra hoje.
+  const [diaSel, setDiaSel] = useState(hoje)
+  useEffect(() => { setDiaSel(hoje) }, [hoje])
+  const irDia = (n: number) => { tocar('abrir'); setDiaSel((d) => somarDias(d, n)) }
+  const rotuloDia = diaSel === hoje ? 'Hoje'
+    : diaSel === somarDias(hoje, 1) ? 'Amanhã'
+    : diaSel === somarDias(hoje, -1) ? 'Ontem'
+    : DIAS[diaDaSemana(diaSel)]
+  const fila = blocos.filter((b) => b.dia === diaSel).slice()
     .sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99') || a.ordem - b.ordem)
   const trabalhos = fila.filter(ehBlocoTrabalho)
   const subsPorBloco = new Map<string, Subtarefa[]>()
@@ -964,10 +979,34 @@ export function PlanoDoDia({ blocos, etiquetas, hoje, marcar, marcarSubtarefa, m
     }
   }
   return (
-    <section className="plano-dia" aria-label="Plano do dia">
-      <h2>Plano do dia</h2>
+    <section className="plano-dia" aria-label={`Plano do dia: ${rotuloDia} ${diaSel.slice(8)}/${diaSel.slice(5, 7)}`}>
+      <div className="plano-cabeca">
+        <h2>Plano do dia</h2>
+        <div className="plano-nav" role="group" aria-label="Navegar pelos dias do plano">
+          <button data-sem-som type="button" className="plano-nav-seta" onClick={() => irDia(-1)} aria-label="Dia anterior">
+            <ChevronLeft aria-hidden size={22} />
+          </button>
+          <label className="plano-nav-data">
+            <span>{rotuloDia} · {diaSel.slice(8)}/{diaSel.slice(5, 7)}</span>
+            <input
+              type="date"
+              value={diaSel}
+              aria-label="Escolher o dia do plano"
+              onChange={(e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { tocar('abrir'); setDiaSel(e.target.value) } }}
+            />
+          </label>
+          <button data-sem-som type="button" className="plano-nav-seta" onClick={() => irDia(1)} aria-label="Próximo dia">
+            <ChevronRight aria-hidden size={22} />
+          </button>
+          {diaSel !== hoje && (
+            <button data-sem-som type="button" className="plano-nav-hoje" onClick={() => { tocar('abrir'); setDiaSel(hoje) }}>
+              Hoje
+            </button>
+          )}
+        </div>
+      </div>
       {visiveis.length === 0 && orfas.length === 0 ? (
-        <p className="plano-vazio">Dia livre.</p>
+        <p className="plano-vazio">{diaSel === hoje ? 'Dia livre.' : `Nada planejado em ${diaSel.slice(8)}/${diaSel.slice(5, 7)}.`}</p>
       ) : (
         <ul>
           {visiveis.map((b) => (

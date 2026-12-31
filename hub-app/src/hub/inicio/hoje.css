@@ -99,6 +99,14 @@
 /* Plano do dia: branco executável, swipe → feito / ← adia. */
 .plano-dia{margin-top:6px;display:grid;gap:10px}
 .plano-dia h2{margin:0}
+/* Navegação de dias do plano: setas, data tocável (seletor nativo) e Hoje. */
+.plano-cabeca{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.plano-nav{display:flex;align-items:center;gap:6px}
+.plano-nav-seta{width:48px;height:48px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(255,255,255,.06);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.plano-nav-seta:active{background:rgba(255,159,17,.25)}
+.plano-nav-data{position:relative;display:grid;place-items:center;min-height:48px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,159,17,.55);background:rgba(255,159,17,.14);color:#ffd9a0;font-weight:900;font-size:15px;cursor:pointer;white-space:nowrap}
+.plano-nav-data input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;color-scheme:dark}
+.plano-nav-hoje{min-height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--orange);color:#241100;font-weight:900;font-size:15px;cursor:pointer}
 .plano-dia ul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .plano-swipe{position:relative;border-radius:20px;overflow:hidden;touch-action:pan-y}
 .plano-fundo{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 20px;font-weight:900;color:#150240}
