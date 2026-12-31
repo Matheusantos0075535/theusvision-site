@@ -1,5 +1,5 @@
 import { ArrowRight, BedDouble, ChevronDown, ChevronLeft, ChevronRight, BookOpen, Bookmark, CalendarClock, Check, Clapperboard, Dumbbell, HeartPulse, Home, MoreHorizontal, Sparkles, Target, Trash2, UtensilsCrossed, Wallet, X, Zap, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { Link } from 'react-router-dom'
 import { useDesfazer } from '../../components/ui/Desfazer'
 import { EVENTO_EDUCATIVOS, educativosLigados } from '../../lib/preferencias'
@@ -108,6 +108,12 @@ const temaDe = (nomes: string[] | string | null, titulo: string) => {
 /** Cada atualização do Hub vira um story de novidade com resuminho,
  *  expira em 24h. Nova atualização = nova entrada aqui no topo. */
 const NOVIDADES: { id: string; titulo: string; resumo: string; publicadaEm: string }[] = [
+  {
+    id: 'novidade-2026-12-30-carrossel-dia-centrado',
+    titulo: 'Novidade no Hub',
+    resumo: 'Carrossel da Semana corrigido: o dia escolhido fica sempre no meio, com o anterior e o próximo dos lados. As setas andam um dia por vez, sem pular, arrastar com o dedo muda o dia e os dias que já passaram ficam mais apagados. Mudar o horário ali atualiza na hora o Plano do dia e o Resumo do dia.',
+    publicadaEm: '2026-12-30T22:49:00-03:00',
+  },
   {
     id: 'novidade-2026-12-30-mes-sutil-mudar-hora',
     titulo: 'Novidade no Hub',
@@ -1401,9 +1407,10 @@ export function LinhaDoDia({ blocosDia, dia, hoje, proxima, onVerPlano }: {
   )
 }
 
-export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano }: {
+export function SemanaMes({ blocos, hoje, diaSel, adicionar, remover, restaurar, marcar, mudarHora, abrirNoPlano }: {
   blocos: Bloco[]
   hoje: string
+  diaSel: string
   adicionar: (titulo: string, dia: string, hora?: string | null) => Promise<string | null>
   remover: (id: string) => Promise<boolean>
   restaurar: (b: Bloco) => Promise<boolean>
@@ -1412,40 +1419,131 @@ export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar,
   abrirNoPlano: (dia: string) => void
 }) {
   const [vista, setVista] = useState<'semana' | 'mes'>('semana')
-  const [diaAberto, setDiaAberto] = useState(hoje)
-  const [semanaRef, setSemanaRef] = useState(0)
   const [mesRef, setMesRef] = useState(hoje.slice(0, 7))
   const [novo, setNovo] = useState('')
   const [novaHora, setNovaHora] = useState('')
   const [gravando, setGravando] = useState(false)
   const carrosselRef = useRef<HTMLDivElement>(null)
+  const alvoCentroRef = useRef<string | null>(null)
+  const diaCentradoRef = useRef<string | null>(null)
+  const selecaoPorRolagemRef = useRef(false)
+  const centroInstantaneoRef = useRef(true)
+  const quadroRolagemRef = useRef<number | null>(null)
   const { mostrar, elemento } = useDesfazer()
+  // Fonte única do dia: o mesmo diaSel do Plano do dia e do Resumo.
+  // Mexer aqui (seta, arrasto, horário) reflete lá na hora, e vice-versa.
+  const diaAberto = diaSel
   const doDia = (d: string) => blocos.filter((b) => b.dia === d).sort((a, b) => (a.hora ?? '99').localeCompare(b.hora ?? '99') || a.ordem - b.ordem)
-  const segundaBase = somarDias(hoje, -((diaDaSemana(hoje) + 6) % 7))
-  const segunda = somarDias(segundaBase, semanaRef * 7)
-  const semana = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
+  // Janela contínua de dias (mesma faixa carregada em useBlocos), estável:
+  // ela NÃO se recentra a cada seleção — quem anda é a rolagem, um dia
+  // por vez, sem o salto de 1, 2, 3 direto pro 4.
+  const janelaInicio = somarDias(`${hoje.slice(0, 8)}01`, -31)
+  const janelaFim = somarDias(janelaInicio, 123)
+  const diasCarrossel = useMemo(
+    () => Array.from({ length: 124 }, (_, i) => somarDias(janelaInicio, i)),
+    [janelaInicio],
+  )
   const diasNoMes = new Date(Number(mesRef.slice(0, 4)), Number(mesRef.slice(5, 7)), 0).getDate()
   const primeiroDow = diaDaSemana(`${mesRef}-01`)
   const nomeMes = nomeMesDe(mesRef)
   const rotulo = (d: string) => `${DIAS[diaDaSemana(d)]} ${d.slice(8)}/${d.slice(5, 7)}`
 
-  const selecionar = (d: string) => { setDiaAberto(d); abrirNoPlano(d) }
+  const selecionar = useCallback((d: string) => { abrirNoPlano(d) }, [abrirNoPlano])
+
+  const centrarDia = useCallback((d: string, comportamento: ScrollBehavior = 'smooth') => {
+    const caixa = carrosselRef.current
+    const cartao = caixa?.querySelector<HTMLElement>(`[data-dia="${d}"]`)
+    if (!caixa || !cartao) return
+    const esquerda = cartao.offsetLeft - (caixa.clientWidth - cartao.clientWidth) / 2
+    caixa.scrollTo({ left: Math.max(0, esquerda), behavior: comportamento })
+    diaCentradoRef.current = d
+  }, [])
+
+  // Dia selecionado sempre no meio: vale pra seta, clique, Plano do dia
+  // e volta pra hoje. Se a seleção veio do arrasto, o cartão já está no
+  // meio — não rola de novo pra não brigar com o dedo.
+  useLayoutEffect(() => {
+    if (vista !== 'semana') return
+    if (selecaoPorRolagemRef.current && diaCentradoRef.current === diaSel) {
+      selecaoPorRolagemRef.current = false
+      return
+    }
+    if (diaSel < janelaInicio || diaSel > janelaFim) {
+      // Dia escolhido no Mês fora da janela carregada: centra na borda
+      // mais perto e libera o arrasto, sem travar a seleção.
+      alvoCentroRef.current = null
+      centroInstantaneoRef.current = false
+      const borda = diaSel < janelaInicio ? janelaInicio : janelaFim
+      const quadro = requestAnimationFrame(() => centrarDia(borda, 'auto'))
+      return () => cancelAnimationFrame(quadro)
+    }
+    alvoCentroRef.current = diaSel
+    const comportamento: ScrollBehavior = centroInstantaneoRef.current ? 'auto' : 'smooth'
+    centroInstantaneoRef.current = false
+    const quadro = requestAnimationFrame(() => centrarDia(diaSel, comportamento))
+    return () => cancelAnimationFrame(quadro)
+  }, [vista, diaSel, centrarDia, janelaInicio, janelaFim])
+
+  // Mês acompanha o dia selecionado quando ele muda por fora (Plano/setas).
+  useEffect(() => {
+    if (vista === 'mes' && mesRef !== diaSel.slice(0, 7)) setMesRef(diaSel.slice(0, 7))
+  }, [vista, diaSel, mesRef])
+
+  useEffect(() => () => {
+    if (quadroRolagemRef.current !== null) cancelAnimationFrame(quadroRolagemRef.current)
+  }, [])
+
+  /** Arrasto: o cartão mais perto do centro vira o dia selecionado. */
+  const aoRolar = () => {
+    if (quadroRolagemRef.current !== null) return
+    quadroRolagemRef.current = requestAnimationFrame(() => {
+      quadroRolagemRef.current = null
+      const caixa = carrosselRef.current
+      const primeiro = caixa?.querySelector<HTMLElement>('[data-dia]')
+      if (!caixa || !primeiro) return
+      const passo = primeiro.clientWidth + 12
+      const centro = caixa.scrollLeft + caixa.clientWidth / 2
+      const indice = Math.min(
+        diasCarrossel.length - 1,
+        Math.max(0, Math.round((centro - primeiro.offsetLeft - primeiro.clientWidth / 2) / passo)),
+      )
+      const diaNoCentro = diasCarrossel[indice]
+      // Rolagem programada (seta/clique): só solta quando chega no alvo,
+      // senão os dias do caminho roubariam a seleção e pulariam dias.
+      if (alvoCentroRef.current) {
+        if (diaNoCentro === alvoCentroRef.current) alvoCentroRef.current = null
+        return
+      }
+      if (diaNoCentro !== diaSel) {
+        selecaoPorRolagemRef.current = true
+        diaCentradoRef.current = diaNoCentro
+        selecionar(diaNoCentro)
+      }
+    })
+  }
+
   const trocarMes = (n: number) => {
     const d = new Date(Date.UTC(Number(mesRef.slice(0, 4)), Number(mesRef.slice(5, 7)) - 1 + n, 1))
     const novoMes = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
     setMesRef(novoMes)
     selecionar(novoMes === hoje.slice(0, 7) ? hoje : `${novoMes}-01`)
   }
-  const trocarSemana = (n: number) => {
-    const ref = semanaRef + n
-    setSemanaRef(ref)
-    selecionar(somarDias(segundaBase, ref * 7 + ((diaDaSemana(diaAberto) + 6) % 7)))
+  /** Seta da Semana anda UM dia por vez (antes pulava a semana inteira). */
+  const moverDia = (n: number) => {
+    const alvo = somarDias(diaSel, n)
+    if (alvo < janelaInicio || alvo > janelaFim) return
+    alvoCentroRef.current = alvo
+    selecionar(alvo)
   }
   const voltarHoje = () => {
-    setSemanaRef(0)
     setMesRef(hoje.slice(0, 7))
-    selecionar(hoje)
-    carrosselRef.current?.querySelector(`[data-dia="${hoje}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    if (diaSel === hoje) {
+      alvoCentroRef.current = hoje
+      centrarDia(hoje)
+    } else {
+      alvoCentroRef.current = hoje
+      selecionar(hoje)
+    }
   }
 
   const capturar = async (d: string) => {
@@ -1533,41 +1631,69 @@ export function SemanaMes({ blocos, hoje, adicionar, remover, restaurar, marcar,
     )
   }
 
-  const feriadoSemana = semana.find((d) => ehFeriado(d))
+  /** Vizinho do carrossel: prévia leve. Toca/arrasta pra trazer pro meio
+   *  e aí sim editar — o dia do meio é o dia do Plano e do Resumo. */
+  const previaDia = (d: string) => {
+    const fila = doDia(d)
+    return (
+      <button type="button" className="semana-previa" data-sem-som onClick={() => { alvoCentroRef.current = d; selecionar(d) }} aria-label={`Abrir ${rotulo(d)}`}>
+        {fila.length === 0
+          ? <span className="dia-vazio">Nada neste dia.</span>
+          : fila.slice(0, 4).map((b) => (
+            <span key={b.id} className="semana-previa-item" data-feito={b.feito || undefined}>
+              <small>{b.hora ? b.hora.slice(0, 5) : 'sem hora'}</small>
+              <b>{b.titulo}</b>
+            </span>
+          ))}
+        {fila.length > 4 && <span className="semana-previa-mais">+{fila.length - 4} itens</span>}
+      </button>
+    )
+  }
+
   return (
     <section className="planejamento" aria-label="Semana e mês">
       <div className="planejamento-pilulas">
         <button type="button" className="pilula-hoje pilula-botao" data-sem-som onClick={voltarHoje}>HOJE · {hoje.slice(8)}/{hoje.slice(5, 7)}</button>
-        {feriadoSemana && <span className="pilula-feriado">★ {feriadoSemana.slice(8)}/{feriadoSemana.slice(5, 7)} FERIADO</span>}
+        {ehFeriado(diaSel) && <span className="pilula-feriado">★ {diaSel.slice(8)}/{diaSel.slice(5, 7)} FERIADO</span>}
       </div>
       <div className="planejamento-cabeca">
-        <h2>{vista === 'semana' ? 'Semana' : `${nomeMes[0].toUpperCase() + nomeMes.slice(1)} ${mesRef.slice(0, 4)}`}</h2>
+        <h2>{vista === 'semana' ? `Semana · ${rotulo(diaSel)}` : `${nomeMes[0].toUpperCase() + nomeMes.slice(1)} ${mesRef.slice(0, 4)}`}</h2>
         <span className="planejamento-mes-nav">
-          <button data-sem-som onClick={() => (vista === 'semana' ? trocarSemana(-1) : trocarMes(-1))} aria-label={vista === 'semana' ? 'Semana anterior' : 'Mês anterior'}>‹</button>
-          <button data-sem-som onClick={() => (vista === 'semana' ? trocarSemana(1) : trocarMes(1))} aria-label={vista === 'semana' ? 'Próxima semana' : 'Próximo mês'}>›</button>
+          <button data-sem-som onClick={() => (vista === 'semana' ? moverDia(-1) : trocarMes(-1))} aria-label={vista === 'semana' ? 'Dia anterior' : 'Mês anterior'}>‹</button>
+          <button data-sem-som onClick={() => (vista === 'semana' ? moverDia(1) : trocarMes(1))} aria-label={vista === 'semana' ? 'Próximo dia' : 'Próximo mês'}>›</button>
         </span>
         <div className="planejamento-troca" role="group" aria-label="Semana ou mês">
-          <button aria-pressed={vista === 'semana'} onClick={() => { setVista('semana'); voltarHoje() }}>Semana</button>
-          <button aria-pressed={vista === 'mes'} onClick={() => { setVista('mes'); setMesRef(hoje.slice(0, 7)); selecionar(hoje) }}>Mês</button>
+          <button aria-pressed={vista === 'semana'} onClick={() => { centroInstantaneoRef.current = true; setVista('semana') }}>Semana</button>
+          <button aria-pressed={vista === 'mes'} onClick={() => { setVista('mes'); setMesRef(diaSel.slice(0, 7)) }}>Mês</button>
         </div>
       </div>
       {vista === 'semana' ? (
-        <div className="semana-carrossel" ref={carrosselRef} role="group" aria-label="Dias da semana, arrasta pro lado">
-          {semana.map((d) => (
+        <div
+          className="semana-carrossel"
+          ref={carrosselRef}
+          role="group"
+          aria-label="Dias, arrasta pro lado: o dia do meio é o dia do plano"
+          onScroll={aoRolar}
+          onPointerDown={() => { alvoCentroRef.current = null }}
+          onWheel={() => { alvoCentroRef.current = null }}
+        >
+          {diasCarrossel.map((d) => (
             <article
               key={d}
               data-dia={d}
               className="semana-cartao"
               data-hoje={d === hoje || undefined}
               data-aberto={d === diaAberto || undefined}
-              aria-label={`${rotulo(d)}${d === hoje ? ', hoje' : ''}`}
+              data-passado={d < hoje || undefined}
+              aria-label={`${rotulo(d)}${d === hoje ? ', hoje' : ''}${d < hoje ? ', dia passado' : ''}`}
+              aria-current={d === diaAberto ? 'date' : undefined}
             >
-              <button type="button" className="semana-cartao-cabeca" data-sem-som onClick={() => selecionar(d)} aria-pressed={d === diaAberto}>
+              <button type="button" className="semana-cartao-cabeca" data-sem-som onClick={() => { alvoCentroRef.current = d; selecionar(d) }} aria-pressed={d === diaAberto}>
                 <small>{DIAS[diaDaSemana(d)]}</small>
                 <strong>{Number(d.slice(8))}</strong>
                 <span>{d === hoje ? 'hoje' : `${d.slice(8)}/${d.slice(5, 7)}`}</span>
               </button>
-              {conteudoDia(d, true)}
+              {d === diaAberto ? conteudoDia(d, true) : previaDia(d)}
             </article>
           ))}
         </div>
